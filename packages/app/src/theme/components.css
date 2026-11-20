@@ -571,6 +571,33 @@ button.o-chip:focus-visible {
 .o-btn.o-px--paper {
   --px-b: var(--o-px-paper-edge);
 }
+/*
+ * Gerarchia: l'ombra a gradino tocca solo a pulsante principale, card eroe e carta. Schede,
+ * scelte, chip e pulsanti secondari restano piatti con un filo tenue, così l'occhio trova subito
+ * l'azione e la card che contano.
+ */
+.o-card:not(.o-card--hero),
+.o-choice,
+.o-chip,
+.o-input,
+.o-icon-btn,
+.o-stat--boxed,
+.o-btn--ghost {
+  --px-d: 0px;
+  --px-s: transparent;
+}
+/* Sulla carta resta il bordo d'inchiostro: il filo tenue sparirebbe sul fondo chiaro. */
+:where(
+  .o-card:not(.o-card--hero),
+  .o-choice,
+  .o-chip,
+  .o-input,
+  .o-icon-btn,
+  .o-stat--boxed,
+  .o-btn--ghost
+):not(.o-px--paper) {
+  --px-b: var(--o-border);
+}
 .o-chip--accent,
 .o-choice[aria-pressed='true'],
 .o-choice--selected {
@@ -629,4 +656,13 @@ button.o-chip:active,
   .o-icon-btn {
     transition: none;
   }
+}
+
+/* Un consiglio già letto lascia l'host vuoto: senza questa regola resta un buco nel flusso. */
+app-tip:empty {
+  display: none;
+}
+/* Con il foglio della prima pagina aperto la striscia Novità coprirebbe il suo Continua. */
+body:has(app-week:not(.ion-page-hidden) .sheet) app-tab-bar .news {
+  display: none;
 }

@@ -28,12 +28,13 @@ const TABS: Record<TabId, { path: string; label: string }> = {
   template: `
     <ion-footer>
       @if (fresh().length) {
-        <button type="button" class="news o-paper" (click)="unlocks.dismiss()">
-          <app-px-icon name="new" [size]="24" />
+        <!-- Novità: una striscia sottile sopra la barra, non un foglio che copre la pagina. -->
+        <button type="button" class="news" (click)="unlocks.dismiss()">
+          <app-px-icon name="new" aria-hidden="true" />
           <span class="news__text">
             <strong>{{ 'ui.unlock.title' | t }}</strong>
             @for (id of fresh(); track id) {
-              <span>{{ 'ui.unlock.tab.' + id | t }}</span>
+              {{ 'ui.unlock.tab.' + id | t }}
             }
           </span>
           <span class="news__close">{{ 'ui.unlock.close' | t }}</span>
@@ -52,7 +53,7 @@ const TABS: Record<TabId, { path: string; label: string }> = {
                 <span class="badge o-num">{{ offers() }}</span>
               }
               @if (fresh().includes(tab.id)) {
-                <span class="star"><app-px-icon name="new" /></span>
+                <span class="dot" aria-hidden="true"></span>
               }
             </span>
             {{ tab.label | t }}
@@ -104,48 +105,57 @@ const TABS: Record<TabId, { path: string; label: string }> = {
       text-align: center;
       box-shadow: 0 0 0 var(--o-px) var(--o-bg-deep);
     }
-    .star {
+    /* Voce nuova: un quadratino d'accento, più calmo di una stella. */
+    .dot {
       position: absolute;
-      top: -6px;
-      left: -10px;
-      color: var(--o-accent);
+      top: -2px;
+      left: -8px;
+      width: 6px;
+      height: 6px;
+      background: var(--o-accent);
     }
-    /* .o-paper impila in colonna: qui icona, testo e chiusura stanno su una riga. */
-    .news.o-paper {
+    .news {
+      appearance: none;
       display: flex;
-      flex-direction: row;
       align-items: center;
-      gap: var(--o-space-3);
-      width: calc(100% - 2 * var(--o-space-4));
-      margin: 0 var(--o-space-4) var(--o-space-4);
-      padding: var(--o-space-3);
+      gap: var(--o-space-2);
+      width: 100%;
+      min-height: var(--o-touch);
+      padding: 6px var(--o-space-4);
+      border: none;
+      border-top: var(--o-px) solid var(--o-accent);
+      background: var(--o-surface);
+      color: var(--o-text-soft);
       font: inherit;
-      font-size: var(--o-text-sm);
+      font-size: var(--o-text-xs);
+      line-height: 1.35;
       text-align: left;
+      cursor: pointer;
       animation: o-news-in var(--o-normal) steps(3, end);
     }
     .news app-px-icon {
-      color: var(--o-headline-red);
+      flex: none;
+      color: var(--o-accent);
     }
     .news__text {
-      display: flex;
       flex: 1;
-      flex-direction: column;
-      gap: 2px;
+      min-width: 0;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
     .news__text strong {
-      font-family: var(--o-font-display);
-      font-size: var(--o-text-lg);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
+      color: var(--o-text);
+      font-weight: 700;
+      margin-right: 4px;
     }
     .news__close {
-      align-self: flex-start;
-      font-size: var(--o-text-xs);
-      font-weight: 600;
-      text-transform: uppercase;
+      flex: none;
+      font-weight: 700;
       letter-spacing: 1px;
-      opacity: 0.7;
+      text-transform: uppercase;
+      color: var(--o-accent-fg);
     }
     @keyframes o-news-in {
       from {

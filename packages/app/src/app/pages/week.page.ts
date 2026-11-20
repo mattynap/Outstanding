@@ -825,10 +825,6 @@ const FLASH_MS = 400;
     /* Capitolo: obiettivo in alto, poi le righe separate da un filetto. */
     .chapter {
       gap: 8px;
-      --px-b: var(--o-accent);
-    }
-    .chapter.met {
-      --px-b: var(--o-positive);
     }
     .goal-top {
       display: flex;

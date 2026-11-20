@@ -69,9 +69,12 @@ Tema: scuro predefinito; il chiaro si attiva con `data-theme="light"` su `<html>
   vuoti gli angoli (il gradino); due copie spostate fanno l'ombra a gradino. Niente `clip-path`,
   che taglierebbe l'ombra. Si applica da sola a `.o-card`, `.o-choice`, `.o-paper`, `.o-btn`,
   `.o-chip`, `.o-input`, `.o-icon-btn`, `.o-stat--boxed`, oppure con `.o-px` a qualunque elemento.
-- Colore del bordo con `--px-b` sull'elemento: `--o-border` per le schede, `--o-border-strong` per
-  hero, scelte e pulsanti secondari, oro scuro `#8A6510` per il pulsante principale, accento per le
-  selezioni, inchiostro `--o-px-paper-edge` per la carta. Elementi piccoli hanno ombra di 2 px.
+- **Gerarchia delle cornici**: l'ombra a gradino tocca solo al pulsante principale `.o-btn`, alla
+  card `.o-card--hero` (una per schermata) e alla carta. Schede normali, scelte, chip, campi,
+  pulsanti icona, statistiche e `.o-btn--ghost` restano piatti con un filo `--o-border`; la
+  selezione si vede dal bordo accento e dal fondo `--o-accent-soft`, non da un'ombra.
+- Colore del bordo con `--px-b` sull'elemento: `--o-border-strong` per l'hero, oro scuro `#8A6510`
+  per il pulsante principale, accento per le selezioni, inchiostro `--o-px-paper-edge` per la carta.
 - `.o-px--paper`: pulsanti e riquadri sulla carta (fondo `--o-paper`, testo e bordo inchiostro);
   si somma a `.o-choice` per le risposte alle notizie.
 - **Pressione**: pulsanti, scelte e chip scendono di un pixel e l'ombra sparisce (150 ms, 2 scatti).
@@ -85,8 +88,10 @@ Tema: scuro predefinito; il chiaro si attiva con `data-theme="light"` su `<html>
   scene Phaser (`scenes/pix.ts`). Stemma 22×26, maglia 20×18, `shape-rendering: crispEdges`.
 - **Barra a gradini**: all'inizio Settimana, Profilo e Classifica; Mercato alla prima finestra
   invernale (o se svincolato, con un'offerta, dopo la prima stagione); Carriera dopo la prima
-  stagione. Regole in `core/unlocks.ts`; una voce vista non sparisce più. Ogni voce nuova ha la
-  stella e un riquadro di carta "Novità" sopra la barra, mostrato una volta e chiuso al tocco.
+  stagione. Regole in `core/unlocks.ts`; una voce vista non sparisce più. Ogni voce nuova ha un
+  quadratino d'accento di 6 px sull'icona e una striscia sottile "Novità" (fondo `--o-surface`, filo
+  accento in alto, al massimo due righe) sopra la barra, chiusa al tocco e nascosta mentre è aperto
+  il foglio della prima pagina. Badge numerico rosso solo per le offerte.
 
 ## Spazi, forme, movimento
 

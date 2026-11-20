@@ -212,6 +212,11 @@ descrizione. Intervista e conferenza stampa usano la carta: domanda tra virgolet
 un link sottolineato. La conferenza ha una fila di cinque microfoni (quello centrale in giallo) e
 una domanda alla volta.
 
+Piano chiuso: allo stop di capitolo la scheda si apre in una riga (carico · focus · azione, in
+`--o-font-display` 18 px maiuscolo, sotto la freschezza prevista) con "Cambia" a destra; la CTA
+conferma il piano proposto. "Cambia" apre i due binari, "Chiudi i dettagli" li richiude; il focus
+segue il pulsante. Avvisi di carico forzato e di piano bloccato restano visibili anche da chiuso.
+
 Scheda del piano (settimana leggibile): testata `PIANO · CAPITOLO` in `--o-font-display` con
 settimane e partite sotto, filetto doppio. Due binari con titolo a quadratino giallo e filetto:
 "In campo" (tre chip di carico `.o-choice` in griglia 3×1, alti 64 px, con "+N a sett. · tetto N"

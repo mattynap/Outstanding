@@ -1,5 +1,5 @@
-import type { ElementRef } from '@angular/core';
 import {
+  ElementRef,
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
@@ -201,8 +201,12 @@ const FLASH_MS = 400;
                 </div>
                 <p class="o-muted small last-plan">
                   {{
-                    (lastStopKind() === 'chapterEnd' ? 'ui.chapter.planNew' : 'ui.chapter.planHint')
-                      | t
+                    (lastStopKind() === 'chapterEnd'
+                      ? 'ui.chapter.planNew'
+                      : showDetails()
+                        ? 'ui.chapter.planHint'
+                        : 'ui.plan.compactHint'
+                    ) | t
                   }}
                 </p>
                 <app-tip tip="week.plan" />
@@ -214,182 +218,228 @@ const FLASH_MS = 400;
                   </p>
                 }
 
-                <!-- Binario 1: in campo. -->
-                <h3 class="track">{{ 'ui.plan.field' | t }}</h3>
-                @if (ps.forced) {
-                  <p class="notice bad" role="status">
-                    {{ 'ui.plan.forced' | t: { load: (ps.loadShownKey | t) } }}
-                  </p>
-                }
-                <div class="loads" role="radiogroup" [attr.aria-label]="'ui.week.loadTitle' | t">
-                  @for (l of ps.loads; track l.id) {
-                    <button
-                      class="o-choice load"
-                      type="button"
-                      role="radio"
-                      [attr.aria-checked]="l.selected"
-                      [class.o-choice--selected]="l.selected"
-                      [attr.aria-describedby]="'plan-load-' + l.id"
-                      [disabled]="l.disabled"
-                      (click)="load.set(l.id)"
-                    >
-                      <span class="load-name">{{ l.nameKey | t }}</span>
-                      <span class="load-hint">{{ 'ui.plan.loadHint' | t: l.hintParams }}</span>
-                      <span class="o-visually-hidden" [id]="'plan-load-' + l.id">{{
-                        l.descKey | t
-                      }}</span>
-                    </button>
+                @if (!showDetails()) {
+                  <!-- Piano chiuso: il proposto in una riga, i due binari solo su richiesta. -->
+                  @if (ps.forced) {
+                    <p class="notice bad" role="status">
+                      {{ 'ui.plan.forced' | t: { load: (ps.loadShownKey | t) } }}
+                    </p>
                   }
-                </div>
-                <div class="focus" role="radiogroup" [attr.aria-label]="'ui.week.focus' | t">
-                  <span class="o-label">{{ 'ui.week.focus' | t }}</span>
-                  <div class="chips">
+                  <div class="rows plan-line">
+                    <span class="grow">
+                      <span class="plan-pick">
+                        {{ ps.loadShownKey | t }} ·
+                        {{ (focus() ? 'skills.' + focus() : 'ui.week.focusNone') | t }}
+                        @for (o of ps.life; track o.id) {
+                          @if (o.selected && o.id !== 'none') {
+                            · {{ o.nameKey | t }}
+                          }
+                        }
+                      </span>
+                      <span class="o-muted small">
+                        {{ ps.freshness.labelKey | t }} ~{{ ps.freshness.value }}
+                      </span>
+                    </span>
                     <button
-                      class="o-chip"
+                      class="o-btn o-btn--ghost o-btn--small"
                       type="button"
-                      role="radio"
-                      [class.o-chip--accent]="focus() === null"
-                      [attr.aria-checked]="focus() === null"
-                      (click)="focus.set(null)"
+                      [disabled]="busy()"
+                      [attr.aria-expanded]="false"
+                      (click)="toggleDetails(true)"
                     >
-                      {{ 'ui.week.focusNone' | t }}
+                      {{ 'ui.chapter.planChange' | t }}
                     </button>
-                    @for (s of skills; track s) {
+                  </div>
+                  @if (!ps.canConfirm) {
+                    <p class="notice bad" role="alert">{{ 'ui.plan.blocked' | t }}</p>
+                  }
+                } @else {
+                  <!-- Binario 1: in campo. -->
+                  <h3 class="track">{{ 'ui.plan.field' | t }}</h3>
+                  @if (ps.forced) {
+                    <p class="notice bad" role="status">
+                      {{ 'ui.plan.forced' | t: { load: (ps.loadShownKey | t) } }}
+                    </p>
+                  }
+                  <div class="loads" role="radiogroup" [attr.aria-label]="'ui.week.loadTitle' | t">
+                    @for (l of ps.loads; track l.id) {
+                      <button
+                        class="o-choice load"
+                        type="button"
+                        role="radio"
+                        [attr.aria-checked]="l.selected"
+                        [class.o-choice--selected]="l.selected"
+                        [attr.aria-describedby]="'plan-load-' + l.id"
+                        [disabled]="l.disabled"
+                        (click)="load.set(l.id)"
+                      >
+                        <span class="load-name">{{ l.nameKey | t }}</span>
+                        <span class="load-hint">{{ 'ui.plan.loadHint' | t: l.hintParams }}</span>
+                        <span class="o-visually-hidden" [id]="'plan-load-' + l.id">{{
+                          l.descKey | t
+                        }}</span>
+                      </button>
+                    }
+                  </div>
+                  <div class="focus" role="radiogroup" [attr.aria-label]="'ui.week.focus' | t">
+                    <span class="o-label">{{ 'ui.week.focus' | t }}</span>
+                    <div class="chips">
                       <button
                         class="o-chip"
                         type="button"
                         role="radio"
-                        [class.o-chip--accent]="focus() === s"
-                        [attr.aria-checked]="focus() === s"
-                        (click)="focus.set(s)"
+                        [class.o-chip--accent]="focus() === null"
+                        [attr.aria-checked]="focus() === null"
+                        (click)="focus.set(null)"
                       >
-                        {{ 'skills.' + s | t }}
+                        {{ 'ui.week.focusNone' | t }}
+                      </button>
+                      @for (s of skills; track s) {
+                        <button
+                          class="o-chip"
+                          type="button"
+                          role="radio"
+                          [class.o-chip--accent]="focus() === s"
+                          [attr.aria-checked]="focus() === s"
+                          (click)="focus.set(s)"
+                        >
+                          {{ 'skills.' + s | t }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+
+                  <!-- Lettura del piano: i numeri vengono tutti dall'anteprima del motore. -->
+                  <div class="readout">
+                    @let fr = ps.freshness;
+                    <div class="read-row">
+                      <span class="read-label">
+                        {{ fr.labelKey | t }}
+                        @if (fr.starter) {
+                          <em class="starter">({{ 'ui.plan.ifStarter' | t }})</em>
+                        }
+                      </span>
+                      <span class="read-value">
+                        @for (n of [fr.value]; track n) {
+                          <span class="o-num big tick-in">~{{ n }}</span>
+                        }
+                        @if (fr.moments; as m) {
+                          <span class="moments">{{ 'ui.plan.moments' | t: { pct: m } }}</span>
+                        }
+                      </span>
+                    </div>
+                    <div class="fbar" aria-hidden="true">
+                      <div
+                        class="fbar-fill"
+                        [attr.data-tone]="tone(fr.value)"
+                        [style.width.%]="fr.value"
+                      ></div>
+                      <div class="fbar-locked" [style.left.%]="fr.cap"></div>
+                      <div class="fbar-now" [style.left.%]="fr.now"></div>
+                      <div class="fbar-cap" [style.left.%]="fr.cap"></div>
+                    </div>
+                    <div class="fbar-legend small">
+                      <span>{{ 'ui.plan.now' | t: { n: fr.now } }}</span>
+                      <span>{{ 'ui.plan.cap' | t: { cap: fr.cap } }}</span>
+                    </div>
+                    @if (fr.fall > 0) {
+                      <p class="read-note">{{ 'ui.plan.fall' | t: { n: fr.fall } }}</p>
+                    }
+                    @if (fr.capCut > 0) {
+                      <p class="read-note">
+                        {{ 'ui.plan.capCut' | t: { cap: fr.cap, n: fr.capCut } }}
+                      </p>
+                    }
+                    @if (ps.bench; as b) {
+                      <p class="read-note warn">{{ 'ui.plan.bench' | t: { n: b } }}</p>
+                    }
+
+                    <div class="read-row line">
+                      <span class="read-label">{{ 'ui.plan.riskTitle' | t }}</span>
+                      <span class="read-value">
+                        @for (r of [ps.risk.key]; track r) {
+                          <strong class="risk tick-in" [attr.data-band]="ps.risk.band">{{
+                            r | t
+                          }}</strong>
+                        }
+                        <span class="o-muted small">{{
+                          'ui.plan.riskPct' | t: { pct: ps.risk.pct }
+                        }}</span>
+                      </span>
+                    </div>
+
+                    @if (ps.skill; as sk) {
+                      <div class="read-row line">
+                        <span class="read-label">{{ sk.nameKey | t }}</span>
+                        <span class="skill-track">
+                          <span class="o-num mid">{{ sk.value }}</span>
+                          <span class="sbar" aria-hidden="true">
+                            <span class="sbar-fill" [style.width.%]="sk.fraction * 100"></span>
+                          </span>
+                          <span class="o-num mid soft">{{ sk.next }}</span>
+                        </span>
+                      </div>
+                      <p class="read-note">
+                        @if (sk.weeks !== null) {
+                          {{ 'ui.plan.nextIn' | t: { n: sk.weeks } }}
+                        } @else {
+                          {{ 'ui.plan.nextBeyond' | t }}
+                        }
+                        · {{ 'ui.plan.paceTitle' | t }}: <strong>{{ ps.pace.key | t }}</strong> ({{
+                          ps.pace.reasonKey | t: ps.pace.reasonParams
+                        }})
+                      </p>
+                    }
+                    @if (ps.decline; as dc) {
+                      <p class="read-note">{{ 'ui.plan.decline' | t: { pct: dc } }}</p>
+                    }
+                  </div>
+
+                  <!-- Binario 2: fuori dal campo, al massimo un'azione. -->
+                  <h3 class="track">{{ 'ui.plan.off' | t }}</h3>
+                  <div class="lifes" role="radiogroup" [attr.aria-label]="'ui.week.lifeTitle' | t">
+                    @for (o of ps.life; track o.id) {
+                      <button
+                        class="o-chip life"
+                        type="button"
+                        role="radio"
+                        [class.o-chip--accent]="o.selected"
+                        [attr.aria-checked]="o.selected"
+                        [attr.aria-describedby]="'plan-life-' + o.id"
+                        [disabled]="o.disabled"
+                        (click)="life.set(o.id === 'none' ? null : o.id)"
+                      >
+                        {{ o.nameKey | t }}
+                        <span class="o-visually-hidden" [id]="'plan-life-' + o.id">{{
+                          o.reasonKey ?? o.descKey | t
+                        }}</span>
                       </button>
                     }
                   </div>
-                </div>
-
-                <!-- Lettura del piano: i numeri vengono tutti dall'anteprima del motore. -->
-                <div class="readout">
-                  @let fr = ps.freshness;
-                  <div class="read-row">
-                    <span class="read-label">
-                      {{ fr.labelKey | t }}
-                      @if (fr.starter) {
-                        <em class="starter">({{ 'ui.plan.ifStarter' | t }})</em>
-                      }
-                    </span>
-                    <span class="read-value">
-                      @for (n of [fr.value]; track n) {
-                        <span class="o-num big tick-in">~{{ n }}</span>
-                      }
-                      @if (fr.moments; as m) {
-                        <span class="moments">{{ 'ui.plan.moments' | t: { pct: m } }}</span>
-                      }
-                    </span>
-                  </div>
-                  <div class="fbar" aria-hidden="true">
-                    <div
-                      class="fbar-fill"
-                      [attr.data-tone]="tone(fr.value)"
-                      [style.width.%]="fr.value"
-                    ></div>
-                    <div class="fbar-locked" [style.left.%]="fr.cap"></div>
-                    <div class="fbar-now" [style.left.%]="fr.now"></div>
-                    <div class="fbar-cap" [style.left.%]="fr.cap"></div>
-                  </div>
-                  <div class="fbar-legend small">
-                    <span>{{ 'ui.plan.now' | t: { n: fr.now } }}</span>
-                    <span>{{ 'ui.plan.cap' | t: { cap: fr.cap } }}</span>
-                  </div>
-                  @if (fr.fall > 0) {
-                    <p class="read-note">{{ 'ui.plan.fall' | t: { n: fr.fall } }}</p>
-                  }
-                  @if (fr.capCut > 0) {
-                    <p class="read-note">
-                      {{ 'ui.plan.capCut' | t: { cap: fr.cap, n: fr.capCut } }}
-                    </p>
-                  }
-                  @if (ps.bench; as b) {
-                    <p class="read-note warn">{{ 'ui.plan.bench' | t: { n: b } }}</p>
-                  }
-
-                  <div class="read-row line">
-                    <span class="read-label">{{ 'ui.plan.riskTitle' | t }}</span>
-                    <span class="read-value">
-                      @for (r of [ps.risk.key]; track r) {
-                        <strong class="risk tick-in" [attr.data-band]="ps.risk.band">{{
-                          r | t
-                        }}</strong>
-                      }
-                      <span class="o-muted small">{{
-                        'ui.plan.riskPct' | t: { pct: ps.risk.pct }
-                      }}</span>
-                    </span>
-                  </div>
-
-                  @if (ps.skill; as sk) {
-                    <div class="read-row line">
-                      <span class="read-label">{{ sk.nameKey | t }}</span>
-                      <span class="skill-track">
-                        <span class="o-num mid">{{ sk.value }}</span>
-                        <span class="sbar" aria-hidden="true">
-                          <span class="sbar-fill" [style.width.%]="sk.fraction * 100"></span>
-                        </span>
-                        <span class="o-num mid soft">{{ sk.next }}</span>
-                      </span>
-                    </div>
-                    <p class="read-note">
-                      @if (sk.weeks !== null) {
-                        {{ 'ui.plan.nextIn' | t: { n: sk.weeks } }}
-                      } @else {
-                        {{ 'ui.plan.nextBeyond' | t }}
-                      }
-                      · {{ 'ui.plan.paceTitle' | t }}: <strong>{{ ps.pace.key | t }}</strong> ({{
-                        ps.pace.reasonKey | t: ps.pace.reasonParams
-                      }})
-                    </p>
-                  }
-                  @if (ps.decline; as dc) {
-                    <p class="read-note">{{ 'ui.plan.decline' | t: { pct: dc } }}</p>
-                  }
-                </div>
-
-                <!-- Binario 2: fuori dal campo, al massimo un'azione. -->
-                <h3 class="track">{{ 'ui.plan.off' | t }}</h3>
-                <div class="lifes" role="radiogroup" [attr.aria-label]="'ui.week.lifeTitle' | t">
                   @for (o of ps.life; track o.id) {
-                    <button
-                      class="o-chip life"
-                      type="button"
-                      role="radio"
-                      [class.o-chip--accent]="o.selected"
-                      [attr.aria-checked]="o.selected"
-                      [attr.aria-describedby]="'plan-life-' + o.id"
-                      [disabled]="o.disabled"
-                      (click)="life.set(o.id === 'none' ? null : o.id)"
-                    >
-                      {{ o.nameKey | t }}
-                      <span class="o-visually-hidden" [id]="'plan-life-' + o.id">{{
-                        o.reasonKey ?? o.descKey | t
-                      }}</span>
-                    </button>
+                    @if (o.disabled && o.reasonKey) {
+                      <p class="blocked small">{{ o.nameKey | t }}: {{ o.reasonKey | t }}</p>
+                    }
                   }
-                </div>
-                @for (o of ps.life; track o.id) {
-                  @if (o.disabled && o.reasonKey) {
-                    <p class="blocked small">{{ o.nameKey | t }}: {{ o.reasonKey | t }}</p>
+                  <ul class="life-lines">
+                    @for (ln of ps.lifeLines; track ln.key) {
+                      <li class="tick-in">{{ text(ln) }}</li>
+                    }
+                  </ul>
+                  @if (!ps.canConfirm) {
+                    <p class="notice bad" role="alert">{{ 'ui.plan.blocked' | t }}</p>
                   }
+                  <p class="o-visually-hidden" aria-live="polite">{{ announce() }}</p>
                 }
-                <ul class="life-lines">
-                  @for (ln of ps.lifeLines; track ln.key) {
-                    <li class="tick-in">{{ text(ln) }}</li>
-                  }
-                </ul>
-                @if (!ps.canConfirm) {
-                  <p class="notice bad" role="alert">{{ 'ui.plan.blocked' | t }}</p>
-                }
-                <p class="o-visually-hidden" aria-live="polite">{{ announce() }}</p>
+              }
+              @if (details() && mustPlan()) {
+                <button
+                  class="o-btn o-btn--ghost o-btn--small"
+                  type="button"
+                  (click)="toggleDetails(false)"
+                >
+                  {{ 'ui.plan.collapse' | t }}
+                </button>
               }
               @if (editing() && !mustPlan()) {
                 <button class="o-btn o-btn--ghost o-btn--small" type="button" (click)="keepPlan()">
@@ -937,6 +987,13 @@ const FLASH_MS = 400;
       flex: 0 0 auto;
       width: auto;
     }
+    .plan-pick {
+      font-family: var(--o-font-display);
+      font-weight: 700;
+      font-size: 18px;
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
     .plan {
       display: flex;
       flex-direction: column;
@@ -1473,6 +1530,9 @@ export class WeekPage {
   protected readonly life = signal<LifeAction | null>(null);
   /** Il giocatore ha aperto il piano per cambiarlo a uno stop qualsiasi. */
   protected readonly editing = signal(false);
+  /** Allo stop di capitolo il piano si apre chiuso in una riga: i dettagli solo con "Cambia". */
+  protected readonly details = signal(false);
+  protected readonly showDetails = computed(() => this.editing() || this.details());
   protected readonly conditionRows = [
     { key: 'form', icon: 'form', label: 'ui.stats.form' },
     { key: 'energy', icon: 'energy', label: 'ui.stats.energy' },
@@ -1632,6 +1692,7 @@ export class WeekPage {
 
   private readonly frontClose = viewChild<ElementRef<HTMLButtonElement>>('frontClose');
   private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly sound = inject(SoundService);
   private flashTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -1695,6 +1756,16 @@ export class WeekPage {
   protected keepPlan(): void {
     this.prefilledKey = '';
     this.editing.set(false);
+    this.details.set(false);
+  }
+
+  /** Il pulsante premuto sparisce: il focus va sul carico scelto o di nuovo su "Cambia". */
+  protected toggleDetails(open: boolean): void {
+    this.details.set(open);
+    const sel = open ? '.load.o-choice--selected, .load' : '.plan-line button';
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(sel)?.focus(), {
+      injector: this.injector,
+    });
   }
 
   protected range(n: number): number[] {
@@ -1729,6 +1800,7 @@ export class WeekPage {
             if (this.sheet()?.canConfirm === false) return;
             await this.game.setPlan(this.draftPlan());
             this.editing.set(false);
+            this.details.set(false);
           }
           const report = await this.game.advanceToStop();
           if (report.stop === 'retired') await this.router.navigateByUrl('/fine');

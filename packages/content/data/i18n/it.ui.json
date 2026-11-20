@@ -745,6 +745,8 @@
   "ui.week.injuredShort": "{injury}: fuori {weeks} {weeks|settimana|settimane}",
   "ui.plan.kicker": "Piano · {chapter}",
   "ui.plan.span": "{weeks} {weeks|settimana|settimane}, {matches} {matches|partita|partite}",
+  "ui.plan.compactHint": "Si ripete ogni settimana fino al prossimo stop. Con Cambia vedi costi e alternative.",
+  "ui.plan.collapse": "Chiudi i dettagli",
   "ui.plan.field": "In campo",
   "ui.plan.off": "Fuori dal campo",
   "ui.plan.loadHint": "{delta} a sett. · tetto {cap}",

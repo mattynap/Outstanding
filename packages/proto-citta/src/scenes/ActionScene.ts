@@ -1,0 +1,352 @@
+import Phaser from 'phaser';
+import { PointerRouter, type Hotspots } from '../input/router';
+import { createAction, step } from '../sim/action';
+import { PARAMS } from '../sim/params';
+import type { ActionSetup, ActionState, Skills, Vec } from '../sim/types';
+import { lerp } from '../sim/vec';
+import { CAUSE_TEXT, UI_TEXT } from '../text/it';
+import { toScreen, type Camera } from '../view/projection';
+import { COLORS, drawBall, drawFigure, drawGoalBack, drawGoalFrame, drawPitch } from './draw';
+
+const SETUP: ActionSetup = { player: { x: 0, y: 12 }, mate: { x: -7, y: 17 }, defenders: [] };
+const SKILL_LEVELS = [20, 40, 70] as const;
+const JOYSTICK_RADIUS = 60;
+const MATE_HIT_RADIUS = 40;
+const DRIBBLE_RADIUS = 48;
+const TRAIL_FADE_MS = 300;
+const FONT = 'ui-monospace, Menlo, monospace';
+
+type Rect = { x: number; y: number; w: number; h: number };
+type Trail = { pts: { x: number; y: number; t: number }[]; endedAt?: number };
+
+const lerpVec = (a: Vec, b: Vec, t: number): Vec => ({
+  x: lerp(a.x, b.x, t),
+  y: lerp(a.y, b.y, t),
+});
+const inRect = (r: Rect, x: number, y: number) =>
+  x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+
+export class ActionScene extends Phaser.Scene {
+  private cam!: Camera;
+  private router!: PointerRouter;
+  private prev!: ActionState;
+  private cur!: ActionState;
+  private acc = 0;
+  private skillLevel: number = 40;
+  private world!: Phaser.GameObjects.Graphics;
+  private hud!: Phaser.GameObjects.Graphics;
+  private dribbleLabel!: Phaser.GameObjects.Text;
+  private skillLabels: Phaser.GameObjects.Text[] = [];
+  private skillRects: Rect[] = [];
+  private banner!: Phaser.GameObjects.Text;
+  private retryLabel!: Phaser.GameObjects.Text;
+  private retryRect: Rect = { x: 0, y: 0, w: 0, h: 0 };
+  private trails = new Map<number, Trail>();
+  private matePx = { x: 0, y: 0 };
+
+  constructor() {
+    super('action');
+  }
+
+  create(): void {
+    this.cam = this.computeCamera();
+    this.router = new PointerRouter(
+      this.scale.width,
+      this.cam,
+      () => this.hotspots(),
+      JOYSTICK_RADIUS,
+    );
+    this.world = this.add.graphics();
+    this.hud = this.add.graphics().setDepth(10);
+    const label = (size: number) =>
+      this.add
+        .text(0, 0, '', {
+          fontFamily: FONT,
+          fontSize: `${size}px`,
+          color: '#ffffff',
+          fontStyle: 'bold',
+        })
+        .setDepth(11);
+    this.dribbleLabel = label(12).setText(UI_TEXT.dribble).setOrigin(0.5);
+    this.skillLabels = [
+      label(12).setText(UI_TEXT.skills),
+      ...SKILL_LEVELS.map((v) => label(14).setText(String(v))),
+    ];
+    this.banner = label(18)
+      .setOrigin(0.5)
+      .setAlign('center')
+      .setWordWrapWidth(this.scale.width - 48);
+    this.retryLabel = label(18).setText(UI_TEXT.retry).setOrigin(0.5);
+    this.reset();
+    this.layout();
+    this.bindPointers();
+    this.scale.on('resize', () => {
+      this.cam = this.computeCamera();
+      this.router.resize(this.scale.width, this.cam);
+      this.layout();
+    });
+  }
+
+  override update(_time: number, deltaMs: number): void {
+    this.acc += Math.min(deltaMs, 250) / 1000;
+    let steps = 0;
+    while (this.acc >= PARAMS.dt && steps < PARAMS.maxStepsPerFrame) {
+      this.prev = this.cur;
+      this.cur = step(this.cur, this.router.takeTickInput());
+      this.acc -= PARAMS.dt;
+      steps++;
+    }
+    // Dopo il massimo di passi il tempo in eccesso si scarta: meglio rallentare che saltare.
+    if (steps === PARAMS.maxStepsPerFrame) this.acc = Math.min(this.acc, PARAMS.dt);
+    this.render(this.acc / PARAMS.dt);
+  }
+
+  private reset(): void {
+    const v = this.skillLevel;
+    const skills: Skills = { shooting: v, dribbling: v, passing: v, control: v };
+    this.cur = createAction(SETUP, skills);
+    this.prev = this.cur;
+    this.acc = 0;
+    this.trails.clear();
+  }
+
+  private computeCamera(): Camera {
+    const w = this.scale.width;
+    const h = this.scale.height;
+    const vScale = 0.8;
+    // Si vedono circa 24 m di larghezza; la profondità va dalla porta a metà schermo in giù.
+    const scale = Math.min(w / 24, (h * 0.62) / (28 * vScale));
+    return { originX: w / 2, originY: h * 0.1 + 33 * scale * vScale, scale, vScale };
+  }
+
+  private hotspots(): Hotspots {
+    return {
+      dribbleButton: this.dribbleButton(),
+      mate: this.matePx,
+      mateHitRadius: MATE_HIT_RADIUS,
+    };
+  }
+
+  private dribbleButton() {
+    return { x: this.scale.width - 72, y: this.scale.height - 96, r: DRIBBLE_RADIUS };
+  }
+
+  private layout(): void {
+    const w = this.scale.width;
+    const h = this.scale.height;
+    const b = this.dribbleButton();
+    this.dribbleLabel.setPosition(b.x, b.y);
+    this.skillRects = SKILL_LEVELS.map((_, i) => ({ x: 84 + i * 46, y: 10, w: 40, h: 30 }));
+    this.skillLabels[0]!.setPosition(12, 18);
+    SKILL_LEVELS.forEach((_, i) => {
+      const r = this.skillRects[i]!;
+      this.skillLabels[i + 1]!.setOrigin(0.5).setPosition(r.x + r.w / 2, r.y + r.h / 2);
+    });
+    this.banner.setPosition(w / 2, h * 0.42).setWordWrapWidth(w - 64);
+    this.retryRect = { x: w / 2 - 80, y: h * 0.42 + 52, w: 160, h: 52 };
+    this.retryLabel.setPosition(w / 2, this.retryRect.y + this.retryRect.h / 2);
+  }
+
+  /** Eventi nativi: servono pointerId stabile e pointercancel, che il sistema di input di Phaser non espone. */
+  private bindPointers(): void {
+    const canvas = this.game.canvas;
+    const local = (e: PointerEvent) => {
+      const r = canvas.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+    const onDown = (e: PointerEvent) => {
+      e.preventDefault();
+      const p = local(e);
+      if (this.handleUiTap(p.x, p.y)) return;
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch {
+        // Il puntatore può essere già sparito: senza cattura si perde solo il move fuori dal canvas.
+      }
+      this.router.down(e.pointerId, p.x, p.y, e.timeStamp);
+      if (p.x >= this.scale.width / 2 && !this.isOnDribble(p.x, p.y)) {
+        this.trails.set(e.pointerId, { pts: [{ ...p, t: e.timeStamp }] });
+      }
+    };
+    const onMove = (e: PointerEvent) => {
+      const p = local(e);
+      this.router.move(e.pointerId, p.x, p.y, e.timeStamp);
+      const tr = this.trails.get(e.pointerId);
+      if (tr && tr.endedAt === undefined) tr.pts.push({ ...p, t: e.timeStamp });
+    };
+    const onUp = (e: PointerEvent) => {
+      const p = local(e);
+      this.router.up(e.pointerId, p.x, p.y, e.timeStamp);
+      const tr = this.trails.get(e.pointerId);
+      if (tr) {
+        tr.pts.push({ ...p, t: e.timeStamp });
+        tr.endedAt = performance.now();
+        // La scia resta visibile anche se lo stesso id viene riusato subito.
+        this.trails.delete(e.pointerId);
+        this.trails.set(-performance.now(), tr);
+      }
+    };
+    const onCancel = (e: PointerEvent) => {
+      this.router.cancel(e.pointerId);
+      this.trails.delete(e.pointerId);
+    };
+    canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('pointermove', onMove);
+    canvas.addEventListener('pointerup', onUp);
+    canvas.addEventListener('pointercancel', onCancel);
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('pointermove', onMove);
+      canvas.removeEventListener('pointerup', onUp);
+      canvas.removeEventListener('pointercancel', onCancel);
+    });
+  }
+
+  private isOnDribble(x: number, y: number): boolean {
+    const b = this.dribbleButton();
+    return Math.hypot(x - b.x, y - b.y) <= b.r;
+  }
+
+  /** Pannello abilità e "Riprova" consumano il tocco prima dei comandi di gioco. */
+  private handleUiTap(x: number, y: number): boolean {
+    if (this.cur.outcome && inRect(this.retryRect, x, y)) {
+      this.reset();
+      return true;
+    }
+    const i = this.skillRects.findIndex((r) => inRect(r, x, y));
+    if (i >= 0) {
+      this.skillLevel = SKILL_LEVELS[i]!;
+      this.reset();
+      return true;
+    }
+    return false;
+  }
+
+  private render(alpha: number): void {
+    const g = this.world;
+    const cam = this.cam;
+    const f = PARAMS.field;
+    g.clear();
+    drawPitch(g, cam, f.halfWidth, f.goalLineY);
+    drawGoalBack(g, cam, f.goalHalfWidth, f.goalLineY);
+
+    const a = this.prev;
+    const b = this.cur;
+    const player = lerpVec(a.player.pos, b.player.pos, alpha);
+    const mate = lerpVec(a.mate.pos, b.mate.pos, alpha);
+    const keeper = lerpVec(a.keeper.pos, b.keeper.pos, alpha);
+    const ball = lerpVec(a.ball.pos, b.ball.pos, alpha);
+    const m = toScreen(mate, cam);
+    this.matePx = { x: m.x, y: m.y - cam.scale };
+
+    const moving = (v: Vec) => Math.hypot(v.x, v.y) > 0.1;
+    // Ordinamento per profondità: prima il più lontano (y di campo maggiore).
+    const items: { y: number; draw: () => void }[] = [
+      { y: f.goalLineY + 0.01, draw: () => drawGoalFrame(g, cam, f.goalHalfWidth, f.goalLineY) },
+      {
+        y: keeper.y,
+        draw: () => drawFigure(g, cam, keeper, COLORS.keeper, false, b.tick, moving(b.keeper.vel)),
+      },
+      {
+        y: mate.y,
+        draw: () => drawFigure(g, cam, mate, COLORS.mate, mate.x > player.x, b.tick, false),
+      },
+      {
+        y: player.y,
+        draw: () =>
+          drawFigure(
+            g,
+            cam,
+            player,
+            COLORS.player,
+            b.player.facing.x < 0,
+            b.tick,
+            moving(b.player.vel),
+          ),
+      },
+      { y: ball.y - 0.05, draw: () => drawBall(g, cam, ball) },
+    ];
+    items.sort((p, q) => q.y - p.y).forEach((it) => it.draw());
+
+    this.renderHud();
+  }
+
+  private renderHud(): void {
+    const h = this.hud;
+    h.clear();
+    const now = performance.now();
+
+    // Area di tocco del compagno.
+    h.lineStyle(2, COLORS.ui, 0.35);
+    h.strokeCircle(this.matePx.x, this.matePx.y, MATE_HIT_RADIUS);
+
+    // Fantasma del joystick dove poggia il pollice.
+    const j = this.router.joystick();
+    if (j) {
+      const dx = j.current.x - j.origin.x;
+      const dy = j.current.y - j.origin.y;
+      const l = Math.hypot(dx, dy);
+      const k = l > JOYSTICK_RADIUS ? JOYSTICK_RADIUS / l : 1;
+      h.fillStyle(COLORS.ui, 0.12);
+      h.fillCircle(j.origin.x, j.origin.y, JOYSTICK_RADIUS);
+      h.lineStyle(2, COLORS.ui, 0.4);
+      h.strokeCircle(j.origin.x, j.origin.y, JOYSTICK_RADIUS);
+      h.fillStyle(COLORS.ui, 0.55);
+      h.fillCircle(j.origin.x + dx * k, j.origin.y + dy * k, 24);
+    }
+
+    // Scia dello swipe: spessore e colore crescono con la velocità del dito.
+    for (const [id, tr] of this.trails) {
+      const age = tr.endedAt === undefined ? 0 : now - tr.endedAt;
+      if (age > TRAIL_FADE_MS) {
+        this.trails.delete(id);
+        continue;
+      }
+      const fade = 1 - age / TRAIL_FADE_MS;
+      for (let i = 1; i < tr.pts.length; i++) {
+        const p = tr.pts[i - 1]!;
+        const q = tr.pts[i]!;
+        const v = Math.hypot(q.x - p.x, q.y - p.y) / Math.max(q.t - p.t, 1);
+        const intensity = Math.min(1, v / 2.5);
+        h.lineStyle(3 + intensity * 7, intensity > 0.6 ? COLORS.accent : COLORS.ui, 0.75 * fade);
+        h.lineBetween(p.x, p.y, q.x, q.y);
+      }
+    }
+
+    // Pulsante dribbling, sempre visibile.
+    const d = this.dribbleButton();
+    h.fillStyle(COLORS.outline, 0.45);
+    h.fillCircle(d.x, d.y, d.r);
+    h.lineStyle(3, COLORS.ui, 0.8);
+    h.strokeCircle(d.x, d.y, d.r);
+
+    // Pannello abilità.
+    h.fillStyle(COLORS.outline, 0.55);
+    h.fillRoundedRect(6, 6, 84 + SKILL_LEVELS.length * 46, 38, 8);
+    SKILL_LEVELS.forEach((v, i) => {
+      const r = this.skillRects[i]!;
+      const active = v === this.skillLevel;
+      h.fillStyle(active ? COLORS.accent : COLORS.ui, active ? 1 : 0.15);
+      h.fillRoundedRect(r.x, r.y, r.w, r.h, 6);
+      this.skillLabels[i + 1]!.setColor(active ? '#1a1423' : '#ffffff');
+    });
+
+    // Esito.
+    const o = this.cur.outcome;
+    this.banner.setVisible(!!o);
+    this.retryLabel.setVisible(!!o);
+    if (o) {
+      const w = this.scale.width;
+      const by = this.banner.y;
+      h.fillStyle(COLORS.outline, 0.85);
+      h.fillRoundedRect(20, by - 56, w - 40, 176, 12);
+      this.banner.setText(CAUSE_TEXT[o.cause]);
+      this.banner.setColor(o.kind === 'goal' ? '#ffd23f' : '#ffffff');
+      const r = this.retryRect;
+      h.fillStyle(COLORS.accent, 1);
+      h.fillRoundedRect(r.x, r.y, r.w, r.h, 10);
+      this.retryLabel.setColor('#1a1423');
+    }
+  }
+}

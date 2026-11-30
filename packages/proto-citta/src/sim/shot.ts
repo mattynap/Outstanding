@@ -1,0 +1,114 @@
+import { PARAMS, type Params } from './params';
+import type { ActionState, Outcome, ShotInput, Vec } from './types';
+import { add, clamp, dot, lerp, rotate, scale, sub } from './vec';
+
+export type BallContact = {
+  kind: 'defender' | 'keeper' | 'post' | 'line' | 'side';
+  t: number;
+  index?: number;
+};
+
+/** Lo scarto dipende dalla curvatura dello swipe; l'abilità lo riduce, non allarga la porta. */
+export function shotDirection(
+  input: ShotInput,
+  shootingSkill: number,
+  params: Params = PARAMS,
+): Vec {
+  const k = 1 - (shootingSkill / 100) * params.shot.skillScatterReduction;
+  return rotate(input.dir, input.curve * params.shot.maxScatterRad * k);
+}
+
+export function shotSpeed(power: number, params: Params = PARAMS): number {
+  return lerp(params.shot.minSpeed, params.shot.maxSpeed, clamp(power, 0, 1));
+}
+
+/**
+ * Parametro 0..1 in cui il segmento ab entra nel cerchio (c, r), o undefined.
+ * Si usa l'ingresso e non il punto più vicino, così un palo sfiorato viene prima della linea.
+ */
+export function segmentCircleEntry(c: Vec, r: number, a: Vec, b: Vec): number | undefined {
+  const d = sub(b, a);
+  const f = sub(a, c);
+  const A = dot(d, d);
+  const C = dot(f, f) - r * r;
+  if (C <= 0) return 0; // parte già dentro
+  if (A === 0) return undefined;
+  const B = 2 * dot(f, d);
+  const disc = B * B - 4 * A * C;
+  if (disc < 0) return undefined;
+  const t = (-B - Math.sqrt(disc)) / (2 * A);
+  return t >= 0 && t <= 1 ? t : undefined;
+}
+
+/** Primo ostacolo lungo il segmento percorso dalla palla in questo passo. */
+export function firstBallContact(
+  s: ActionState,
+  from: Vec,
+  to: Vec,
+  params: Params,
+): BallContact | undefined {
+  const f = params.field;
+  const hits: BallContact[] = [];
+  s.defenders.forEach((d, index) => {
+    if (d.stunnedTicks > 0) return;
+    const t = segmentCircleEntry(d.pos, params.defender.blockRadius, from, to);
+    if (t !== undefined) hits.push({ kind: 'defender', t, index });
+  });
+  const tk = segmentCircleEntry(s.keeper.pos, params.keeper.reach, from, to);
+  if (tk !== undefined) hits.push({ kind: 'keeper', t: tk });
+  for (const px of [-f.goalHalfWidth, f.goalHalfWidth]) {
+    const t = segmentCircleEntry({ x: px, y: f.goalLineY }, f.postRadius, from, to);
+    if (t !== undefined) hits.push({ kind: 'post', t });
+  }
+  if (from.y < f.goalLineY && to.y >= f.goalLineY) {
+    hits.push({ kind: 'line', t: (f.goalLineY - from.y) / (to.y - from.y) });
+  }
+  const tSide = sideExit(from, to, f.halfWidth);
+  if (tSide !== undefined) hits.push({ kind: 'side', t: tSide });
+  // A parità di t vale l'ordine di inserimento (ostacoli prima della linea).
+  return hits.reduce<BallContact | undefined>(
+    (best, h) => (!best || h.t < best.t ? h : best),
+    undefined,
+  );
+}
+
+function sideExit(from: Vec, to: Vec, halfWidth: number): number | undefined {
+  if (Math.abs(to.x) <= halfWidth && to.y >= 0) return undefined;
+  if (Math.abs(to.x) > halfWidth) {
+    const edge = to.x > 0 ? halfWidth : -halfWidth;
+    return clamp((edge - from.x) / (to.x - from.x), 0, 1);
+  }
+  return clamp(from.y / (from.y - to.y), 0, 1);
+}
+
+export function pointAt(from: Vec, to: Vec, t: number): Vec {
+  return add(from, scale(sub(to, from), t));
+}
+
+/** Esito di un tiro che tocca qualcosa; x è la coordinata del punto di contatto. */
+export function shotOutcome(c: BallContact, at: Vec, speed: number, params: Params): Outcome {
+  const side = at.x < 0 ? 'shot_wide_left' : 'shot_wide_right';
+  switch (c.kind) {
+    case 'defender':
+      return { kind: 'lost', cause: 'shot_blocked' };
+    case 'keeper':
+      return {
+        kind: 'saved',
+        cause: speed < params.shot.weakSpeed ? 'shot_too_weak' : 'shot_saved',
+      };
+    case 'post':
+      return { kind: 'wide', cause: 'shot_post' };
+    case 'line':
+      return Math.abs(at.x) < params.field.goalHalfWidth
+        ? { kind: 'goal', cause: 'goal' }
+        : { kind: 'wide', cause: side };
+    case 'side':
+      return { kind: 'wide', cause: side };
+  }
+}
+
+/** Dove la traiettoria attuale della palla attraversa la linea di porta (x), se ci arriva. */
+export function lineCrossingX(pos: Vec, vel: Vec, goalLineY: number): number | undefined {
+  if (vel.y <= 0) return undefined;
+  return pos.x + (vel.x * (goalLineY - pos.y)) / vel.y;
+}

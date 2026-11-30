@@ -31,14 +31,14 @@ export default tseslint.config(
   },
   {
     // L'app gira nel browser (WebView di Capacitor).
-    files: ['packages/app/src/**/*.ts'],
+    files: ['packages/app/src/**/*.ts', 'packages/proto-citta/src/**/*.ts'],
     languageOptions: {
       globals: { ...globals.browser },
     },
   },
   {
-    // Il motore deve restare puro, deterministico e indipendente dalla UI.
-    files: ['packages/engine/src/**/*.ts'],
+    // Il motore e la sim del prototipo devono restare puri, deterministici e indipendenti dalla UI.
+    files: ['packages/engine/src/**/*.ts', 'packages/proto-citta/src/sim/**/*.ts'],
     languageOptions: {
       globals: {},
     },

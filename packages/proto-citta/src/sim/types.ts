@@ -1,0 +1,83 @@
+export type Vec = { x: number; y: number };
+export type Skills = { shooting: number; dribbling: number; passing: number; control: number };
+/** dir unitario in coordinate campo, power 0..1, curve -1..1 */
+export type ShotInput = { dir: Vec; power: number; curve: number };
+/** move: lunghezza 0..1 */
+export type TickInput = { move: Vec; shoot?: ShotInput; dribble?: true; pass?: true };
+
+export const ALL_CAUSES = [
+  'goal',
+  'shot_wide_left',
+  'shot_wide_right',
+  'shot_post',
+  'shot_saved',
+  'shot_too_weak',
+  'shot_blocked',
+  'tackled_ball_far',
+  'tackled_closed_down',
+  'dribble_early',
+  'dribble_late',
+  'pass_lane_blocked',
+  'pass_slow',
+  'return_missed',
+  'time_up',
+] as const;
+export type CauseCode = (typeof ALL_CAUSES)[number];
+
+export type Outcome = {
+  kind: 'goal' | 'saved' | 'wide' | 'lost' | 'intercepted' | 'timeout';
+  cause: CauseCode;
+};
+
+export type DribbleResult = 'beaten' | 'early' | 'late';
+
+export type SimEvent =
+  | { type: 'shot' }
+  | { type: 'save' }
+  | { type: 'tackle' }
+  | { type: 'pass' }
+  | { type: 'received'; by: 'mate' | 'player' }
+  | { type: 'dribble'; result: DribbleResult }
+  | { type: 'intercepted' };
+
+export type BallOwner = 'player' | 'mate' | 'none';
+
+export interface Mover {
+  pos: Vec;
+  vel: Vec;
+}
+
+export interface DefenderState extends Mover {
+  stunnedTicks: number;
+  pressTicks: number;
+  tackleTicks: number;
+}
+
+/** Il portiere parte sempre a (0, field.goalLineY). */
+export interface ActionSetup {
+  player: Vec;
+  mate: Vec;
+  defenders: Vec[];
+}
+
+export interface ActionState {
+  tick: number;
+  skills: Skills;
+  player: Mover & {
+    facing: Vec;
+    dribbleTicks: number;
+    dribbleCooldown: number;
+    lastDribble?: { result: 'early' | 'late'; tick: number };
+  };
+  ball: Mover & {
+    owner: BallOwner;
+    shot?: { speed: number };
+    pass?: { from: 'player' | 'mate'; target: Vec; laneBlockedAtStart: boolean };
+  };
+  mate: Mover & { holdTicks: number };
+  keeper: Mover & { reactTicks: number };
+  defenders: DefenderState[];
+  /** Solo gli eventi dell'ultimo passo. */
+  events: SimEvent[];
+  outcome?: Outcome;
+}

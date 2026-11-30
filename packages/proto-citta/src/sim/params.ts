@@ -1,0 +1,45 @@
+/**
+ * Tutti i numeri del prototipo. Unità: metri, m/s, tick a 60 Hz.
+ * Campo in verticale, attacco verso y crescenti; porta sulla linea y = goalLineY.
+ */
+export const PARAMS = {
+  dt: 1 / 60,
+  maxTicks: 900,
+  maxStepsPerFrame: 5,
+  field: { halfWidth: 20, goalLineY: 30, goalHalfWidth: 2.5, postRadius: 0.12 },
+  player: { speed: 6, dribbleBurstSpeed: 9, dribbleBurstTicks: 18, dribbleCooldownTicks: 40 },
+  control: { ballOffsetAt0: 1.4, ballOffsetAt100: 0.6, ballFarThreshold: 1.0 },
+  shot: {
+    minSpeed: 8,
+    maxSpeed: 26,
+    weakSpeed: 11,
+    maxScatterRad: 0.35,
+    skillScatterReduction: 0.8,
+  },
+  keeper: { speed: 3, reach: 0.9, reactionTicks: 8 },
+  defender: {
+    speed: 5.2,
+    pressDistance: 2.2,
+    closeInAfterTicks: 30,
+    tackleRange: 0.9,
+    tackleDelayTicks: 10,
+    recoverTicks: 45,
+    blockRadius: 0.5,
+  },
+  dribble: { engageNear: 1.0, engageFarAt0: 2.0, engageFarAt100: 3.2, blameWindowTicks: 60 },
+  pass: {
+    speedAt0: 10,
+    speedAt100: 18,
+    interceptRadius: 0.8,
+    receiveRadiusAt0: 0.6,
+    receiveRadiusAt100: 1.2,
+    mateHoldTicks: 60,
+  },
+};
+
+export type Params = typeof PARAMS;
+
+/** Copia dei parametri con alcune voci sostituite (per i test e il pannello di prova). */
+export function withParams(over: Partial<Params>): Params {
+  return { ...PARAMS, ...over };
+}

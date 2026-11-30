@@ -1,0 +1,108 @@
+import type { ShotInput, TickInput } from '../sim/types';
+import { toField, type Camera } from '../view/projection';
+import { classifySwipe, type PointerSample } from './gesture';
+import { joystickVector } from './joystick';
+
+export interface Hotspots {
+  dribbleButton: { x: number; y: number; r: number };
+  mate: { x: number; y: number };
+  mateHitRadius: number;
+}
+
+type Role = 'joystick' | 'swipe' | 'mate' | 'consumed';
+type Tracked = { role: Role; samples: PointerSample[] };
+
+/**
+ * Smista i puntatori. Il ruolo si decide al down e resta fisso fino a up/cancel:
+ * pulsante dribbling > compagno > joystick (metà sinistra) > swipe (metà destra).
+ */
+export class PointerRouter {
+  private pointers = new Map<number, Tracked>();
+  private joystickId: number | undefined;
+  private pending: { shoot?: ShotInput; dribble?: true; pass?: true } = {};
+
+  constructor(
+    private screenWidth: number,
+    private cam: Camera,
+    private getHotspots: () => Hotspots,
+    private joystickRadiusPx = 60,
+  ) {}
+
+  down(id: number, x: number, y: number, t: number): void {
+    const h = this.getHotspots();
+    const sample = { x, y, t };
+    let role: Role;
+    if (Math.hypot(x - h.dribbleButton.x, y - h.dribbleButton.y) <= h.dribbleButton.r) {
+      // Scatta alla pressione: il tempismo non dipende da quanto resta giù il dito.
+      this.pending.dribble = true;
+      role = 'consumed';
+    } else if (Math.hypot(x - h.mate.x, y - h.mate.y) <= h.mateHitRadius) {
+      role = 'mate';
+    } else if (x < this.screenWidth / 2 && this.joystickId === undefined) {
+      role = 'joystick';
+      this.joystickId = id;
+    } else if (x >= this.screenWidth / 2) {
+      role = 'swipe';
+    } else {
+      role = 'consumed';
+    }
+    this.pointers.set(id, { role, samples: [sample] });
+  }
+
+  move(id: number, x: number, y: number, t: number): void {
+    this.pointers.get(id)?.samples.push({ x, y, t });
+  }
+
+  up(id: number, x: number, y: number, t: number): void {
+    const p = this.pointers.get(id);
+    if (!p) return;
+    p.samples.push({ x, y, t });
+    const g = classifySwipe(p.samples);
+    if (p.role === 'mate' && g.kind === 'tap') this.pending.pass = true;
+    if (p.role === 'swipe' && g.kind === 'shoot') {
+      const a = p.samples[0]!;
+      const f0 = toField(a.x, a.y, this.cam);
+      const f1 = toField(x, y, this.cam);
+      const dx = f1.x - f0.x;
+      const dy = f1.y - f0.y;
+      const l = Math.hypot(dx, dy);
+      // rotate() con angolo positivo gira a sinistra: segno invertito perché la palla
+      // devii dalla parte in cui piega l'arco dello swipe.
+      if (l > 0)
+        this.pending.shoot = { dir: { x: dx / l, y: dy / l }, power: g.power, curve: -g.curve };
+    }
+    this.release(id);
+  }
+
+  /** pointercancel: come un rilascio, ma senza comandi. */
+  cancel(id: number): void {
+    this.release(id);
+  }
+
+  resize(screenWidth: number, cam: Camera): void {
+    this.screenWidth = screenWidth;
+    this.cam = cam;
+  }
+
+  /** Da chiamare una volta per passo fisso: move persistente, comandi una sola volta. */
+  takeTickInput(): TickInput {
+    const j = this.joystick();
+    const move = j ? joystickVector(j.origin, j.current, this.joystickRadiusPx) : { x: 0, y: 0 };
+    const out: TickInput = { move, ...this.pending };
+    this.pending = {};
+    return out;
+  }
+
+  joystick(): { origin: { x: number; y: number }; current: { x: number; y: number } } | undefined {
+    if (this.joystickId === undefined) return undefined;
+    const s = this.pointers.get(this.joystickId)!.samples;
+    const a = s[0]!;
+    const b = s[s.length - 1]!;
+    return { origin: { x: a.x, y: a.y }, current: { x: b.x, y: b.y } };
+  }
+
+  private release(id: number): void {
+    this.pointers.delete(id);
+    if (this.joystickId === id) this.joystickId = undefined;
+  }
+}

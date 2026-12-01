@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createAction, INITIAL_SKILLS, step } from '../src/sim/action';
 import { PARAMS } from '../src/sim/params';
 import type { ActionState, TickInput, Vec } from '../src/sim/types';
+import { KICK_CONTACT, KICK_FRAMES } from '../src/sprites/atlas';
 import { currentFrame, dirSector, initAnim, stepAnim, type AnimState } from '../src/view/animator';
 
 const SETUP = { player: { x: 0, y: 10 }, mate: { x: -8, y: 14 }, defenders: [] };
@@ -101,5 +102,57 @@ describe('animator', () => {
     expect(dirSector({ x: 0, y: -1 })).toBe(4);
     expect(dirSector({ x: -0.7, y: 0.7 })).toBe(7);
     expect(dirSector({ x: 0.95, y: 0.3 })).toBe(2);
+  });
+
+  it('shows the contact frame even when the recovery lasts no ticks', () => {
+    const p = {
+      ...PARAMS,
+      shot: { ...PARAMS.shot, windupTicksAt0: 0, windupTicksAt100: 0, recoverTicks: 0 },
+    };
+    const s = step(
+      createAction(
+        { player: { x: 0, y: 10 }, mate: { x: -8, y: 14 }, defenders: [] },
+        INITIAL_SKILLS,
+        p,
+      ),
+      { ...STILL, shoot: { dir: { x: 0, y: 1 }, power: 1, curve: 0 } },
+      p,
+    );
+    expect(s.events.some((e) => e.type === 'shot')).toBe(true);
+    const f = currentFrame(stepAnim(initAnim(), s.player, dt, CYCLE));
+    expect(f).toMatchObject({ pose: 'kick', index: KICK_CONTACT });
+  });
+
+  it('the kick contact frame appears on the tick the ball leaves the foot', () => {
+    let s = createAction(
+      { player: { x: 0, y: 10 }, mate: { x: -8, y: 14 }, defenders: [] },
+      INITIAL_SKILLS,
+    );
+    let a = initAnim();
+    const seen: { index: number | undefined; shot: boolean; kicking: boolean }[] = [];
+    for (let i = 0; i < 60; i++) {
+      s = step(
+        s,
+        i === 5 ? { ...STILL, shoot: { dir: { x: 0, y: 1 }, power: 1, curve: 0 } } : STILL,
+      );
+      a = stepAnim(a, s.player, dt, CYCLE);
+      const f = currentFrame(a);
+      seen.push({
+        index: f.pose === 'kick' ? f.index : undefined,
+        shot: s.events.some((e) => e.type === 'shot'),
+        kicking: !!s.player.kick,
+      });
+    }
+    const shotAt = seen.findIndex((r) => r.shot);
+    expect(shotAt).toBeGreaterThan(5);
+    expect(seen.findIndex((r) => r.index === KICK_CONTACT)).toBe(shotAt);
+    // Prima del contatto solo caricamento, dopo solo accompagnamento: mai all'indietro.
+    const kick = seen.filter((r) => r.kicking).map((r) => r.index);
+    expect(kick.every((v) => v !== undefined)).toBe(true);
+    expect(kick[0]).toBe(0);
+    expect(kick[kick.length - 1]).toBe(KICK_FRAMES - 1);
+    for (let i = 1; i < kick.length; i++) expect(kick[i]!).toBeGreaterThanOrEqual(kick[i - 1]!);
+    for (const r of seen.slice(0, shotAt)) expect(r.index ?? 0).toBeLessThan(KICK_CONTACT);
+    expect(seen[59]!.index).toBeUndefined();
   });
 });

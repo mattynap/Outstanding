@@ -3,6 +3,10 @@ import { buildSkeleton, FRAME_H, FRAME_W, rasterize, type Gait, type PoseInput }
 export const DIRECTIONS = 8;
 export const RUN_PHASES = 12;
 export const IDLE_FRAMES = 4;
+/** Calcio: caricamento, contatto, accompagnamento. KICK_CONTACT è il fotogramma del piede sulla palla. */
+const KICK_SWING = [-0.35, -0.75, -1, 0.1, 0.65, 1];
+export const KICK_FRAMES = KICK_SWING.length;
+export const KICK_CONTACT = 3;
 const IDLE_BREATH = [0, 0.5, 1, 0.5];
 /** Inclinazione del busto in corsa (radianti): costante, accelerazione, scatto. */
 const RUN_LEAN = [0.1, 0.24, 0.38];
@@ -17,7 +21,8 @@ export type Skid = 0 | 1 | 2 | 3;
 export type Frame =
   | { pose: 'idle'; dir: number; index: number }
   | { pose: 'run'; dir: number; gait: Gait; lean: Lean; index: number }
-  | { pose: 'brake'; dir: number; skid: Skid; level: BrakeLevel };
+  | { pose: 'brake'; dir: number; skid: Skid; level: BrakeLevel }
+  | { pose: 'kick'; dir: number; index: number };
 
 export function frameName(f: Frame): string {
   switch (f.pose) {
@@ -27,6 +32,8 @@ export function frameName(f: Frame): string {
       return `run:${f.dir}:${f.gait}:${f.lean}:${f.index}`;
     case 'brake':
       return `brake:${f.dir}:${f.skid}:${f.level}`;
+    case 'kick':
+      return `kick:${f.dir}:${f.index}`;
   }
 }
 
@@ -38,6 +45,8 @@ function poseOf(f: Frame): PoseInput {
       return { kind: 'run', phase: f.index / RUN_PHASES, gait: f.gait, lean: RUN_LEAN[f.lean]! };
     case 'brake':
       return { kind: 'brake', depth: BRAKE_DEPTH[f.level]!, skid: (f.skid * Math.PI) / 2 };
+    case 'kick':
+      return { kind: 'kick', swing: KICK_SWING[f.index]! };
   }
 }
 
@@ -51,6 +60,7 @@ export function allFrames(): Frame[] {
           out.push({ pose: 'run', dir, gait, lean, index });
     for (const skid of [0, 1, 2, 3] as const)
       for (const level of [0, 1, 2] as const) out.push({ pose: 'brake', dir, skid, level });
+    for (let index = 0; index < KICK_FRAMES; index++) out.push({ pose: 'kick', dir, index });
   }
   return out;
 }

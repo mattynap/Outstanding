@@ -30,6 +30,10 @@ export const PARAMS = {
     weakSpeed: 11,
     maxScatterRad: 0.35,
     skillScatterReduction: 0.8,
+    // Tempi del gesto in tick: il tiro accorcia la preparazione, il recupero è uguale per tutti.
+    windupTicksAt0: 14,
+    windupTicksAt100: 7,
+    recoverTicks: 16,
   },
   keeper: { speed: 3, reach: 0.9, reactionTicks: 8 },
   defender: {

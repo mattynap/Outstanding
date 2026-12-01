@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createAction, INITIAL_SKILLS, step } from '../src/sim/action';
+import { ballOffset, createAction, INITIAL_SKILLS, step } from '../src/sim/action';
 import { PARAMS, withParams, type Params } from '../src/sim/params';
-import { firstBallContact, shotDirection } from '../src/sim/shot';
+import { firstBallContact, kickWindupTicks, shotDirection } from '../src/sim/shot';
 import type { ActionState, Skills, Vec } from '../src/sim/types';
-import { norm, sub } from '../src/sim/vec';
+import { add, norm, scale, sub } from '../src/sim/vec';
 
 const STILL = { move: { x: 0, y: 0 } };
 
@@ -19,7 +19,10 @@ function shootAt(
     skills,
     params,
   );
-  const dir = norm(sub(target, s.ball.pos));
+  // Corpo già rivolto al bersaglio: durante la preparazione la palla non cambia posto.
+  const dir = norm(sub(target, s.player.pos));
+  s.player.facing = dir;
+  s.ball.pos = add(s.player.pos, scale(dir, ballOffset(skills, params)));
   s = step(s, { move: { x: 0, y: 0 }, shoot: { dir, power: opts.power ?? 1, curve: 0 } }, params);
   for (let i = 0; i < 300 && !s.outcome; i++) s = step(s, STILL, params);
   return s;
@@ -100,5 +103,134 @@ describe('shot', () => {
     const c = firstBallContact(s, { x: 0, y: 19 }, { x: 0, y: 32 }, PARAMS);
     expect(c?.kind).toBe('defender');
     expect(c?.index).toBe(1);
+  });
+
+  describe('windup and recovery', () => {
+    const UP = { move: { x: 0, y: 1 } };
+    const AIM = { dir: { x: 0, y: 1 }, power: 1, curve: 0 };
+    const start = (skills: Partial<Skills> = {}) =>
+      createAction(
+        { player: { x: 6, y: 10 }, mate: { x: -8, y: 14 }, defenders: [] },
+        { ...INITIAL_SKILLS, ...skills },
+      );
+    const speed = (s: ActionState) => Math.hypot(s.player.vel.x, s.player.vel.y);
+    const has = (s: ActionState, type: string) => s.events.some((e) => e.type === type);
+
+    it('the ball leaves the foot exactly at the end of the windup', () => {
+      const w = kickWindupTicks(INITIAL_SKILLS.shooting);
+      expect(w).toBeGreaterThan(0);
+      let s = step(start(), { ...STILL, shoot: AIM });
+      expect(has(s, 'windup')).toBe(true);
+      expect(s.player.kick).toMatchObject({ phase: 'windup', ticksLeft: w, total: w });
+      for (let i = 1; i < w; i++) {
+        s = step(s, STILL);
+        expect(s.ball.owner).toBe('player');
+        expect(has(s, 'shot')).toBe(false);
+      }
+      s = step(s, STILL);
+      expect(has(s, 'shot')).toBe(true);
+      expect(s.ball.owner).toBe('none');
+      expect(s.player.kick).toMatchObject({
+        phase: 'recover',
+        ticksLeft: PARAMS.shot.recoverTicks,
+      });
+    });
+
+    it('more shooting skill means a shorter windup', () => {
+      expect(kickWindupTicks(100)).toBeLessThan(kickWindupTicks(0));
+      expect(kickWindupTicks(0)).toBe(PARAMS.shot.windupTicksAt0);
+      expect(kickWindupTicks(100)).toBe(PARAMS.shot.windupTicksAt100);
+    });
+
+    it('the joystick is ignored until the recovery ends, then the body moves again', () => {
+      let s = start();
+      for (let i = 0; i < 60; i++) s = step(s, UP);
+      const top = speed(s);
+      s = step(s, { ...UP, shoot: AIM });
+      const locked = kickWindupTicks(INITIAL_SKILLS.shooting) + PARAMS.shot.recoverTicks;
+      let prev = speed(s);
+      expect(prev).toBeLessThan(top);
+      for (let i = 0; i < locked; i++) {
+        s = step(s, UP);
+        expect(speed(s)).toBeLessThanOrEqual(prev);
+        prev = speed(s);
+      }
+      expect(s.player.kick).toBeUndefined();
+      s = step(s, UP);
+      expect(speed(s)).toBeGreaterThan(prev);
+    });
+
+    it('a second swipe during the windup does not change the shot', () => {
+      const other = { dir: { x: 1, y: 0 }, power: 0, curve: 0 };
+      let a = step(start(), { ...STILL, shoot: AIM });
+      let b = a;
+      a = step(a, STILL);
+      b = step(b, { ...STILL, shoot: other });
+      for (let i = 0; i < 40; i++) {
+        a = step(a, STILL);
+        b = step(b, STILL);
+      }
+      expect(b).toEqual(a);
+    });
+
+    it('the body turns toward the shot during the windup', () => {
+      const side = { dir: { x: 1, y: 0 }, power: 1, curve: 0 };
+      let s = step(start(), { ...STILL, shoot: side });
+      const before = s.player.facing.x;
+      s = step(s, STILL);
+      s = step(s, STILL);
+      expect(s.player.facing.x).toBeGreaterThan(before);
+      expect(Math.hypot(s.player.facing.x, s.player.facing.y)).toBeCloseTo(1, 9);
+    });
+
+    it('keeps its own copy of the swipe', () => {
+      const shoot = { dir: { x: 0, y: -1 }, power: 1, curve: 0 };
+      const s = step(start(), { ...STILL, shoot });
+      shoot.dir.x = 1;
+      expect(s.player.kick?.shot.dir).toEqual({ x: 0, y: -1 });
+    });
+
+    it('the ball leaves from where the foot is on the release tick', () => {
+      let s = start();
+      for (let i = 0; i < 30; i++) s = step(s, { ...STILL, move: { x: 1, y: 0 } });
+      s = step(s, { ...STILL, shoot: AIM });
+      while (!s.events.some((e) => e.type === 'shot')) s = step(s, STILL);
+      const foot = add(s.player.pos, scale(s.player.facing, ballOffset(INITIAL_SKILLS, PARAMS)));
+      const back = sub(s.ball.pos, scale(s.ball.vel, PARAMS.dt));
+      expect(back.x).toBeCloseTo(foot.x, 9);
+      expect(back.y).toBeCloseTo(foot.y, 9);
+    });
+
+    it('losing the ball during the windup cancels the shot', () => {
+      let s = step(start(), { ...STILL, shoot: AIM });
+      s = { ...s, ball: { ...s.ball, owner: 'mate' } };
+      for (let i = 0; i < 40; i++) {
+        s = step(s, STILL);
+        expect(s.events.some((e) => e.type === 'shot')).toBe(false);
+      }
+      expect(s.player.kick).toBeUndefined();
+      expect(s.ball.owner).toBe('mate');
+    });
+
+    it('with no windup and no recovery the ball leaves on the same tick', () => {
+      const p = withParams({
+        shot: { ...PARAMS.shot, windupTicksAt0: 0, windupTicksAt100: 0, recoverTicks: 0 },
+      });
+      const s = step(
+        createAction(
+          { player: { x: 0, y: 10 }, mate: { x: -8, y: 14 }, defenders: [] },
+          INITIAL_SKILLS,
+          p,
+        ),
+        { ...STILL, shoot: AIM },
+        p,
+      );
+      expect(s.ball.owner).toBe('none');
+      // Il gesto resta per il solo tick del contatto, poi i comandi tornano liberi.
+      expect(s.player.kick).toMatchObject({ phase: 'recover', ticksLeft: 0 });
+      const next = step(s, { ...STILL, move: { x: 1, y: 0 } }, p);
+      expect(next.player.kick).toBeUndefined();
+      expect(next.player.vel.x).toBeGreaterThan(0);
+    });
   });
 });

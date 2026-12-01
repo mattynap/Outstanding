@@ -37,7 +37,9 @@ interface Part {
 export type PoseInput =
   | { kind: 'idle'; breath: number }
   | { kind: 'run'; phase: number; gait: 'jog' | 'run'; lean: number }
-  | { kind: 'brake'; depth: number; skid: number };
+  | { kind: 'brake'; depth: number; skid: number }
+  /** swing: -1 gamba tutta indietro, 0 piede sulla palla, 1 gamba alta in avanti. */
+  | { kind: 'kick'; swing: number };
 
 export interface Skeleton {
   parts: Part[];
@@ -146,6 +148,34 @@ export function buildSkeleton(pose: PoseInput): Skeleton {
       v(-0.6, swing + 2.4, -5.0),
       v(0.8, -swing * 0.7, -3.4),
       v(0.6, -swing + 2.4, -5.0),
+    ];
+  } else if (pose.kind === 'kick') {
+    const s = pose.swing;
+    const back = Math.max(0, -s);
+    const fwd = Math.max(0, s);
+    // Piede d'appoggio sotto il corpo (di profilo è quello lontano: più in fuori sembrerebbe sollevato); la gamba destra carica dietro e passa oltre.
+    feet = [
+      { foot: v(-1.2, 0.3, ANKLE_Z), toeDir: 0 },
+      {
+        // Da dietro la gamba si legge solo se esce di lato: larga nel caricamento, incrociata alla fine.
+        foot: v(
+          1.9 + 2.6 * back - 2.2 * fwd,
+          2 - 8 * back + 5 * fwd,
+          ANKLE_Z + 0.9 + 5.2 * back + 6 * fwd * fwd,
+        ),
+        toeDir: -0.8 * back + 0.9 * fwd,
+      },
+    ];
+    pelvisZ = PELVIS_Z - 0.8 - 0.6 * back + 1.2 * fwd;
+    // Busto sopra la palla al contatto, poi si rialza con lo slancio.
+    lean = { x: -0.08 - 0.14 * back + 0.1 * fwd, y: 0.18 - 0.26 * fwd };
+    headBack = 0.5;
+    // Braccia in opposizione alla gamba che calcia, la sinistra larga per l'equilibrio.
+    arms = [
+      v(-1.8, 1.6 * back - 1.2 * fwd, -3.2),
+      v(-3.4, 3.6 * back - 2.6 * fwd, -4.2),
+      v(1.0, -1.6 * back + 1.4 * fwd, -3.4),
+      v(1.0, -3.2 * back + 3 * fwd, -5.2),
     ];
   } else {
     // Frenata: il piede davanti (nella direzione dello slittamento) si pianta, busto indietro.

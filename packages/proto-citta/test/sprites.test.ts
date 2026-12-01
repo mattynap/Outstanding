@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildAtlas, frameName, RUN_PHASES } from '../src/sprites/atlas';
+import { buildAtlas, frameName, KICK_FRAMES, RUN_PHASES } from '../src/sprites/atlas';
 import {
   ANCHOR_Y,
   buildSkeleton,
@@ -45,6 +45,8 @@ describe('sprite figure', () => {
         { kind: 'idle', breath: 1 },
         { kind: 'run', phase: 0.3, gait: 'run', lean: 0.3 },
         { kind: 'brake', depth: 1, skid: 0 },
+        { kind: 'kick', swing: -1 },
+        { kind: 'kick', swing: 1 },
       ] as const) {
         const px = rasterize(buildSkeleton(pose), angle(d));
         expect(px.length).toBe(FRAME_W * FRAME_H);
@@ -74,6 +76,16 @@ describe('sprite figure', () => {
       );
       expect(low).toBeGreaterThanOrEqual(ANCHOR_Y - 1);
       expect(low).toBeLessThanOrEqual(ANCHOR_Y + 3);
+    }
+  });
+
+  it('the standing foot of a kick stays on the anchor line through the whole swing', () => {
+    for (const d of DIRS) {
+      for (const swing of [-1, -0.35, 0.1, 1]) {
+        const low = lowestRow(rasterize(buildSkeleton({ kind: 'kick', swing }), angle(d)));
+        expect(low).toBeGreaterThanOrEqual(ANCHOR_Y - 1);
+        expect(low).toBeLessThanOrEqual(ANCHOR_Y + 3);
+      }
     }
   });
 
@@ -119,6 +131,7 @@ describe('sprite atlas', () => {
       for (const skid of [0, 1, 2, 3] as const)
         for (const level of [0, 1, 2] as const)
           names.push(frameName({ pose: 'brake', dir, skid, level }));
+      for (let i = 0; i < KICK_FRAMES; i++) names.push(frameName({ pose: 'kick', dir, index: i }));
     }
     for (const n of names) expect(atlas.frames.has(n), n).toBe(true);
     expect(atlas.pixels.length).toBe(atlas.width * atlas.height);

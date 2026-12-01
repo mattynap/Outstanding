@@ -18,6 +18,12 @@ export function shotDirection(
   return rotate(input.dir, input.curve * params.shot.maxScatterRad * k);
 }
 
+/** Tick fra il comando e il contatto col pallone: più tiro, gesto più rapido. */
+export function kickWindupTicks(shootingSkill: number, params: Params = PARAMS): number {
+  const t = clamp(shootingSkill / 100, 0, 1);
+  return Math.round(lerp(params.shot.windupTicksAt0, params.shot.windupTicksAt100, t));
+}
+
 export function shotSpeed(power: number, params: Params = PARAMS): number {
   return lerp(params.shot.minSpeed, params.shot.maxSpeed, clamp(power, 0, 1));
 }

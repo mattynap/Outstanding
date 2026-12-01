@@ -1,5 +1,7 @@
 import {
   IDLE_FRAMES,
+  KICK_CONTACT,
+  KICK_FRAMES,
   RUN_PHASES,
   type BrakeLevel,
   type Frame,
@@ -7,7 +9,7 @@ import {
   type Skid,
 } from '../sprites/atlas';
 import type { Gait } from '../sprites/figure';
-import type { Vec } from '../sim/types';
+import type { KickState, Vec } from '../sim/types';
 
 /**
  * Sceglie il fotogramma dallo stato reale della simulazione, un tick alla volta.
@@ -62,7 +64,7 @@ export function dirSector(facing: Vec): number {
 /** cycle: metri percorsi in un ciclo di due passi per andatura, alla scala dello sprite. */
 export function stepAnim(
   a: AnimState,
-  body: { vel: Vec; facing: Vec },
+  body: { vel: Vec; facing: Vec; kick?: Pick<KickState, 'phase' | 'ticksLeft' | 'total'> },
   dt: number,
   cycle: Record<Gait, number>,
 ): AnimState {
@@ -76,6 +78,7 @@ export function stepAnim(
   const braking = moving && slowing && (a.braking ? accel < BRAKE_EXIT : accel < BRAKE_ENTER);
   const base = { speed, accel, phase: a.phase, idleTime: 0, braking };
 
+  if (body.kick) return { ...base, braking: false, frame: kickFrame(body.kick, dir) };
   if (braking) {
     const level: BrakeLevel = speed > BRAKE_LEVELS[0]! ? 0 : speed > BRAKE_LEVELS[1]! ? 1 : 2;
     const rel = heading(body.vel) - heading(body.facing);
@@ -93,6 +96,22 @@ export function stepAnim(
   const lean: Lean = accel > LEAN_ACC[1]! ? 2 : accel > LEAN_ACC[0]! ? 1 : 0;
   const index = Math.floor(phase * RUN_PHASES) % RUN_PHASES;
   return { ...base, phase, frame: { pose: 'run', dir, gait, lean, index } };
+}
+
+/**
+ * Il calcio segue i tick del gesto nella simulazione: il fotogramma del contatto compare
+ * nel tick in cui la palla parte, mai prima.
+ */
+function kickFrame(k: Pick<KickState, 'phase' | 'ticksLeft' | 'total'>, dir: number): Frame {
+  const done = Math.max(0, k.total - k.ticksLeft);
+  const total = Math.max(1, k.total);
+  if (k.phase === 'windup') {
+    const index = Math.min(KICK_CONTACT - 1, Math.floor((done * KICK_CONTACT) / total));
+    return { pose: 'kick', dir, index };
+  }
+  const after = KICK_FRAMES - KICK_CONTACT;
+  const index = Math.min(KICK_FRAMES - 1, KICK_CONTACT + Math.floor((done * after) / total));
+  return { pose: 'kick', dir, index };
 }
 
 export const currentFrame = (a: AnimState): Frame => a.frame;

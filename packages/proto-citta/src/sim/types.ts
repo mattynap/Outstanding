@@ -32,6 +32,7 @@ export type Outcome = {
 export type DribbleResult = 'beaten' | 'early' | 'late';
 
 export type SimEvent =
+  | { type: 'windup' }
   | { type: 'shot' }
   | { type: 'save' }
   | { type: 'tackle' }
@@ -39,6 +40,17 @@ export type SimEvent =
   | { type: 'received'; by: 'mate' | 'player' }
   | { type: 'dribble'; result: DribbleResult }
   | { type: 'intercepted' };
+
+/**
+ * Gesto del calcio in corso. In 'windup' la palla è ancora al piede e parte quando ticksLeft
+ * arriva a zero; in 'recover' il corpo non risponde al joystick finché ticksLeft non finisce.
+ */
+export interface KickState {
+  phase: 'windup' | 'recover';
+  ticksLeft: number;
+  total: number;
+  shot: ShotInput;
+}
 
 export type BallOwner = 'player' | 'mate' | 'none';
 
@@ -68,6 +80,7 @@ export interface ActionState {
     dribbleTicks: number;
     dribbleCooldown: number;
     lastDribble?: { result: 'early' | 'late'; tick: number };
+    kick?: KickState;
   };
   ball: Mover & {
     owner: BallOwner;

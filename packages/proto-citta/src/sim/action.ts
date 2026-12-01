@@ -2,6 +2,7 @@ import { bodyRates, steerVelocity, turnFacing } from './movement';
 import { PARAMS, type Params } from './params';
 import {
   firstBallContact,
+  kickWindupTicks,
   lineCrossingX,
   pointAt,
   shotDirection,
@@ -55,17 +56,51 @@ export function step(state: ActionState, input: TickInput, params: Params = PARA
   s.events = [];
 
   const rates = bodyRates(s, params);
-  s.player.vel = steerVelocity(s.player.vel, input.move, rates, params.player.speed, dt);
-  s.player.facing = turnFacing(s.player.facing, input.move, rates.faceRate, dt);
+  const pending = s.player.kick;
+  // Il recupero a zero tick resta visibile solo nel tick del contatto; senza palla il gesto si interrompe.
+  if (
+    pending?.phase === 'recover' ? pending.ticksLeft <= 0 : pending && s.ball.owner !== 'player'
+  ) {
+    delete s.player.kick;
+  }
+  if (!s.player.kick && input.shoot && s.ball.owner === 'player') {
+    const total = kickWindupTicks(s.skills.shooting, params);
+    // Un tick in più: il conteggio qui sotto lo toglie subito, così restano `total` tick pieni.
+    s.player.kick = {
+      phase: 'windup',
+      ticksLeft: total + 1,
+      total,
+      shot: { ...input.shoot, dir: { ...input.shoot.dir } },
+    };
+    s.events.push({ type: 'windup' });
+  }
+  const kick = s.player.kick;
+  // Durante il gesto il corpo non segue il joystick: frena e si gira verso il tiro,
+  // portandosi la palla davanti (parte dal piede, non dal fianco).
+  const move = kick ? { x: 0, y: 0 } : input.move;
+  const look = kick?.phase === 'windup' ? kick.shot.dir : move;
+  s.player.vel = steerVelocity(s.player.vel, move, rates, params.player.speed, dt);
+  s.player.facing = turnFacing(s.player.facing, look, rates.faceRate, dt);
   s.player.pos = add(s.player.pos, scale(s.player.vel, dt));
 
-  if (input.shoot && s.ball.owner === 'player') {
-    const speed = shotSpeed(input.shoot.power, params);
-    s.ball.owner = 'none';
-    s.ball.shot = { speed };
-    s.ball.vel = scale(norm(shotDirection(input.shoot, s.skills.shooting, params)), speed);
-    s.keeper.reactTicks = params.keeper.reactionTicks;
-    s.events.push({ type: 'shot' });
+  if (kick) {
+    kick.ticksLeft -= 1;
+    if (kick.ticksLeft <= 0) {
+      if (kick.phase === 'windup') {
+        const speed = shotSpeed(kick.shot.power, params);
+        // La palla parte dal piede di questo tick, non da dove stava nel precedente.
+        s.ball.pos = add(s.player.pos, scale(s.player.facing, ballOffset(s.skills, params)));
+        s.ball.owner = 'none';
+        s.ball.shot = { speed };
+        s.ball.vel = scale(norm(shotDirection(kick.shot, s.skills.shooting, params)), speed);
+        s.keeper.reactTicks = params.keeper.reactionTicks;
+        s.events.push({ type: 'shot' });
+        const total = params.shot.recoverTicks;
+        s.player.kick = { ...kick, phase: 'recover', ticksLeft: total, total };
+      } else if (kick.total > 0) {
+        delete s.player.kick;
+      }
+    }
   }
 
   updateKeeper(s, params);

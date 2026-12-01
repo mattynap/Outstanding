@@ -2,7 +2,9 @@ import Phaser from 'phaser';
 import { PointerRouter, type Hotspots } from '../input/router';
 import { createAction, step } from '../sim/action';
 import { PARAMS } from '../sim/params';
-import type { ActionSetup, ActionState, Skills, Vec } from '../sim/types';
+import type { ActionSetup, ActionState, KickState, Skills, Vec } from '../sim/types';
+
+type KickView = Pick<KickState, 'phase' | 'ticksLeft' | 'total'>;
 import { lerp } from '../sim/vec';
 import { CAUSE_TEXT, UI_TEXT } from '../text/it';
 import { buildAtlas, frameName, type Atlas } from '../sprites/atlas';
@@ -54,6 +56,8 @@ export class ActionScene extends Phaser.Scene {
   private retryLabel!: Phaser.GameObjects.Text;
   private retryRect: Rect = { x: 0, y: 0, w: 0, h: 0 };
   private trails = new Map<number, Trail>();
+  private lateKick: KickView | undefined;
+  private lateKickOf: ActionState | undefined;
   private matePx = { x: 0, y: 0 };
   private shadows!: Phaser.GameObjects.Graphics;
   private goalFrame!: Phaser.GameObjects.Graphics;
@@ -153,6 +157,29 @@ export class ActionScene extends Phaser.Scene {
     return { x: s.player.pos.x - s.mate.pos.x, y: s.player.pos.y - s.mate.pos.y };
   }
 
+  /**
+   * A esito deciso la simulazione si ferma: il recupero del calcio prosegue qui,
+   * così il contatto si vede anche quando il tiro viene fermato subito.
+   */
+  private kickView(s: ActionState): KickView | undefined {
+    if (!s.outcome) {
+      this.lateKickOf = undefined;
+      return s.player.kick;
+    }
+    if (this.lateKickOf !== s) {
+      this.lateKickOf = s;
+      const k = s.player.kick;
+      this.lateKick =
+        k?.phase === 'recover'
+          ? { phase: k.phase, ticksLeft: k.ticksLeft, total: k.total }
+          : undefined;
+    } else if (this.lateKick) {
+      this.lateKick.ticksLeft -= 1;
+      if (this.lateKick.ticksLeft <= 0) this.lateKick = undefined;
+    }
+    return this.lateKick;
+  }
+
   private animStep(a: AnimState, body: BodyKey): AnimState {
     const s = this.cur;
     // A esito deciso la simulazione è congelata: la velocità residua non deve far correre sul posto.
@@ -164,7 +191,9 @@ export class ActionScene extends Phaser.Scene {
     // Metri di campo per ciclo: la falcata disegnata coincide con lo spostamento reale.
     const m = this.pixelScale() / this.cam.scale;
     const cycle: Record<Gait, number> = { jog: RUN_CYCLE_PX.jog * m, run: RUN_CYCLE_PX.run * m };
-    return stepAnim(a, { vel, facing }, PARAMS.dt, cycle);
+    // Il gesto del calcio si legge dalla simulazione, così il contatto cade nel tick giusto.
+    const kick = body === 'player' ? this.kickView(s) : undefined;
+    return stepAnim(a, kick ? { vel, facing, kick } : { vel, facing }, PARAMS.dt, cycle);
   }
 
   private animate(): void {

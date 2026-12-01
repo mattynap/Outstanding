@@ -10,6 +10,7 @@ import {
 } from '../sprites/atlas';
 import type { Gait } from '../sprites/figure';
 import type { KickState, Vec } from '../sim/types';
+import { kickReach } from './kickFx';
 
 /**
  * Sceglie il fotogramma dallo stato reale della simulazione, un tick alla volta.
@@ -42,6 +43,11 @@ export interface AnimState {
   frame: Frame;
 }
 
+/** Quanto serve del gesto in corso; senza `shot` (passaggio) il movimento è completo. */
+export type KickView = Pick<KickState, 'phase' | 'ticksLeft' | 'total'> & {
+  shot?: { power: number };
+};
+
 export function initAnim(dir = 0): AnimState {
   return {
     speed: 0,
@@ -64,7 +70,7 @@ export function dirSector(facing: Vec): number {
 /** cycle: metri percorsi in un ciclo di due passi per andatura, alla scala dello sprite. */
 export function stepAnim(
   a: AnimState,
-  body: { vel: Vec; facing: Vec; kick?: Pick<KickState, 'phase' | 'ticksLeft' | 'total'> },
+  body: { vel: Vec; facing: Vec; kick?: KickView },
   dt: number,
   cycle: Record<Gait, number>,
 ): AnimState {
@@ -100,17 +106,18 @@ export function stepAnim(
 
 /**
  * Il calcio segue i tick del gesto nella simulazione: il fotogramma del contatto compare
- * nel tick in cui la palla parte, mai prima.
+ * nel tick in cui la palla parte, mai prima. La potenza decide fin dove arriva la gamba.
  */
-function kickFrame(k: Pick<KickState, 'phase' | 'ticksLeft' | 'total'>, dir: number): Frame {
+function kickFrame(k: KickView, dir: number): Frame {
   const done = Math.max(0, k.total - k.ticksLeft);
   const total = Math.max(1, k.total);
+  const reach = kickReach(k.shot?.power ?? 1);
   if (k.phase === 'windup') {
-    const index = Math.min(KICK_CONTACT - 1, Math.floor((done * KICK_CONTACT) / total));
+    const index = Math.min(reach.back, Math.floor((done * KICK_CONTACT) / total));
     return { pose: 'kick', dir, index };
   }
   const after = KICK_FRAMES - KICK_CONTACT;
-  const index = Math.min(KICK_FRAMES - 1, KICK_CONTACT + Math.floor((done * after) / total));
+  const index = Math.min(reach.follow, KICK_CONTACT + Math.floor((done * after) / total));
   return { pose: 'kick', dir, index };
 }
 

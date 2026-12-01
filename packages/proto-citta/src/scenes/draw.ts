@@ -153,7 +153,7 @@ export function drawBodyShadow(g: G, x: number, y: number, k: number) {
 
 export function drawBall(g: G, cam: Camera, pos: Vec) {
   const p = toScreen(pos, cam);
-  const r = Math.max(3, Math.round(cam.scale * 0.17));
+  const r = ballRadius(cam);
   g.fillStyle(COLORS.shadow, 0.3);
   g.fillEllipse(p.x + r * 0.4, p.y + r * 0.3, r * 2.4, r * 1.1);
   g.fillStyle(COLORS.outline, 1);
@@ -162,4 +162,33 @@ export function drawBall(g: G, cam: Camera, pos: Vec) {
   g.fillCircle(p.x, p.y - r, r);
   g.fillStyle(COLORS.outline, 0.7);
   g.fillRect(p.x - 1, p.y - r - 1, 2, 2);
+}
+
+const ballRadius = (cam: Camera) => Math.max(3, Math.round(cam.scale * 0.17));
+
+/** Scia della palla calciata: si assottiglia e sbiadisce verso la coda. width in raggi di palla. */
+export function drawBallTrail(g: G, cam: Camera, tail: Vec, ball: Vec, width: number) {
+  const r = ballRadius(cam);
+  const a = toScreen(tail, cam);
+  const b = toScreen(ball, cam);
+  const parts = 4;
+  for (let i = 0; i < parts; i++) {
+    const t0 = i / parts;
+    const t1 = (i + 1) / parts;
+    g.lineStyle(Math.max(1, width * r * t1), COLORS.ball, 0.12 + 0.38 * t1);
+    g.lineBetween(
+      a.x + (b.x - a.x) * t0,
+      a.y + (b.y - a.y) * t0 - r,
+      a.x + (b.x - a.x) * t1,
+      a.y + (b.y - a.y) * t1 - r,
+    );
+  }
+}
+
+/** Sbuffo sul prato nel punto del contatto: un anello schiacciato come il campo. */
+export function drawImpactPuff(g: G, cam: Camera, at: Vec, radius: number, alpha: number) {
+  const p = toScreen(at, cam);
+  const w = radius * cam.scale * 2;
+  g.lineStyle(2, COLORS.ui, 0.8 * alpha);
+  g.strokeEllipse(p.x, p.y, w, w * cam.vScale);
 }

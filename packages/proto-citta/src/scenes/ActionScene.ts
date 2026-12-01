@@ -3,18 +3,26 @@ import { PointerRouter, type Hotspots } from '../input/router';
 import { createAction, step } from '../sim/action';
 import { PARAMS } from '../sim/params';
 import { passLaneBlocked } from '../sim/pass';
-import type { ActionSetup, ActionState, KickState, Mover, Skills, Vec } from '../sim/types';
-
-type KickView = Pick<KickState, 'phase' | 'ticksLeft' | 'total'>;
+import type { ActionSetup, ActionState, Mover, Skills, Vec } from '../sim/types';
 import { lerp } from '../sim/vec';
 import { CAUSE_TEXT, DRIBBLE_TEXT, UI_TEXT } from '../text/it';
 import { buildAtlas, frameName, type Atlas } from '../sprites/atlas';
 import { ANCHOR_X, ANCHOR_Y, FRAME_H, FRAME_W, RUN_CYCLE_PX, type Gait } from '../sprites/figure';
 import { DEFENDER_KIT, HOME_KIT, KEEPER_KIT, MATE_KIT, type Kit } from '../sprites/palette';
 import { addKitTexture } from '../sprites/texture';
-import { initAnim, stepAnim, type AnimState } from '../view/animator';
+import { initAnim, stepAnim, type AnimState, type KickView } from '../view/animator';
+import { ballTrail, impactPuff, kickOrigin } from '../view/kickFx';
 import { toScreen, type Camera } from '../view/projection';
-import { COLORS, drawBall, drawBodyShadow, drawGoalBack, drawGoalFrame, drawPitch } from './draw';
+import {
+  COLORS,
+  drawBall,
+  drawBallTrail,
+  drawBodyShadow,
+  drawGoalBack,
+  drawGoalFrame,
+  drawImpactPuff,
+  drawPitch,
+} from './draw';
 
 type FixedKey = 'player' | 'mate' | 'keeper';
 type BodyKey = FixedKey | `def${number}`;
@@ -74,6 +82,8 @@ export class ActionScene extends Phaser.Scene {
   private retryLabel!: Phaser.GameObjects.Text;
   private retryRect: Rect = { x: 0, y: 0, w: 0, h: 0 };
   private trails = new Map<number, Trail>();
+  /** Ultimo tiro: punto del contatto, potenza e istante, per sbuffo e scia. */
+  private lastShot: { origin: Vec; power: number; at: number } | undefined;
   private lateKick: KickView | undefined;
   private lateKickOf: ActionState | undefined;
   private matePx = { x: 0, y: 0 };
@@ -146,7 +156,9 @@ export class ActionScene extends Phaser.Scene {
     while (this.acc >= PARAMS.dt && steps < PARAMS.maxStepsPerFrame) {
       this.prev = this.cur;
       this.cur = step(this.cur, this.router.takeTickInput());
-      for (const e of this.cur.events) {
+      // A esito deciso step restituisce lo stesso stato: i suoi eventi sono già stati visti.
+      for (const e of this.cur === this.prev ? [] : this.cur.events) {
+        if (e.type === 'shot') this.noteShot(this.cur);
         if (e.type !== 'dribble') continue;
         this.dribbleNote
           .setText(DRIBBLE_TEXT[e.result])
@@ -169,6 +181,7 @@ export class ActionScene extends Phaser.Scene {
     this.prev = this.cur;
     this.acc = 0;
     this.trails.clear();
+    this.lastShot = undefined;
     this.dribbleNoteUntil = 0;
     for (const body of BODIES) this.poses[body] = this.animStep(initAnim(), body);
   }
@@ -203,13 +216,28 @@ export class ActionScene extends Phaser.Scene {
       const k = s.player.kick;
       this.lateKick =
         k?.phase === 'recover'
-          ? { phase: k.phase, ticksLeft: k.ticksLeft, total: k.total }
+          ? {
+              phase: k.phase,
+              ticksLeft: k.ticksLeft,
+              total: k.total,
+              ...(k.kind === 'shot' ? { shot: { power: k.shot.power } } : {}),
+            }
           : undefined;
     } else if (this.lateKick) {
       this.lateKick.ticksLeft -= 1;
       if (this.lateKick.ticksLeft <= 0) this.lateKick = undefined;
     }
     return this.lateKick;
+  }
+
+  /** Nel tick del tiro la palla ha già volato o è già stata fermata: il contatto è al piede. */
+  private noteShot(s: ActionState): void {
+    const k = s.player.kick;
+    this.lastShot = {
+      origin: kickOrigin(s),
+      power: k?.kind === 'shot' ? k.shot.power : 0,
+      at: performance.now(),
+    };
   }
 
   private animStep(a: AnimState, body: BodyKey): AnimState {
@@ -369,6 +397,15 @@ export class ActionScene extends Phaser.Scene {
     this.goalFrame.clear().setDepth(depthOf(f.goalLineY + 0.01));
     drawGoalFrame(this.goalFrame, cam, f.goalHalfWidth, f.goalLineY);
     this.ballG.clear().setDepth(depthOf(ball.y - 0.05));
+    const shot = this.lastShot;
+    if (shot) {
+      const puff = impactPuff(shot.power, performance.now() - shot.at);
+      if (puff) drawImpactPuff(this.ballG, cam, shot.origin, puff.radius, puff.alpha);
+      // La scia accompagna solo la palla in volo: a esito deciso la palla è ferma.
+      const trail =
+        b.ball.shot && !b.outcome ? ballTrail(shot.origin, ball, shot.power) : undefined;
+      if (trail) drawBallTrail(this.ballG, cam, trail.tail, ball, trail.width);
+    }
     drawBall(this.ballG, cam, ball);
 
     const k = this.pixelScale();

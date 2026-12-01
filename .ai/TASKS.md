@@ -2,11 +2,12 @@
 
 ## In corso
 <!-- max 3 -->
-- [ ] Prototipo città tappa 1: difensore che pressa, contrasto e dribbling a tempo; verifica sotto pressione dei tempi dei gesti e del joystick bloccato (2026-12-01)
+- [ ] Prototipo città tappa 1: esito della prova sul telefono col difensore, poi una taratura per volta (dribbling, fuga, recupero dei gesti) (2026-12-01)
 - [ ] Eseguire il piano settimana leggibile con subagenti, dal Task 0 (2026-11-20)
 
 ## Prossimi
 <!-- l'ordine è la priorità -->
+- [ ] Prototipo città tappa 1: azione completa (Task 7 del piano) (2026-12-01)
 - [ ] Chiarire i 7 test rossi da progression.json (modifica non committata) (2026-12-01)
 - [ ] Prova su iPhone del nuovo ritmo e della home (rimandata dall'utente) (2026-11-19)
 - [ ] Home: timbro Raggiunto a capitolo aperto, bilancio del foglio, Simula, Partita predefinita (serate coperte dal piano settimana) (2026-11-20)
@@ -37,6 +38,7 @@
 
 ## Fatti
 <!-- ultimi 10; i più vecchi restano in git -->
+- [x] Prototipo città: difensore che pressa, contrasto con protezione del corpo, dribbling a finestra, difensore nella scena (2026-12-01)
 - [x] Prototipo città: tiro e passaggio con preparazione e recupero nella sim, ritorno del compagno (2026-12-01)
 - [x] Prototipo città: design, piano tappa 1, movimento, tiro, comandi, scena, calciatore pixel art, fine azione, corsa laterale e frenata (2026-12-01)
 - [x] Settimana leggibile: sonda delle falle, spec approvata, pareri, piano (2026-11-20)
@@ -46,4 +48,3 @@
 - [x] Regista partita e stagione: piano A0–B4 eseguito, B3b rapida, revisione finale (2026-11-19)
 - [x] Piano regista partita e stagione: builder check, ricerca meccaniche, review, approvazione (2026-11-18)
 - [x] Design regista partita e stagione, approccio B scelto (2026-11-18)
-- [x] Validazione commerciale con il founder pack, offerta e business plan in founder/ (2026-11-18)

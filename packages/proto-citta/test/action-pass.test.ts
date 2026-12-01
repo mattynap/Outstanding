@@ -141,6 +141,31 @@ describe('pass', () => {
     }
   });
 
+  it('running to meet the return pass receives it along the way', () => {
+    let s = until(step(start(), PASS), 'received');
+    s = until(s, 'pass');
+    const target = { ...s.ball.pass!.target };
+    const kickTick = s.tick;
+    const toward = norm({ x: MATE.x - PLAYER.x, y: MATE.y - PLAYER.y });
+    const met = until(s, 'received', { move: toward });
+    expect(met.events).toContainEqual({ type: 'received', by: 'player' });
+    // Ricevuta prima della destinazione fissata e prima di chi aspetta fermo.
+    expect(dist(met.ball.pos, target)).toBeGreaterThan(receiveRadius(INITIAL_SKILLS.passing));
+    const waited = until(s, 'received');
+    expect(met.tick - kickTick).toBeLessThan(waited.tick - kickTick);
+  });
+
+  it('stepping aside and coming back onto the path still receives it', () => {
+    let s = until(step(start(), PASS), 'received');
+    // Di lato mentre il compagno tiene palla: la destinazione si fissa solo quando calcia.
+    s = until(s, 'pass', { move: { x: 1, y: 0 } });
+    expect(s.ball.pass?.target).toEqual(s.player.pos);
+    const back = norm({ x: s.ball.pos.x - s.player.pos.x, y: s.ball.pos.y - s.player.pos.y });
+    s = until(s, 'received', { move: back });
+    expect(s.ball.owner).toBe('player');
+    expect(s.outcome).toBeUndefined();
+  });
+
   it('moving away after the mate kicks loses the ball: return missed', () => {
     let s = until(step(start(), PASS), 'received');
     s = until(s, 'pass', { move: { x: 0, y: 1 } });

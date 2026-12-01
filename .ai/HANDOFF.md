@@ -1,35 +1,35 @@
 # Handoff
 
 ## Stato
-Settimana leggibile progettata e pianificata (punto 3 dell'approccio B). Solo documenti, nessun codice toccato.
-- Spec approvata: `docs/superpowers/specs/2026-11-20-settimana-leggibile-design.md` (`d8a5067`).
-  Due binari: carico (Scarico/Equilibrio/Spinta, tetto di freschezza 100/90/70) + un'azione fuori dal campo
-  (Famiglia, Svago, Sponsor, Serata) come modificatori dichiarati; freschezza unica al posto di energia e rischio,
-  anche nella convocazione; anteprima esatta prima, registro "Dal piano" dopo. Salvataggi v4.
-- Falle misurate con sonda (100 carriere per piano fisso) e audit Codex: tabella e F1–F11 nella spec §2.
-- Builder check, architetto e Codex forte fatti; correzioni e scelte mie segnate nella spec.
-- Piano: `docs/superpowers/plans/2026-11-20-settimana-leggibile.md` (`ec31879`), Task 0–15.
+Prototipo città, tappa 1 (singola azione giocabile, comandi a due pollici), sul ramo locale `proto-citta`.
+- Spec: `docs/superpowers/specs/2026-12-01-prototipo-citta-design.md`. Piano: `docs/superpowers/plans/2026-12-01-prototipo-citta-tappa1-azione.md`.
+- Fatti: movimento deterministico con peso del corpo, tiro con scarto, comandi, scena Phaser, calciatore pixel art
+  procedurale (attesa, corsa, frenata), verifica di fine azione (gol, parata, fuori, timeout, Riprova), corsa laterale
+  con arti lontani in ombra, frenata leggibile da dietro (`7ec9f98`).
+- Registro decisioni e verifiche: `.superpowers/sdd/2026-12-01-prototipo-citta-tappa1-azione/progress.md`.
+- Prototipo verde: `proto-citta` 57/57, tsc ok. Suite completa non verde: 7 test esterni da `progression.json` (modifica non committata, fuori perimetro).
 
 ## Prossimo passo
-1. Eseguire il piano con `subagent-driven-development` (scelta dell'utente): un subagente per task e revisore
-   dopo ciascuno. Partire dal Task 0 (baseline 5000 carriere, seed 42, cautious e contextual, codice di oggi).
-2. Task 7 (cambio API e v4) è il punto critico: tutto in un commit, build app compresa.
+1. Tiro: preparazione e recupero come tempi della simulazione (in config, deterministici); animazione sincronizzata.
+   Test: il fotogramma del contatto del piede cade nello stesso tick in cui la palla parte.
+2. Poi passaggio, poi dribbling, uno alla volta, con la stessa regola (tempi nella sim, animazione al seguito).
+3. Nei resoconti separare sempre "prototipo verde" e "suite completa non verde".
 
 ## Blocchi e domande aperte
-- Ruolo meccanico della felicità (rimandato a M16); disciplina visibile fra gli obiettivi di capitolo? (spec §7).
-- Restano dalla sessione precedente: timbro "Raggiunto", bilancio del foglio, "Simula", "Partita predefinita".
-- `pnpm lint` rosso per Prettier su 127 file preesistenti; versionamento delle `founder-*` da confermare.
-- Non committare: modifiche iOS (.gitignore, .prettierignore, README, eslint, make-art.mjs, package.json app,
-  pnpm-lock, hunk iOS del CHANGELOG), `packages/app/ios/`, report e research_notes, `docs/superpowers/*ios*`, .DS_Store.
-- Push di `d8a5067` ed `ec31879` non fatto.
+- Durata di preparazione e recupero del tiro: proporre valori e farli approvare (cambiano il gameplay).
+- I 7 test rossi da `packages/config/data/progression.json`: chi ha fatto la modifica e se va tenuta.
+- Piano settimana leggibile (ramo `ciro-dev`) fermo: riprenderlo dopo la tappa 1.
+- Non committare: modifiche iOS, `progression.json`, report e research_notes esterni, `docs/superpowers/*ios*`,
+  .DS_Store, `.claude/skills/founder-*`, `.impeccable/`, `.superpowers/`.
+- Nessun push di `proto-citta`; `dev` intoccato.
 
 ## File toccati
-- `docs/superpowers/specs/2026-11-20-settimana-leggibile-design.md`
-- `docs/superpowers/plans/2026-11-20-settimana-leggibile.md`
+- `packages/proto-citta/` (src/sim, src/input, src/scenes, src/sprites, test)
+- `docs/superpowers/specs/2026-12-01-prototipo-citta-design.md`, `docs/superpowers/plans/2026-12-01-prototipo-citta-tappa1-azione.md`
+- `reports/proto-citta/`
 
 ## Skill consigliate
-- `subagent-driven-development`; `rpg` per la taratura (Task 12); `frontend-design`, `game-ui-ux`, `game-feel` per i Task 13–14.
+- `test-driven-development`, `phaser-core`, `game-feel`, `game-playtest` (Playwright per le verifiche a grandezza reale).
 
 ## Firma
-Claude Code, Opus 5.5, 2026-11-20 05:28. Deleghe Codex oggi: 17 (7 giorni: standard 60, leggero 19, forte 8);
-in questa sessione 2 (standard audit falle, forte parere sulla spec).
+Claude Code, Opus 5.5, 2026-12-01 09:54. Deleghe Codex oggi: 3 (7 giorni: standard 26, leggero 3, forte 3).

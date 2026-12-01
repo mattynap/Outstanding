@@ -36,6 +36,15 @@ export const KEEPER_KIT: Kit = {
   sock: ['#16161e', '#2c2c38', '#46465a'],
 };
 
+/** Difensore avversario: maglia rossa, pantaloncini scuri. */
+export const DEFENDER_KIT: Kit = {
+  ...HOME_KIT,
+  hair: ['#15100e', '#2a201c', '#40302a'],
+  shirt: ['#7c1a20', '#b82a30', '#dc4a48'],
+  shorts: ['#16161e', '#2c2c38', '#46465a'],
+  sock: ['#7c1a20', '#b82a30', '#dc4a48'],
+};
+
 /** Colori RGB in ordine di indice, da usare per costruire le texture. */
 export function paletteColors(kit: Kit): string[] {
   const out = ['#00000000', '#1b1216', '#1b1216'];

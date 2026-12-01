@@ -1,3 +1,5 @@
+import { recoverDefenders, resolveTackles, updateDefender } from './defender';
+import { startDribble } from './dribble';
 import { bodyRates, steerVelocity, turnFacing } from './movement';
 import { PARAMS, type Params } from './params';
 import {
@@ -84,14 +86,33 @@ export function step(state: ActionState, input: TickInput, params: Params = PARA
       };
     }
     s.events.push({ type: 'windup' });
+    // Il gesto interrompe lo scatto del dribbling: da qui il corpo frena.
+    if (s.player.dribbleTicks > 0) {
+      s.player.dribbleTicks = 0;
+      s.player.dribbleCooldown = params.player.dribbleCooldownTicks;
+    }
   }
   const kick = s.player.kick;
+  if (s.player.dribbleTicks > 0) {
+    s.player.dribbleTicks -= 1;
+    if (s.player.dribbleTicks === 0) s.player.dribbleCooldown = params.player.dribbleCooldownTicks;
+  } else if (s.player.dribbleCooldown > 0) {
+    s.player.dribbleCooldown -= 1;
+  }
+  const ready = s.player.dribbleTicks === 0 && s.player.dribbleCooldown === 0;
+  if (input.dribble && ready && !kick && s.ball.owner === 'player') {
+    startDribble(s, input.move, params);
+  }
+  const bursting = s.player.dribbleTicks > 0;
   // Durante il gesto il corpo non segue il joystick: frena e si gira verso il bersaglio,
   // portandosi la palla davanti (parte dal piede, non dal fianco).
   const move = kick ? { x: 0, y: 0 } : input.move;
   const aim = kick?.kind === 'shot' ? kick.shot.dir : kick && sub(kick.target, s.player.pos);
-  const look = kick?.phase === 'windup' && aim ? aim : move;
-  s.player.vel = steerVelocity(s.player.vel, move, rates, params.player.speed, dt);
+  const look = kick?.phase === 'windup' && aim ? aim : bursting ? s.player.vel : move;
+  // Nello scatto la velocità resta quella fissata alla pressione del pulsante.
+  if (!bursting) {
+    s.player.vel = steerVelocity(s.player.vel, move, rates, params.player.speed, dt);
+  }
   s.player.facing = turnFacing(s.player.facing, look, rates.faceRate, dt);
   s.player.pos = add(s.player.pos, scale(s.player.vel, dt));
 
@@ -131,6 +152,14 @@ export function step(state: ActionState, input: TickInput, params: Params = PARA
   if (s.ball.owner === 'player') {
     s.ball.vel = { ...s.player.vel };
     s.ball.pos = add(s.player.pos, scale(s.player.facing, ballOffset(s.skills, params)));
+  }
+  // I difensori si muovono sulla palla di questo tick e prima del suo volo: chi entra
+  // sulla linea adesso intercetta già in questo passo.
+  s.defenders = s.defenders.map((d) => updateDefender(d, s, params));
+  resolveTackles(s, params);
+
+  if (s.outcome || s.ball.owner === 'player') {
+    // Niente volo: palla al piede o azione già decisa dal contrasto.
   } else if (s.ball.owner === 'mate') {
     stepMateHold(s, params);
   } else if (s.ball.pass) {
@@ -150,6 +179,7 @@ export function step(state: ActionState, input: TickInput, params: Params = PARA
     }
   }
 
+  recoverDefenders(s);
   if (!s.outcome && s.tick >= params.maxTicks) s.outcome = { kind: 'timeout', cause: 'time_up' };
   return s;
 }

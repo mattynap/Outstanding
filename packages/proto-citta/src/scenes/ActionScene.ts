@@ -3,27 +3,42 @@ import { PointerRouter, type Hotspots } from '../input/router';
 import { createAction, step } from '../sim/action';
 import { PARAMS } from '../sim/params';
 import { passLaneBlocked } from '../sim/pass';
-import type { ActionSetup, ActionState, KickState, Skills, Vec } from '../sim/types';
+import type { ActionSetup, ActionState, KickState, Mover, Skills, Vec } from '../sim/types';
 
 type KickView = Pick<KickState, 'phase' | 'ticksLeft' | 'total'>;
 import { lerp } from '../sim/vec';
-import { CAUSE_TEXT, UI_TEXT } from '../text/it';
+import { CAUSE_TEXT, DRIBBLE_TEXT, UI_TEXT } from '../text/it';
 import { buildAtlas, frameName, type Atlas } from '../sprites/atlas';
 import { ANCHOR_X, ANCHOR_Y, FRAME_H, FRAME_W, RUN_CYCLE_PX, type Gait } from '../sprites/figure';
-import { HOME_KIT, KEEPER_KIT, MATE_KIT, type Kit } from '../sprites/palette';
+import { DEFENDER_KIT, HOME_KIT, KEEPER_KIT, MATE_KIT, type Kit } from '../sprites/palette';
 import { addKitTexture } from '../sprites/texture';
 import { initAnim, stepAnim, type AnimState } from '../view/animator';
 import { toScreen, type Camera } from '../view/projection';
 import { COLORS, drawBall, drawBodyShadow, drawGoalBack, drawGoalFrame, drawPitch } from './draw';
 
-type BodyKey = 'player' | 'mate' | 'keeper';
-const BODIES: BodyKey[] = ['player', 'mate', 'keeper'];
-const KITS: Record<BodyKey, Kit> = { player: HOME_KIT, mate: MATE_KIT, keeper: KEEPER_KIT };
+type FixedKey = 'player' | 'mate' | 'keeper';
+type BodyKey = FixedKey | `def${number}`;
+const KITS: Record<FixedKey, Kit> = { player: HOME_KIT, mate: MATE_KIT, keeper: KEEPER_KIT };
 /** Sotto questa velocità (m/s) chi non ha un verso proprio guarda il suo riferimento. */
 const NPC_TURN_SPEED = 0.5;
 let atlas: Atlas | undefined;
 
-const SETUP: ActionSetup = { player: { x: 0, y: 12 }, mate: { x: -7, y: 17 }, defenders: [] };
+const SETUP: ActionSetup = {
+  player: { x: 0, y: 12 },
+  mate: { x: -7, y: 17 },
+  defenders: [{ x: 0, y: 17 }],
+};
+const BODIES: BodyKey[] = [
+  'player',
+  'mate',
+  'keeper',
+  ...SETUP.defenders.map((_, i): BodyKey => `def${i}`),
+];
+const isDefender = (body: BodyKey): body is `def${number}` => body.startsWith('def');
+const moverOf = (s: ActionState, body: BodyKey): Mover =>
+  isDefender(body) ? s.defenders[Number(body.slice(3))]! : s[body];
+const DRIBBLE_NOTE_MS = 1000;
+const STUNNED_ALPHA = 0.5;
 const SKILL_LEVELS = [20, 40, 70] as const;
 const JOYSTICK_RADIUS = 60;
 const MATE_HIT_RADIUS = 40;
@@ -51,6 +66,8 @@ export class ActionScene extends Phaser.Scene {
   private world!: Phaser.GameObjects.Graphics;
   private hud!: Phaser.GameObjects.Graphics;
   private dribbleLabel!: Phaser.GameObjects.Text;
+  private dribbleNote!: Phaser.GameObjects.Text;
+  private dribbleNoteUntil = 0;
   private skillLabels: Phaser.GameObjects.Text[] = [];
   private skillRects: Rect[] = [];
   private banner!: Phaser.GameObjects.Text;
@@ -84,7 +101,8 @@ export class ActionScene extends Phaser.Scene {
     this.ballG = this.add.graphics();
     atlas ??= buildAtlas();
     for (const body of BODIES) {
-      addKitTexture(this.textures, `kit-${body}`, atlas, KITS[body]);
+      const kit = isDefender(body) ? DEFENDER_KIT : KITS[body];
+      addKitTexture(this.textures, `kit-${body}`, atlas, kit);
       this.sprites[body] = this.add
         .image(0, 0, `kit-${body}`, frameName(initAnim().frame))
         .setOrigin(ANCHOR_X / FRAME_W, ANCHOR_Y / FRAME_H);
@@ -100,6 +118,7 @@ export class ActionScene extends Phaser.Scene {
         })
         .setDepth(11);
     this.dribbleLabel = label(12).setText(UI_TEXT.dribble).setOrigin(0.5);
+    this.dribbleNote = label(14).setOrigin(0.5, 1).setVisible(false);
     this.skillLabels = [
       label(12).setText(UI_TEXT.skills),
       ...SKILL_LEVELS.map((v) => label(14).setText(String(v))),
@@ -127,6 +146,13 @@ export class ActionScene extends Phaser.Scene {
     while (this.acc >= PARAMS.dt && steps < PARAMS.maxStepsPerFrame) {
       this.prev = this.cur;
       this.cur = step(this.cur, this.router.takeTickInput());
+      for (const e of this.cur.events) {
+        if (e.type !== 'dribble') continue;
+        this.dribbleNote
+          .setText(DRIBBLE_TEXT[e.result])
+          .setColor(e.result === 'beaten' ? '#ffd23f' : '#ffffff');
+        this.dribbleNoteUntil = performance.now() + DRIBBLE_NOTE_MS;
+      }
       this.animate();
       this.acc -= PARAMS.dt;
       steps++;
@@ -143,6 +169,7 @@ export class ActionScene extends Phaser.Scene {
     this.prev = this.cur;
     this.acc = 0;
     this.trails.clear();
+    this.dribbleNoteUntil = 0;
     for (const body of BODIES) this.poses[body] = this.animStep(initAnim(), body);
   }
 
@@ -151,10 +178,14 @@ export class ActionScene extends Phaser.Scene {
     return Math.max(1, Math.round(this.cam.scale / 16));
   }
 
-  /** Verso di chi non ne ha uno nella simulazione: il portiere guarda il campo, il compagno il giocatore. */
+  /** Verso di chi non ne ha uno nella simulazione: il portiere guarda il campo, il compagno il giocatore, il difensore la palla. */
   private restFacing(body: BodyKey, s: ActionState): Vec {
     if (body === 'player') return s.player.facing;
     if (body === 'keeper') return { x: 0, y: -1 };
+    if (isDefender(body)) {
+      const d = moverOf(s, body).pos;
+      return { x: s.ball.pos.x - d.x, y: s.ball.pos.y - d.y };
+    }
     return { x: s.player.pos.x - s.mate.pos.x, y: s.player.pos.y - s.mate.pos.y };
   }
 
@@ -184,7 +215,7 @@ export class ActionScene extends Phaser.Scene {
   private animStep(a: AnimState, body: BodyKey): AnimState {
     const s = this.cur;
     // A esito deciso la simulazione è congelata: la velocità residua non deve far correre sul posto.
-    const vel = s.outcome ? { x: 0, y: 0 } : s[body].vel;
+    const vel = s.outcome ? { x: 0, y: 0 } : moverOf(s, body).vel;
     const facing =
       body !== 'player' && Math.hypot(vel.x, vel.y) > NPC_TURN_SPEED
         ? vel
@@ -198,7 +229,7 @@ export class ActionScene extends Phaser.Scene {
   }
 
   private animate(): void {
-    for (const body of BODIES) this.poses[body] = this.animStep(this.poses[body], body);
+    for (const body of BODIES) this.poses[body] = this.animStep(this.poses[body]!, body);
   }
 
   private computeCamera(): Camera {
@@ -324,9 +355,11 @@ export class ActionScene extends Phaser.Scene {
 
     const a = this.prev;
     const b = this.cur;
-    const player = lerpVec(a.player.pos, b.player.pos, alpha);
-    const mate = lerpVec(a.mate.pos, b.mate.pos, alpha);
-    const keeper = lerpVec(a.keeper.pos, b.keeper.pos, alpha);
+    const at = {} as Record<BodyKey, Vec>;
+    for (const body of BODIES) {
+      at[body] = lerpVec(moverOf(a, body).pos, moverOf(b, body).pos, alpha);
+    }
+    const { player, mate } = at;
     const ball = lerpVec(a.ball.pos, b.ball.pos, alpha);
     const m = toScreen(mate, cam);
     this.matePx = { x: m.x, y: m.y - cam.scale };
@@ -339,19 +372,28 @@ export class ActionScene extends Phaser.Scene {
     drawBall(this.ballG, cam, ball);
 
     const k = this.pixelScale();
-    const at: Record<BodyKey, Vec> = { player, mate, keeper };
     this.shadows.clear();
     for (const body of BODIES) {
-      const p = toScreen(at[body], cam);
+      const p = toScreen(at[body]!, cam);
       const x = Math.round(p.x);
       const y = Math.round(p.y);
       drawBodyShadow(this.shadows, x, y, k);
-      this.sprites[body]
-        .setFrame(frameName(this.poses[body].frame))
+      this.sprites[body]!.setFrame(frameName(this.poses[body]!.frame))
         .setScale(k)
         .setPosition(x, y)
-        .setDepth(depthOf(at[body].y));
+        .setDepth(depthOf(at[body]!.y))
+        // Il difensore saltato resta fermo e sbiadito finché non si riprende.
+        .setAlpha(
+          isDefender(body) && b.defenders[Number(body.slice(3))]!.stunnedTicks > 0
+            ? STUNNED_ALPHA
+            : 1,
+        );
     }
+
+    const head = toScreen(player, cam);
+    this.dribbleNote
+      .setVisible(performance.now() < this.dribbleNoteUntil)
+      .setPosition(Math.round(head.x), Math.round(head.y - cam.scale * 2.4));
 
     this.renderHud();
   }

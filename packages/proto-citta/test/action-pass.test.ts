@@ -90,13 +90,27 @@ describe('pass', () => {
     expect(has(s, 'intercepted')).toBe(true);
   });
 
-  it('a defender who gets on the lane during the flight intercepts: slow pass', () => {
-    const s0 = start({ defenders: [{ x: -3, y: 10 }] });
-    expect(passLaneBlocked(s0, s0.ball.pos, s0.mate.pos, PARAMS)).toBe(false);
-    let s = until(step(s0, PASS), 'pass');
-    s = { ...s, defenders: s.defenders.map((d) => ({ ...d, pos: { x: -4, y: 17 } })) };
-    s = until(s, 'never');
-    expect(s.outcome).toEqual({ kind: 'intercepted', cause: 'pass_slow' });
+  it('a defender who runs onto the lane during the flight intercepts: slow pass', () => {
+    // Marca il compagno, fuori dalla linea; quando parte la palla le corre incontro.
+    const run = (passing: number) => {
+      const s0 = start({ skills: { passing }, defenders: [{ x: -8, y: 17 }] });
+      expect(passLaneBlocked(s0, s0.ball.pos, s0.mate.pos, PARAMS)).toBe(false);
+      const kicked = until(step(s0, PASS), 'pass');
+      expect(kicked.ball.pass?.laneBlockedAtStart).toBe(false);
+      const end = until(kicked, 'received');
+      // Il difensore si è mosso da solo: nessuno lo ha spostato.
+      expect(dist(end.defenders[0]!.pos, { x: -8, y: 17 })).toBeGreaterThan(1);
+      return end;
+    };
+    for (const passing of [0, 40]) {
+      const s = run(passing);
+      expect(s.outcome).toEqual({ kind: 'intercepted', cause: 'pass_slow' });
+      expect(has(s, 'intercepted')).toBe(true);
+    }
+    // Stessa situazione, palla più veloce: arriva prima del difensore.
+    const fast = run(100);
+    expect(fast.outcome).toBeUndefined();
+    expect(fast.ball.owner).toBe('mate');
   });
 
   it('a stunned defender does not intercept', () => {
@@ -105,6 +119,23 @@ describe('pass', () => {
     expect(passLaneBlocked(s, s.ball.pos, s.mate.pos, PARAMS)).toBe(false);
     s = until(step(s, PASS), 'received');
     expect(s.ball.owner).toBe('mate');
+  });
+
+  it('a defender is out of the play until the stun has fully run out', () => {
+    // Stesso difensore fermo sulla linea: cambia solo quanti tick resta stordito.
+    const still = withParams({ defender: { ...PARAMS.defender, speed: 0 } });
+    const run = (stunnedTicks: number) => {
+      let s = start({ defenders: [{ x: -3, y: 16.5 }], params: still });
+      s = { ...s, defenders: s.defenders.map((d) => ({ ...d, stunnedTicks })) };
+      s = step(s, PASS, still);
+      while (!s.outcome && s.ball.owner !== 'mate' && s.tick < 300) s = step(s, STILL, still);
+      return s;
+    };
+    const hit = run(1);
+    expect(hit.outcome?.kind).toBe('intercepted');
+    // Stordito fino al tick dell'intercetto compreso: in quel tick la palla passa ancora.
+    const late = run(hit.tick);
+    expect(late.tick).toBeGreaterThan(hit.tick);
   });
 
   it('skill widens the reception: the target is fixed at the tap', () => {

@@ -44,6 +44,13 @@ export const PARAMS = {
     tackleDelayTicks: 10,
     recoverTicks: 45,
     blockRadius: 0.5,
+    // Entro pressDistance + pressTolerance dalla palla il difensore sta pressando.
+    pressTolerance: 0.3,
+    // Il difensore non attraversa il giocatore: gli resta almeno a questa distanza.
+    bodyRadius: 0.5,
+    // Angolo palla–giocatore–difensore oltre il quale il corpo copre la palla; il controllo lo stringe.
+    shieldAngleDegAt0: 110,
+    shieldAngleDegAt100: 60,
   },
   dribble: { engageNear: 1.0, engageFarAt0: 2.0, engageFarAt100: 3.2, blameWindowTicks: 60 },
   pass: {

@@ -282,6 +282,36 @@ describe('dribble', () => {
     expect(dribbleEvent(s)).toBeDefined();
   });
 
+  it('a kick started during the burst brakes the body and leaves the defender stunned', () => {
+    const side: TickInput = { move: { x: 1, y: 0 }, dribble: true };
+    for (const gesture of [
+      { ...STILL, pass: true },
+      { ...STILL, shoot: { dir: { x: 0, y: 1 }, power: 1, curve: 0 } },
+    ] satisfies TickInput[]) {
+      let s = step(start({ defenders: [ahead(1.8)] }), side);
+      expect(s.defenders[0]!.stunnedTicks).toBe(PARAMS.defender.recoverTicks);
+      s = run(s, 3);
+      const stunned = s.defenders[0]!.stunnedTicks;
+      let speed = len(s.player.vel);
+      s = step(s, gesture);
+      expect(s.player.dribbleTicks).toBe(0);
+      expect(s.player.dribbleCooldown).toBeGreaterThan(0);
+      expect(s.defenders[0]!.stunnedTicks).toBe(stunned - 1);
+      // Frena un po' per tick fino a fermarsi: nessun arresto di colpo.
+      const maxDrop = PARAMS.player.dribbleBurstSpeed / 10;
+      let ticks = 0;
+      while (len(s.player.vel) > 0 && ticks < 60) {
+        const drop = speed - len(s.player.vel);
+        expect(drop).toBeGreaterThan(0);
+        expect(drop).toBeLessThan(maxDrop);
+        speed = len(s.player.vel);
+        s = step(s, STILL);
+        ticks++;
+      }
+      expect(ticks).toBeGreaterThan(10);
+    }
+  });
+
   it('is ignored without the ball and during a kick', () => {
     let s = start({ defenders: [ahead(1.8)], params: FROZEN });
     const kicking = step(s, { ...STILL, pass: true }, FROZEN);

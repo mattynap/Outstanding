@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { createAction, INITIAL_SKILLS, step } from '../src/sim/action';
 import { PARAMS, withParams, type Params } from '../src/sim/params';
-import { passLaneBlocked, passWindupTicks, receiveRadius } from '../src/sim/pass';
+import {
+  leadTarget,
+  passLaneBlocked,
+  passSpeed,
+  passWindupTicks,
+  receiveRadius,
+} from '../src/sim/pass';
 import type { ActionState, Skills, TickInput, Vec } from '../src/sim/types';
 import { dist, norm } from '../src/sim/vec';
 
@@ -190,17 +196,17 @@ describe('pass', () => {
     let s = until(step(start(), PASS), 'received');
     // Di lato mentre il compagno tiene palla: la destinazione si fissa solo quando calcia.
     s = until(s, 'pass', { move: { x: 1, y: 0 } });
-    expect(s.ball.pass?.target).toEqual(s.player.pos);
+    expect(s.ball.pass?.from).toBe('mate');
     const back = norm({ x: s.ball.pos.x - s.player.pos.x, y: s.ball.pos.y - s.player.pos.y });
     s = until(s, 'received', { move: back });
     expect(s.ball.owner).toBe('player');
     expect(s.outcome).toBeUndefined();
   });
 
-  it('moving away after the mate kicks loses the ball: return missed', () => {
+  it('turning back after the mate kicks loses the ball: return missed', () => {
     let s = until(step(start(), PASS), 'received');
     s = until(s, 'pass', { move: { x: 0, y: 1 } });
-    s = until(s, 'never', { move: { x: 0, y: 1 } });
+    s = until(s, 'never', { move: { x: 0, y: -1 } });
     expect(s.outcome).toEqual({ kind: 'lost', cause: 'return_missed' });
   });
 
@@ -282,5 +288,117 @@ describe('pass', () => {
       return s;
     };
     expect(play()).toEqual(play());
+  });
+});
+
+describe('return pass onto the run', () => {
+  const UP: TickInput = { move: { x: 0, y: 1 } };
+  const DIAG: TickInput = { move: norm({ x: 1, y: 1 }) };
+
+  /** Passaggio al compagno, poi `before` fino al calcio di ritorno: lo stato del tick del calcio. */
+  function returnKick(before: TickInput, opts: Parameters<typeof start>[0] = {}): ActionState {
+    let s = until(step(start(opts), PASS), 'received');
+    expect(s.events).toContainEqual({ type: 'received', by: 'mate' });
+    s = until(s, 'pass', before);
+    expect(s.ball.pass?.from).toBe('mate');
+    return s;
+  }
+
+  it.each([
+    ['straight', UP],
+    ['diagonal', DIAG],
+  ])('a player who keeps running %s gets the ball in stride', (_name, run) => {
+    const kick = returnKick(run);
+    const target = { ...kick.ball.pass!.target };
+    // La destinazione è davanti al giocatore, nel verso della corsa.
+    const ahead = { x: target.x - kick.player.pos.x, y: target.y - kick.player.pos.y };
+    expect(dist(target, kick.player.pos)).toBeGreaterThan(1);
+    expect(norm(ahead).x).toBeCloseTo(norm(kick.player.vel).x, 6);
+    expect(norm(ahead).y).toBeCloseTo(norm(kick.player.vel).y, 6);
+    const got = until(kick, 'received', run);
+    expect(got.events).toContainEqual({ type: 'received', by: 'player' });
+    expect(got.outcome).toBeUndefined();
+    // Senza fermarsi: la riceve ancora in corsa, vicino al punto scelto dal compagno.
+    expect(Math.hypot(got.player.vel.x, got.player.vel.y)).toBeCloseTo(PARAMS.player.speed, 6);
+    expect(dist(got.player.pos, target)).toBeLessThan(receiveRadius(INITIAL_SKILLS.passing) + 0.5);
+  });
+
+  it('ball and player reach the chosen point at the same time', () => {
+    const from = { x: -6, y: 18 };
+    const player = { pos: { x: 0, y: 15 }, vel: { x: 0, y: 6 } };
+    const speed = passSpeed(INITIAL_SKILLS.passing);
+    const target = leadTarget(from, player, speed, PARAMS);
+    expect(dist(from, target) / speed).toBeCloseTo(dist(player.pos, target) / 6, 9);
+  });
+
+  it('a player who stands still gets it at his feet', () => {
+    const kick = returnKick(STILL);
+    expect(kick.ball.pass!.target).toEqual(kick.player.pos);
+  });
+
+  it('the target is fixed at the kick: the ball does not follow a change of direction', () => {
+    let s = returnKick(UP);
+    const target = { ...s.ball.pass!.target };
+    const dir = norm(s.ball.vel);
+    for (let i = 0; i < 40 && s.ball.pass && !s.outcome; i++) {
+      s = step(s, { move: { x: -1, y: 0 } });
+      if (!s.ball.pass) break;
+      expect(s.ball.pass.target).toEqual(target);
+      expect(norm(s.ball.vel).x).toBeCloseTo(dir.x, 9);
+      expect(norm(s.ball.vel).y).toBeCloseTo(dir.y, 9);
+    }
+    expect(s.events).not.toContainEqual({ type: 'received', by: 'player' });
+  });
+
+  it('a defender on the lane to the meeting point intercepts', () => {
+    const free = returnKick(UP);
+    const target = free.ball.pass!.target;
+    // A metà della linea verso il punto d'incontro, lontano dalla linea verso il giocatore.
+    const mid = { x: (free.ball.pos.x + target.x) / 2, y: (free.ball.pos.y + target.y) / 2 };
+    const frozen = withParams({ defender: { ...PARAMS.defender, speed: 0, tackleRange: 0 } });
+    let s: ActionState = {
+      ...free,
+      defenders: [
+        { pos: mid, vel: { x: 0, y: 0 }, stunnedTicks: 0, pressTicks: 0, tackleTicks: 0 },
+      ],
+    };
+    s = until(s, 'intercepted', UP, frozen);
+    expect(s.outcome?.kind).toBe('intercepted');
+  });
+
+  it('the meeting point never leaves the pitch', () => {
+    const f = PARAMS.field;
+    const speed = passSpeed(INITIAL_SKILLS.passing);
+    const right = leadTarget(
+      { x: -6, y: 18 },
+      { pos: { x: f.halfWidth - 0.2, y: 15 }, vel: { x: 6, y: 0 } },
+      speed,
+      PARAMS,
+    );
+    expect(right.x).toBeLessThanOrEqual(f.halfWidth);
+    const up = leadTarget(
+      { x: -6, y: 18 },
+      { pos: { x: 0, y: f.goalLineY - 0.2 }, vel: { x: 0, y: 6 } },
+      speed,
+      PARAMS,
+    );
+    expect(up.y).toBeLessThanOrEqual(f.goalLineY);
+  });
+
+  it('a ball no faster than the runner still meets him when he runs towards it', () => {
+    const player = { pos: { x: 0, y: 15 }, vel: { x: 6, y: 0 } };
+    const from = { x: 6, y: 18 };
+    for (const speed of [6, 4]) {
+      const target = leadTarget(from, player, speed, PARAMS);
+      expect(target.x).toBeGreaterThan(0);
+      // Il primo incontro, non quello tardivo dopo che il giocatore ha superato la palla.
+      expect(target.x).toBeLessThan(from.x);
+      expect(dist(from, target) / speed).toBeCloseTo(dist(player.pos, target) / 6, 9);
+    }
+  });
+
+  it('a ball slower than the runner falls back to his feet', () => {
+    const player = { pos: { x: 0, y: 15 }, vel: { x: 0, y: 6 } };
+    expect(leadTarget({ x: 0, y: 5 }, player, 5, PARAMS)).toEqual(player.pos);
   });
 });

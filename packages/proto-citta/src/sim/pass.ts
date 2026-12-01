@@ -1,6 +1,6 @@
 import { PARAMS, type Params } from './params';
 import { pointAt, segmentCircleEntry } from './shot';
-import type { ActionState, Vec } from './types';
+import type { ActionState, Mover, Vec } from './types';
 import { add, clamp, distPointSegment, dot, lerp, norm, scale, sub } from './vec';
 
 const skillT = (passing: number): number => clamp(passing / 100, 0, 1);
@@ -27,16 +27,48 @@ export function passLaneBlocked(s: ActionState, from: Vec, to: Vec, params: Para
   );
 }
 
-/** Il compagno tiene la palla dal lato del giocatore, poi la ridà dove il giocatore si trova in quel momento. */
+/**
+ * Punto in cui chi corre a velocità costante incontra una palla calciata ora da `from`:
+ * tempo di volo e tempo di corsa coincidono. Resta dentro il campo; se la palla non può
+ * raggiungerlo va ai piedi.
+ */
+export function leadTarget(from: Vec, runner: Mover, speed: number, params: Params): Vec {
+  const t = meetTime(sub(runner.pos, from), runner.vel, speed);
+  if (t === undefined) return { ...runner.pos };
+  const meet = add(runner.pos, scale(runner.vel, t));
+  const f = params.field;
+  return { x: clamp(meet.x, -f.halfWidth, f.halfWidth), y: clamp(meet.y, 0, f.goalLineY) };
+}
+
+/** Primo istante t >= 0 con |d + v·t| = speed·t, o undefined se la palla non arriva mai. */
+function meetTime(d: Vec, v: Vec, speed: number): number | undefined {
+  const a = dot(v, v) - speed * speed;
+  const b = 2 * dot(d, v);
+  const c = dot(d, d);
+  if (c === 0) return 0;
+  // Stessa velocità: l'equazione è lineare, c'è incontro solo se il corridore viene verso la palla.
+  if (Math.abs(a) < 1e-12) return b < 0 ? -c / b : undefined;
+  const disc = b * b - 4 * a * c;
+  if (disc < 0) return undefined;
+  const root = Math.sqrt(disc);
+  const ts = [(-b - root) / (2 * a), (-b + root) / (2 * a)].filter((x) => x >= 0);
+  return ts.length ? Math.min(...ts) : undefined;
+}
+
+/**
+ * Il compagno tiene la palla dal lato del giocatore, poi la ridà sulla corsa: la destinazione
+ * si fissa quando calcia, da posizione e velocità del giocatore in quel tick.
+ */
 export function stepMateHold(s: ActionState, params: Params): void {
   const toPlayer = norm(sub(s.player.pos, s.mate.pos));
   s.ball.pos = add(s.mate.pos, scale(toPlayer, params.pass.mateBallOffset));
   s.ball.vel = { x: 0, y: 0 };
   s.mate.holdTicks -= 1;
   if (s.mate.holdTicks > 0) return;
-  const target = { ...s.player.pos };
+  const speed = passSpeed(s.skills.passing, params);
+  const target = leadTarget(s.ball.pos, s.player, speed, params);
   s.ball.owner = 'none';
-  s.ball.vel = scale(toPlayer, passSpeed(s.skills.passing, params));
+  s.ball.vel = scale(norm(sub(target, s.ball.pos)), speed);
   s.ball.pass = {
     from: 'mate',
     target,

@@ -107,6 +107,8 @@ export class ActionScene extends Phaser.Scene {
     this.reset();
     this.layout();
     this.bindPointers();
+    // Solo in sviluppo: le prove nel browser leggono esito e pose senza indovinarli dai pixel.
+    if (import.meta.env.DEV) (window as unknown as { __action?: unknown }).__action = this;
     this.scale.on('resize', () => {
       this.cam = this.computeCamera();
       this.router.resize(this.scale.width, this.cam);

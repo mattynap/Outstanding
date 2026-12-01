@@ -9,7 +9,7 @@ import {
   RUN_CYCLE_PX,
   runLeg,
 } from '../src/sprites/figure';
-import { HOME_KIT, paletteColors } from '../src/sprites/palette';
+import { colorIndex, HOME_KIT, paletteColors } from '../src/sprites/palette';
 
 const DIRS = [0, 1, 2, 3, 4, 5, 6, 7];
 const angle = (d: number) => (d * Math.PI) / 4;
@@ -17,6 +17,24 @@ const lowestRow = (px: Uint8Array) => {
   for (let y = FRAME_H - 1; y >= 0; y--)
     for (let x = 0; x < FRAME_W; x++) if (px[y * FRAME_W + x]) return y;
   return -1;
+};
+const topRow = (px: Uint8Array) => {
+  for (let y = 0; y < FRAME_H; y++)
+    for (let x = 0; x < FRAME_W; x++) if (px[y * FRAME_W + x]) return y;
+  return -1;
+};
+/** Larghezza dei piedi: le ultime cinque righe occupate. */
+const feetWidth = (px: Uint8Array) => {
+  const low = lowestRow(px);
+  let a = FRAME_W;
+  let b = -1;
+  for (let y = low - 4; y <= low; y++)
+    for (let x = 0; x < FRAME_W; x++)
+      if (px[y * FRAME_W + x]) {
+        a = Math.min(a, x);
+        b = Math.max(b, x);
+      }
+  return b - a + 1;
 };
 
 describe('sprite figure', () => {
@@ -57,6 +75,24 @@ describe('sprite figure', () => {
       expect(low).toBeGreaterThanOrEqual(ANCHOR_Y - 1);
       expect(low).toBeLessThanOrEqual(ANCHOR_Y + 3);
     }
+  });
+
+  it('a hard brake seen from behind keeps the head up and widens the stance', () => {
+    const idle = rasterize(buildSkeleton({ kind: 'idle', breath: 0 }), angle(0));
+    const brake = rasterize(buildSkeleton({ kind: 'brake', depth: 1, skid: 0 }), angle(0));
+    // Il busto va indietro verso la camera: la testa non deve sprofondare tra le spalle.
+    expect(topRow(brake) - topRow(idle)).toBeLessThanOrEqual(3);
+    expect(feetWidth(brake)).toBeGreaterThanOrEqual(feetWidth(idle) + 2);
+  });
+
+  it('in a side view the far leg is drawn in shadow', () => {
+    const sk = buildSkeleton({ kind: 'run', phase: 0.3, gait: 'run', lean: 0.24 });
+    // Di profilo verso destra il lato sinistro del corpo è quello lontano dalla camera.
+    const farOnly = { ...sk, parts: sk.parts.filter((p) => p.side !== 1) };
+    const px = rasterize(farOnly, angle(2));
+    const count = (t: 0 | 1 | 2) => px.filter((i) => i === colorIndex('sock', t)).length;
+    expect(count(0)).toBeGreaterThan(0);
+    expect(count(1) + count(2)).toBe(0);
   });
 
   it('the stance foot moves back exactly as fast as the body moves forward', () => {

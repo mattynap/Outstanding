@@ -30,6 +30,8 @@ interface Part {
   r: number;
   mat: (t: number) => Material;
   head?: boolean;
+  /** Lato dell'arto: -1 sinistro, 1 destro. Di profilo il lato lontano va in ombra. */
+  side?: -1 | 1;
 }
 
 export type PoseInput =
@@ -120,6 +122,7 @@ export function buildSkeleton(pose: PoseInput): Skeleton {
   let lean = { x: 0, y: 0 };
   let arms: [V3, V3, V3, V3]; // gomito e mano sinistra, gomito e mano destra (relativi alla spalla)
   let breath = 0;
+  let headBack = 0;
 
   if (pose.kind === 'idle') {
     breath = pose.breath;
@@ -135,33 +138,40 @@ export function buildSkeleton(pose: PoseInput): Skeleton {
     const bob = Math.cos(4 * Math.PI * p);
     pelvisZ = PELVIS_Z - (pose.gait === 'run' ? 0.9 : 0.4) - 0.6 * bob;
     lean = { x: 0, y: pose.lean };
-    const swing = (pose.gait === 'run' ? 3.2 : 1.8) * Math.sin(2 * Math.PI * p);
+    // Di profilo il braccio si vede solo se oscilla ben oltre la sagoma del busto.
+    const swing = (pose.gait === 'run' ? 4.6 : 2.6) * Math.sin(2 * Math.PI * p);
     // Braccia piegate, in opposizione alle gambe.
     arms = [
-      v(-0.8, swing * 0.6, -3.6),
-      v(-0.6, swing + 2.2, -5.2),
-      v(0.8, -swing * 0.6, -3.6),
-      v(0.6, -swing + 2.2, -5.2),
+      v(-0.8, swing * 0.7, -3.4),
+      v(-0.6, swing + 2.4, -5.0),
+      v(0.8, -swing * 0.7, -3.4),
+      v(0.6, -swing + 2.4, -5.0),
     ];
   } else {
     // Frenata: il piede davanti (nella direzione dello slittamento) si pianta, busto indietro.
     const d = pose.depth; // 0..1
     const sx = Math.sin(pose.skid);
     const sy = Math.cos(pose.skid);
-    const along = (k: number, side: number) =>
-      v(sx * k + sy * side * 2.1, sy * k - sx * side * 2.1, ANKLE_Z);
+    // Piedi larghi: da dietro la frenata si legge dall'appoggio aperto, non dall'altezza.
+    // Il piede piantato va avanti e in fuori: da dietro si vede la V delle gambe.
+    const along = (k: number, side: number, out: number) =>
+      v(sx * k + sy * side * out, sy * k - sx * side * out, ANKLE_Z);
     feet = [
-      { foot: along(1 + 4 * d, -1), toeDir: 0.5 * d },
-      { foot: along(-1 - 1.5 * d, 1), toeDir: 0 },
+      { foot: along(1 + 2.5 * d, -1, 2.1 + 2.4 * d), toeDir: 0.5 * d },
+      { foot: along(-1 - 1.5 * d, 1, 2.1 + 0.8 * d), toeDir: 0 },
     ];
-    pelvisZ = PELVIS_Z - 1.6 * d;
-    lean = { x: -sx * 0.45 * d, y: -sy * 0.45 * d };
+    pelvisZ = PELVIS_Z - 0.9 * d;
+    lean = { x: -sx * 0.26 * d, y: -sy * 0.26 * d };
+    // Lo sguardo resta in avanti: il collo recupera parte dell'inclinazione del busto.
+    headBack = 0.7;
     const fwd = 2 + 2.5 * d;
+    // Braccia larghe per l'equilibrio.
+    const wide = 1 + 1.4 * d;
     arms = [
-      v(-1.4, sy * 0.8, -3.6),
-      v(-1.6 + sx * fwd, sy * fwd, -4.5 + 2 * d),
-      v(1.4, sy * 0.8, -3.6),
-      v(1.6 + sx * fwd, sy * fwd, -4.5 + 2 * d),
+      v(-1.4 - 0.6 * d, sy * 0.8, -3.6),
+      v(-wide + sx * fwd, sy * fwd * 0.6, -4.5 + 2 * d),
+      v(1.4 + 0.6 * d, sy * 0.8, -3.6),
+      v(wide + sx * fwd, sy * fwd * 0.6, -4.5 + 2 * d),
     ];
   }
 
@@ -173,7 +183,12 @@ export function buildSkeleton(pose: PoseInput): Skeleton {
   const armL = up(v(-4.2, 0, chestZ - 0.4));
   const armR = up(v(4.2, 0, chestZ - 0.4));
   const neckBase = up(v(0, 0, chestZ + 1));
-  const headC = up(v(0, 0.3, chestZ + 5.6 + breath * 0.2));
+  const headC = tilt(
+    up(v(0, 0.3, chestZ + 5.6 + breath * 0.2)),
+    neckBase,
+    -lean.x * headBack,
+    -lean.y * headBack,
+  );
   const waist = up(v(0, 0, pelvisZ + 1.6));
   const hipL = v(-1.9, 0, pelvisZ);
   const hipR = v(1.9, 0, pelvisZ);
@@ -182,29 +197,29 @@ export function buildSkeleton(pose: PoseInput): Skeleton {
   const parts: Part[] = [];
   const solid = (m: Material) => () => m;
   // Gambe: coscia dentro i pantaloncini nella parte alta, poi ginocchio, calzettone, scarpa.
-  for (const [hip, plan] of [
-    [hipL, feet[0]],
-    [hipR, feet[1]],
+  for (const [hip, plan, side] of [
+    [hipL, feet[0], -1],
+    [hipR, feet[1], 1],
   ] as const) {
     const ankle = plan.foot;
     const k = knee(hip, ankle, forward);
-    parts.push({ a: hip, b: k, r: 1.45, mat: (t) => (t < 0.45 ? 'shorts' : 'skin') });
-    parts.push({ a: k, b: ankle, r: 1.2, mat: (t) => (t < 0.22 ? 'skin' : 'sock') });
+    parts.push({ a: hip, b: k, r: 1.45, mat: (t) => (t < 0.45 ? 'shorts' : 'skin'), side });
+    parts.push({ a: k, b: ankle, r: 1.2, mat: (t) => (t < 0.22 ? 'skin' : 'sock'), side });
     const toe = add3(ankle, v(0, 2.2, -0.5 + plan.toeDir));
-    parts.push({ a: add3(ankle, v(0, -0.5, -0.2)), b: toe, r: 1.1, mat: solid('boot') });
+    parts.push({ a: add3(ankle, v(0, -0.5, -0.2)), b: toe, r: 1.1, mat: solid('boot'), side });
   }
   parts.push({ a: hipL, b: hipR, r: 2.4, mat: solid('shorts') });
   parts.push({ a: waist, b: up(v(0, 0, chestZ - 1.2)), r: 3.2, mat: solid('shirt') });
   parts.push({ a: shL, b: shR, r: 2.0, mat: solid('shirt') });
   parts.push({ a: neckBase, b: up(v(0, 0.2, chestZ + 2.4)), r: 1.2, mat: solid('skin') });
-  for (const [sh, el, ha] of [
-    [armL, arms[0], arms[1]],
-    [armR, arms[2], arms[3]],
+  for (const [sh, el, ha, side] of [
+    [armL, arms[0], arms[1], -1],
+    [armR, arms[2], arms[3], 1],
   ] as const) {
     const elbow = add3(sh, el);
     const hand = add3(sh, ha);
-    parts.push({ a: sh, b: elbow, r: 1.15, mat: (t) => (t < 0.45 ? 'shirt' : 'skin') });
-    parts.push({ a: elbow, b: hand, r: 1.0, mat: solid('skin') });
+    parts.push({ a: sh, b: elbow, r: 1.15, mat: (t) => (t < 0.45 ? 'shirt' : 'skin'), side });
+    parts.push({ a: elbow, b: hand, r: 1.0, mat: solid('skin'), side });
   }
   parts.push({ a: headC, b: headC, r: 4.1, mat: solid('skin'), head: true });
   const eyes = [add3(headC, v(-1.5, 3.6, -0.2)), add3(headC, v(1.5, 3.6, -0.2))];
@@ -236,6 +251,9 @@ const LIGHT = (() => {
   return { x: l.x / n, y: l.y / n, z: l.z / n };
 })();
 
+/** Seno minimo dell'angolo di vista oltre cui un lato del corpo conta come lontano. */
+const FAR_SIDE = 0.38;
+
 function tone(nx: number, ny: number, nz: number): Tone {
   const lum = nx * LIGHT.x + ny * LIGHT.y + nz * LIGHT.z;
   return lum > 0.7 ? 2 : lum > 0.12 ? 1 : 0;
@@ -255,6 +273,8 @@ export function rasterize(sk: Skeleton, facing: number): Uint8Array {
   const proj = sk.parts.map((p) => [project(p.a, facing), project(p.b, facing)] as const);
   const c = Math.cos(facing);
   const s = Math.sin(facing);
+  // Di profilo e di tre quarti gli arti lontani stanno un tono sotto: le due gambe non si fondono.
+  const far = (side: number | undefined) => side !== undefined && -side * s > FAR_SIDE;
 
   for (let py = 0; py < H; py++) {
     for (let px = 0; px < W; px++) {
@@ -293,7 +313,8 @@ export function rasterize(sk: Skeleton, facing: number): Uint8Array {
           const hair = wz > 0.42 || fwd < -0.2 || (fwd < 0.35 && wz > 0.05);
           mat = hair ? 'hair' : 'skin';
         }
-        idx[k] = colorIndex(mat, tone(nx, ny, nz));
+        const tn = tone(nx, ny, nz);
+        idx[k] = colorIndex(mat, far(part.side) ? 0 : tn);
       }
     }
   }

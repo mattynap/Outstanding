@@ -379,3 +379,44 @@ describe('dribble', () => {
     expect(s.ball.owner).toBe('player');
   });
 });
+
+describe('shooting under pressure', () => {
+  const SHOOT: TickInput = {
+    ...STILL,
+    shoot: { dir: { x: 0.35, y: 0.94 }, power: 0.8, curve: 0 },
+  };
+
+  /** Disposizione della scena di prova, portata avanti fino a quando il difensore è a portata. */
+  function defenderInRange(): ActionState {
+    let s = createAction(
+      { player: { x: 0, y: 12 }, mate: { x: -7, y: 17 }, defenders: [{ x: 0, y: 17 }] },
+      INITIAL_SKILLS,
+    );
+    while (dist(s.defenders[0]!.pos, s.ball.pos) > PARAMS.defender.tackleRange) {
+      s = step(s, STILL);
+      expect(s.outcome).toBeUndefined();
+      expect(s.tick).toBeLessThan(200);
+    }
+    return s;
+  }
+
+  /** Avanza fino al tiro o alla fine dell'azione e dice quali eventi ha visto. */
+  function seen(s: ActionState): { shot: boolean; tackle: boolean } {
+    const out = { shot: false, tackle: false };
+    for (let i = 0; i < 60 && !out.shot && !s.outcome; i++) {
+      s = step(s, STILL);
+      out.shot = s.events.some((e) => e.type === 'shot');
+      out.tackle = s.events.some((e) => e.type === 'tackle');
+    }
+    return out;
+  }
+
+  it('a shot started when the defender gets in range still leaves the foot', () => {
+    expect(seen(step(defenderInRange(), SHOOT))).toEqual({ shot: true, tackle: false });
+  });
+
+  it('waiting much longer than that is a tackle before the shot', () => {
+    const late = run(defenderInRange(), 8);
+    expect(seen(step(late, SHOOT))).toEqual({ shot: false, tackle: true });
+  });
+});

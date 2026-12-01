@@ -41,7 +41,7 @@ export const PARAMS = {
     pressDistance: 2.2,
     closeInAfterTicks: 30,
     tackleRange: 0.9,
-    tackleDelayTicks: 10,
+    tackleDelayTicks: 14,
     recoverTicks: 45,
     blockRadius: 0.5,
     // Entro pressDistance + pressTolerance dalla palla il difensore sta pressando.

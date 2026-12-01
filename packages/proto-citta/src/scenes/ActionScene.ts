@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { PointerRouter, type Hotspots } from '../input/router';
 import { createAction, step } from '../sim/action';
 import { PARAMS } from '../sim/params';
+import { passLaneBlocked } from '../sim/pass';
 import type { ActionSetup, ActionState, KickState, Skills, Vec } from '../sim/types';
 
 type KickView = Pick<KickState, 'phase' | 'ticksLeft' | 'total'>;
@@ -359,6 +360,16 @@ export class ActionScene extends Phaser.Scene {
     const h = this.hud;
     h.clear();
     const now = performance.now();
+
+    // Linea di passaggio: tenue se libera, rossa se un difensore è già sulla traiettoria.
+    const c = this.cur;
+    if (c.ball.owner === 'player' && !c.player.kick && !c.outcome) {
+      const blocked = passLaneBlocked(c, c.ball.pos, c.mate.pos, PARAMS);
+      const from = toScreen(c.ball.pos, this.cam);
+      const to = toScreen(c.mate.pos, this.cam);
+      h.lineStyle(2, blocked ? COLORS.danger : COLORS.ui, blocked ? 0.7 : 0.18);
+      h.lineBetween(from.x, from.y, to.x, to.y);
+    }
 
     // Area di tocco del compagno.
     h.lineStyle(2, COLORS.ui, 0.35);

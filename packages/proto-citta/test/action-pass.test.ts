@@ -1,0 +1,230 @@
+import { describe, expect, it } from 'vitest';
+import { createAction, INITIAL_SKILLS, step } from '../src/sim/action';
+import { PARAMS, withParams, type Params } from '../src/sim/params';
+import { passLaneBlocked, passWindupTicks, receiveRadius } from '../src/sim/pass';
+import type { ActionState, Skills, TickInput, Vec } from '../src/sim/types';
+import { dist, norm } from '../src/sim/vec';
+
+const STILL: TickInput = { move: { x: 0, y: 0 } };
+const PASS: TickInput = { ...STILL, pass: true };
+const PLAYER = { x: 0, y: 15 };
+const MATE = { x: -6, y: 18 };
+
+function start(
+  opts: { skills?: Partial<Skills>; defenders?: Vec[]; params?: Params } = {},
+): ActionState {
+  return createAction(
+    { player: PLAYER, mate: MATE, defenders: opts.defenders ?? [] },
+    { ...INITIAL_SKILLS, ...opts.skills },
+    opts.params ?? PARAMS,
+  );
+}
+
+const has = (s: ActionState, type: string) => s.events.some((e) => e.type === type);
+
+/** Avanza finché compare l'evento, l'esito o finiscono i tick; ritorna lo stato di quel tick. */
+function until(
+  s: ActionState,
+  type: string,
+  input: TickInput = STILL,
+  params: Params = PARAMS,
+  max = 400,
+): ActionState {
+  for (let i = 0; i < max && !s.outcome; i++) {
+    s = step(s, input, params);
+    if (has(s, type)) return s;
+  }
+  return s;
+}
+
+describe('pass', () => {
+  it('a free pass is received and comes back to a player who waits', () => {
+    let s = until(step(start(), PASS), 'received');
+    expect(s.events).toContainEqual({ type: 'received', by: 'mate' });
+    expect(s.ball.owner).toBe('mate');
+    s = until(s, 'received');
+    expect(s.events).toContainEqual({ type: 'received', by: 'player' });
+    expect(s.ball.owner).toBe('player');
+    expect(s.ball.pass).toBeUndefined();
+    expect(s.outcome).toBeUndefined();
+  });
+
+  it('the ball leaves after the windup, shorter with more passing', () => {
+    for (const passing of [0, 100]) {
+      let s = step(start({ skills: { passing } }), PASS);
+      expect(s.events).toEqual([{ type: 'windup' }]);
+      const tapTick = s.tick;
+      s = until(s, 'pass');
+      expect(s.tick - tapTick).toBe(passWindupTicks(passing));
+      expect(s.ball.owner).toBe('none');
+    }
+    expect(passWindupTicks(100)).toBeLessThan(passWindupTicks(0));
+  });
+
+  it('the joystick is ignored until the recovery ends', () => {
+    let s = step(start(), PASS);
+    const locked = passWindupTicks(INITIAL_SKILLS.passing) + PARAMS.pass.recoverTicks;
+    const run: TickInput = { move: { x: 1, y: 0 } };
+    for (let i = 0; i < locked; i++) {
+      s = step(s, run);
+      expect(Math.hypot(s.player.vel.x, s.player.vel.y)).toBe(0);
+    }
+    s = step(s, run);
+    expect(s.player.vel.x).toBeGreaterThan(0);
+  });
+
+  it('a faster pass with more skill', () => {
+    const speedOf = (passing: number) => {
+      const s = until(step(start({ skills: { passing } }), PASS), 'pass');
+      return Math.hypot(s.ball.vel.x, s.ball.vel.y);
+    };
+    expect(speedOf(0)).toBeCloseTo(PARAMS.pass.speedAt0, 9);
+    expect(speedOf(100)).toBeCloseTo(PARAMS.pass.speedAt100, 9);
+  });
+
+  it('a defender already on the lane at the tap intercepts: lane blocked', () => {
+    const s0 = start({ defenders: [{ x: -3, y: 16.5 }] });
+    expect(passLaneBlocked(s0, s0.ball.pos, s0.mate.pos, PARAMS)).toBe(true);
+    const s = until(step(s0, PASS), 'never');
+    expect(s.outcome).toEqual({ kind: 'intercepted', cause: 'pass_lane_blocked' });
+    expect(has(s, 'intercepted')).toBe(true);
+  });
+
+  it('a defender who gets on the lane during the flight intercepts: slow pass', () => {
+    const s0 = start({ defenders: [{ x: -3, y: 10 }] });
+    expect(passLaneBlocked(s0, s0.ball.pos, s0.mate.pos, PARAMS)).toBe(false);
+    let s = until(step(s0, PASS), 'pass');
+    s = { ...s, defenders: s.defenders.map((d) => ({ ...d, pos: { x: -4, y: 17 } })) };
+    s = until(s, 'never');
+    expect(s.outcome).toEqual({ kind: 'intercepted', cause: 'pass_slow' });
+  });
+
+  it('a stunned defender does not intercept', () => {
+    let s = start({ defenders: [{ x: -3, y: 16.5 }] });
+    s = { ...s, defenders: s.defenders.map((d) => ({ ...d, stunnedTicks: 999 })) };
+    expect(passLaneBlocked(s, s.ball.pos, s.mate.pos, PARAMS)).toBe(false);
+    s = until(step(s, PASS), 'received');
+    expect(s.ball.owner).toBe('mate');
+  });
+
+  it('skill widens the reception: the target is fixed at the tap', () => {
+    const run = (passing: number) => {
+      let s = step(start({ skills: { passing } }), PASS);
+      // Il compagno si sposta di lato rispetto alla linea dopo il tocco.
+      const side = norm({ x: MATE.y - PLAYER.y, y: -(MATE.x - PLAYER.x) });
+      s = { ...s, mate: { ...s.mate, pos: { x: MATE.x + side.x, y: MATE.y + side.y } } };
+      return until(s, 'received');
+    };
+    expect(receiveRadius(0)).toBeLessThan(1);
+    expect(receiveRadius(100)).toBeGreaterThan(1);
+    const low = run(0);
+    expect(low.ball.owner).not.toBe('mate');
+    expect(low.outcome).toEqual({ kind: 'lost', cause: 'pass_slow' });
+    expect(run(100).ball.owner).toBe('mate');
+  });
+
+  it('the return pass goes where the player was and does not chase', () => {
+    let s = until(step(start(), PASS), 'received');
+    s = until(s, 'pass');
+    expect(s.ball.pass?.from).toBe('mate');
+    const target = { ...s.player.pos };
+    expect(s.ball.pass?.target).toEqual(target);
+    const dir = norm(s.ball.vel);
+    const away: TickInput = { move: { x: 1, y: 0 } };
+    for (let i = 0; i < 20 && s.ball.pass && !s.outcome; i++) {
+      s = step(s, away);
+      if (!s.ball.pass) break;
+      const d = norm(s.ball.vel);
+      expect(d.x).toBeCloseTo(dir.x, 9);
+      expect(d.y).toBeCloseTo(dir.y, 9);
+      expect(s.ball.pass.target).toEqual(target);
+    }
+  });
+
+  it('moving away after the mate kicks loses the ball: return missed', () => {
+    let s = until(step(start(), PASS), 'received');
+    s = until(s, 'pass', { move: { x: 0, y: 1 } });
+    s = until(s, 'never', { move: { x: 0, y: 1 } });
+    expect(s.outcome).toEqual({ kind: 'lost', cause: 'return_missed' });
+  });
+
+  it('a loose return ball is picked up by getting close to it', () => {
+    let s = until(step(start(), PASS), 'received');
+    s = until(s, 'pass');
+    // Spostato a mano accanto alla traiettoria, più avanti: la palla gli passa a portata.
+    const ahead = {
+      x: s.ball.pos.x + norm(s.ball.vel).x * 9,
+      y: s.ball.pos.y + norm(s.ball.vel).y * 9,
+    };
+    s = { ...s, player: { ...s.player, pos: ahead, vel: { x: 0, y: 0 } } };
+    s = until(s, 'received');
+    expect(s.ball.owner).toBe('player');
+    expect(dist(s.ball.pos, ahead)).toBeLessThanOrEqual(receiveRadius(INITIAL_SKILLS.passing));
+  });
+
+  it('a fast pass cannot tunnel through a defender', () => {
+    // Passo di 4 m: il difensore a metà dista 2 m dai due estremi, oltre il raggio d'intercetto.
+    const p = withParams({ dt: 1 / 10, pass: { ...PARAMS.pass, windupTicksAt0: 0, speedAt0: 40 } });
+    const s0 = start({ skills: { passing: 0 }, defenders: [{ x: -10, y: 5 }], params: p });
+    let s = until(step(s0, PASS, p), 'pass', STILL, p);
+    // Fra due posizioni consecutive della palla, lontano da entrambe.
+    const mid = {
+      x: s.ball.pos.x + s.ball.vel.x * p.dt * 1.5,
+      y: s.ball.pos.y + s.ball.vel.y * p.dt * 1.5,
+    };
+    s = { ...s, defenders: s.defenders.map((d) => ({ ...d, pos: mid })) };
+    expect(dist(mid, s.ball.pos)).toBeGreaterThan(p.pass.interceptRadius);
+    s = until(s, 'never', STILL, p);
+    expect(s.outcome?.kind).toBe('intercepted');
+  });
+
+  it('a receiver beyond the touchline does not save a ball that went out', () => {
+    let s = until(step(start(), PASS), 'pass');
+    const out = { x: -(PARAMS.field.halfWidth + 1.4), y: 18 };
+    s = {
+      ...s,
+      mate: { ...s.mate, pos: out },
+      ball: { ...s.ball, pos: { x: -19.9, y: 18 }, vel: { x: -60, y: 0 } },
+    };
+    s = until(s, 'never');
+    expect(s.outcome).toEqual({ kind: 'lost', cause: 'pass_slow' });
+    expect(Math.abs(s.ball.pos.x)).toBeCloseTo(PARAMS.field.halfWidth, 9);
+  });
+
+  it('the passer can pick up his own pass in the very tick it goes past the target', () => {
+    let s = until(step(start(), PASS), 'pass');
+    const dir = norm(s.ball.vel);
+    const target = s.ball.pass!.target;
+    // Compagno sparito, palla un soffio prima della destinazione, giocatore subito oltre.
+    s = {
+      ...s,
+      mate: { ...s.mate, pos: { x: 15, y: 2 } },
+      ball: { ...s.ball, pos: { x: target.x - dir.x * 0.01, y: target.y - dir.y * 0.01 } },
+      player: {
+        ...s.player,
+        pos: { x: target.x + dir.x * 0.1, y: target.y + dir.y * 0.1 },
+        vel: { x: 0, y: 0 },
+      },
+    };
+    s = step(s, STILL);
+    expect(s.events).toContainEqual({ type: 'received', by: 'player' });
+  });
+
+  it('no shot and no second pass while the ball is not at the feet', () => {
+    let s = until(step(start(), PASS), 'pass');
+    for (let i = 0; i < 5; i++) {
+      s = step(s, { ...PASS, shoot: { dir: { x: 0, y: 1 }, power: 1, curve: 0 } });
+      expect(has(s, 'windup')).toBe(false);
+      expect(s.ball.shot).toBeUndefined();
+    }
+  });
+
+  it('same inputs, same result', () => {
+    const play = () => {
+      let s = step(start({ defenders: [{ x: 5, y: 20 }] }), PASS);
+      for (let i = 0; i < 200; i++) s = step(s, { move: { x: i % 40 < 20 ? 0.5 : -0.5, y: 0 } });
+      return s;
+    };
+    expect(play()).toEqual(play());
+  });
+});

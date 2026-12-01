@@ -187,7 +187,7 @@ describe('shot', () => {
       const shoot = { dir: { x: 0, y: -1 }, power: 1, curve: 0 };
       const s = step(start(), { ...STILL, shoot });
       shoot.dir.x = 1;
-      expect(s.player.kick?.shot.dir).toEqual({ x: 0, y: -1 });
+      expect(s.player.kick).toMatchObject({ kind: 'shot', shot: { dir: { x: 0, y: -1 } } });
     });
 
     it('the ball leaves from where the foot is on the release tick', () => {
@@ -209,7 +209,7 @@ describe('shot', () => {
         expect(s.events.some((e) => e.type === 'shot')).toBe(false);
       }
       expect(s.player.kick).toBeUndefined();
-      expect(s.ball.owner).toBe('mate');
+      expect(s.ball.shot).toBeUndefined();
     });
 
     it('with no windup and no recovery the ball leaves on the same tick', () => {

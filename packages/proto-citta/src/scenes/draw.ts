@@ -19,6 +19,7 @@ export const COLORS = {
   ball: 0xffffff,
   ui: 0xffffff,
   accent: 0xffd23f,
+  danger: 0xe5484d,
 };
 
 const GOAL_HEIGHT = 2.44;

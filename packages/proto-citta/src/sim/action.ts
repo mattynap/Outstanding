@@ -9,8 +9,9 @@ import {
   shotOutcome,
   shotSpeed,
 } from './shot';
+import { passLaneBlocked, passSpeed, passWindupTicks, stepMateHold, stepPassBall } from './pass';
 import type { ActionSetup, ActionState, Skills, TickInput } from './types';
-import { add, clamp, lerp, norm, scale } from './vec';
+import { add, clamp, lerp, norm, scale, sub } from './vec';
 
 export const INITIAL_SKILLS: Skills = { shooting: 40, dribbling: 40, passing: 40, control: 40 };
 
@@ -63,22 +64,33 @@ export function step(state: ActionState, input: TickInput, params: Params = PARA
   ) {
     delete s.player.kick;
   }
-  if (!s.player.kick && input.shoot && s.ball.owner === 'player') {
-    const total = kickWindupTicks(s.skills.shooting, params);
+  if (!s.player.kick && s.ball.owner === 'player' && (input.shoot || input.pass)) {
     // Un tick in più: il conteggio qui sotto lo toglie subito, così restano `total` tick pieni.
-    s.player.kick = {
-      phase: 'windup',
-      ticksLeft: total + 1,
-      total,
-      shot: { ...input.shoot, dir: { ...input.shoot.dir } },
-    };
+    if (input.shoot) {
+      const total = kickWindupTicks(s.skills.shooting, params);
+      const shot = { ...input.shoot, dir: { ...input.shoot.dir } };
+      s.player.kick = { kind: 'shot', phase: 'windup', ticksLeft: total + 1, total, shot };
+    } else {
+      const total = passWindupTicks(s.skills.passing, params);
+      const target = { ...s.mate.pos };
+      const laneBlocked = passLaneBlocked(s, s.ball.pos, target, params);
+      s.player.kick = {
+        kind: 'pass',
+        phase: 'windup',
+        ticksLeft: total + 1,
+        total,
+        target,
+        laneBlocked,
+      };
+    }
     s.events.push({ type: 'windup' });
   }
   const kick = s.player.kick;
-  // Durante il gesto il corpo non segue il joystick: frena e si gira verso il tiro,
+  // Durante il gesto il corpo non segue il joystick: frena e si gira verso il bersaglio,
   // portandosi la palla davanti (parte dal piede, non dal fianco).
   const move = kick ? { x: 0, y: 0 } : input.move;
-  const look = kick?.phase === 'windup' ? kick.shot.dir : move;
+  const aim = kick?.kind === 'shot' ? kick.shot.dir : kick && sub(kick.target, s.player.pos);
+  const look = kick?.phase === 'windup' && aim ? aim : move;
   s.player.vel = steerVelocity(s.player.vel, move, rates, params.player.speed, dt);
   s.player.facing = turnFacing(s.player.facing, look, rates.faceRate, dt);
   s.player.pos = add(s.player.pos, scale(s.player.vel, dt));
@@ -87,15 +99,26 @@ export function step(state: ActionState, input: TickInput, params: Params = PARA
     kick.ticksLeft -= 1;
     if (kick.ticksLeft <= 0) {
       if (kick.phase === 'windup') {
-        const speed = shotSpeed(kick.shot.power, params);
         // La palla parte dal piede di questo tick, non da dove stava nel precedente.
         s.ball.pos = add(s.player.pos, scale(s.player.facing, ballOffset(s.skills, params)));
         s.ball.owner = 'none';
-        s.ball.shot = { speed };
-        s.ball.vel = scale(norm(shotDirection(kick.shot, s.skills.shooting, params)), speed);
-        s.keeper.reactTicks = params.keeper.reactionTicks;
-        s.events.push({ type: 'shot' });
-        const total = params.shot.recoverTicks;
+        if (kick.kind === 'shot') {
+          const speed = shotSpeed(kick.shot.power, params);
+          s.ball.shot = { speed };
+          s.ball.vel = scale(norm(shotDirection(kick.shot, s.skills.shooting, params)), speed);
+          s.keeper.reactTicks = params.keeper.reactionTicks;
+          s.events.push({ type: 'shot' });
+        } else {
+          const dir = norm(sub(kick.target, s.ball.pos));
+          s.ball.vel = scale(dir, passSpeed(s.skills.passing, params));
+          s.ball.pass = {
+            from: 'player',
+            target: kick.target,
+            laneBlockedAtStart: kick.laneBlocked,
+          };
+          s.events.push({ type: 'pass' });
+        }
+        const total = kick.kind === 'shot' ? params.shot.recoverTicks : params.pass.recoverTicks;
         s.player.kick = { ...kick, phase: 'recover', ticksLeft: total, total };
       } else if (kick.total > 0) {
         delete s.player.kick;
@@ -108,6 +131,10 @@ export function step(state: ActionState, input: TickInput, params: Params = PARA
   if (s.ball.owner === 'player') {
     s.ball.vel = { ...s.player.vel };
     s.ball.pos = add(s.player.pos, scale(s.player.facing, ballOffset(s.skills, params)));
+  } else if (s.ball.owner === 'mate') {
+    stepMateHold(s, params);
+  } else if (s.ball.pass) {
+    stepPassBall(s, params);
   } else if (s.ball.shot) {
     const from = s.ball.pos;
     const to = add(from, scale(s.ball.vel, dt));

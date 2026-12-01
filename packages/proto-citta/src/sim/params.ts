@@ -53,6 +53,11 @@ export const PARAMS = {
     receiveRadiusAt0: 0.6,
     receiveRadiusAt100: 1.2,
     mateHoldTicks: 60,
+    mateBallOffset: 0.6,
+    // Tempi del gesto in tick: più breve del tiro, la gamba carica meno.
+    windupTicksAt0: 8,
+    windupTicksAt100: 4,
+    recoverTicks: 10,
   },
 };
 

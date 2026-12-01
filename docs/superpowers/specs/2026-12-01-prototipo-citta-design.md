@@ -70,6 +70,14 @@ modifica del CLAUDE.md (si aggiorna dopo, a prototipo valutato).
   fissi movimento, collisioni ed esiti; Phaser gestisce input e disegno. Separazione semplice, nessun
   motore generale.
 - **Dove:** prototipo separato in un pacchetto nuovo, ramo locale.
+- **Peso e ritmo (2026-12-01, dopo la prima prova sul telefono).** Il movimento ha un suo peso:
+  accelerazione, frenata e cambi di direzione fanno sentire il corpo, con comandi che restano
+  reattivi. Tiro, passaggio e dribbling hanno tempi propri di preparazione, esecuzione e recupero.
+  Le abilità migliorano aspetti specifici: controllo per fermarsi e girarsi con la palla, dribbling
+  per cambiare passo, tiro e passaggio per eseguire meglio i rispettivi gesti. Crescere cambia come
+  si sente il calciatore sotto le dita; la difficoltà nasce dal trovare spazio e scegliere il
+  momento. Ordine: prima accelerazione, frenata e cambio di direzione nella scena attuale, poi i
+  tempi dei gesti, uno alla volta.
 
 ## 4. Approcci considerati
 

@@ -1,3 +1,4 @@
+import { bodyRates, steerVelocity, turnFacing } from './movement';
 import { PARAMS, type Params } from './params';
 import {
   firstBallContact,
@@ -8,7 +9,7 @@ import {
   shotSpeed,
 } from './shot';
 import type { ActionSetup, ActionState, Skills, TickInput } from './types';
-import { add, clamp, clampLen, len, lerp, norm, scale } from './vec';
+import { add, clamp, lerp, norm, scale } from './vec';
 
 export const INITIAL_SKILLS: Skills = { shooting: 40, dribbling: 40, passing: 40, control: 40 };
 
@@ -53,9 +54,9 @@ export function step(state: ActionState, input: TickInput, params: Params = PARA
   s.tick += 1;
   s.events = [];
 
-  const move = clampLen(input.move, 1);
-  s.player.vel = scale(move, params.player.speed);
-  if (len(move) > 0) s.player.facing = norm(move);
+  const rates = bodyRates(s, params);
+  s.player.vel = steerVelocity(s.player.vel, input.move, rates, params.player.speed, dt);
+  s.player.facing = turnFacing(s.player.facing, input.move, rates.faceRate, dt);
   s.player.pos = add(s.player.pos, scale(s.player.vel, dt));
 
   if (input.shoot && s.ball.owner === 'player') {

@@ -1,41 +1,137 @@
 import { describe, expect, it } from 'vitest';
 import { createAction, INITIAL_SKILLS, step } from '../src/sim/action';
+import { steerVelocity } from '../src/sim/movement';
+import { PARAMS } from '../src/sim/params';
 import type { ActionState, Skills, TickInput } from '../src/sim/types';
 
 const SETUP = { player: { x: 0, y: 10 }, mate: { x: -8, y: 14 }, defenders: [] };
 const UP: TickInput = { move: { x: 0, y: 1 } };
+const DOWN: TickInput = { move: { x: 0, y: -1 } };
+const RIGHT: TickInput = { move: { x: 1, y: 0 } };
 const STILL: TickInput = { move: { x: 0, y: 0 } };
+const speed = (s: ActionState) => Math.hypot(s.player.vel.x, s.player.vel.y);
+const withSkill = (k: keyof Skills, v: number): Skills => ({ ...INITIAL_SKILLS, [k]: v });
 
 function run(s: ActionState, input: TickInput, n: number): ActionState {
   for (let i = 0; i < n; i++) s = step(s, input);
   return s;
 }
 
+/** Tick necessari perché la condizione diventi vera (massimo 300). */
+function ticksUntil(s: ActionState, input: TickInput, done: (s: ActionState) => boolean): number {
+  for (let i = 1; i <= 300; i++) {
+    s = step(s, input);
+    if (done(s)) return i;
+  }
+  return Infinity;
+}
+
 describe('action movement', () => {
-  it('moves at player speed', () => {
-    const s = run(createAction(SETUP, INITIAL_SKILLS), UP, 60);
-    expect(s.player.pos.y).toBeCloseTo(16, 1);
+  it('responds on the first tick but accelerates gradually', () => {
+    const s = step(createAction(SETUP, INITIAL_SKILLS), UP);
+    expect(speed(s)).toBeGreaterThan(0);
+    expect(speed(s)).toBeLessThan(PARAMS.player.speed / 4);
   });
 
-  it('releasing the joystick only stops', () => {
-    let s = run(createAction(SETUP, INITIAL_SKILLS), UP, 30);
+  it('reaches top speed within half a second and never exceeds it', () => {
+    let s = createAction(SETUP, INITIAL_SKILLS);
+    for (let i = 0; i < 30; i++) {
+      s = step(s, UP);
+      expect(speed(s)).toBeLessThanOrEqual(PARAMS.player.speed + 1e-9);
+    }
+    expect(speed(s)).toBeCloseTo(PARAMS.player.speed, 6);
+  });
+
+  it('releasing the joystick brakes to a stop without sliding backwards', () => {
+    let s = run(createAction(SETUP, INITIAL_SKILLS), UP, 60);
     s = step(s, STILL);
+    expect(speed(s)).toBeGreaterThan(0);
+    const n = ticksUntil(s, STILL, (x) => speed(x) === 0);
+    expect(n).toBeLessThanOrEqual(30);
+    s = run(s, STILL, 40);
     expect(s.player.vel).toEqual({ x: 0, y: 0 });
     expect(s.ball.owner).toBe('player');
     expect(s.outcome).toBeUndefined();
     expect(s.events).toEqual([]);
   });
 
-  it('ball offset follows control', () => {
+  it('reversing carries the body forward before turning back', () => {
+    let s = run(createAction(SETUP, INITIAL_SKILLS), UP, 60);
+    const y0 = s.player.pos.y;
+    s = run(s, DOWN, 3);
+    expect(s.player.pos.y).toBeGreaterThan(y0);
+    expect(s.player.vel.y).toBeGreaterThan(0);
+  });
+
+  it('more control stops shorter with the ball', () => {
+    const stopDistance = (control: number) => {
+      let s = run(createAction(SETUP, withSkill('control', control)), UP, 60);
+      const y0 = s.player.pos.y;
+      s = run(s, STILL, 120);
+      return s.player.pos.y - y0;
+    };
+    expect(stopDistance(100)).toBeLessThan(stopDistance(0) * 0.7);
+  });
+
+  it('more control turns faster with the ball', () => {
+    const turnTicks = (control: number) =>
+      ticksUntil(run(createAction(SETUP, withSkill('control', control)), UP, 60), RIGHT, (x) => {
+        return x.player.facing.x > 0.99 && Math.abs(x.player.vel.y) < 0.05;
+      });
+    expect(turnTicks(100)).toBeLessThan(turnTicks(0) * 0.7);
+  });
+
+  it('more dribbling accelerates faster with the ball', () => {
+    const toTop = (dribbling: number) =>
+      ticksUntil(createAction(SETUP, withSkill('dribbling', dribbling)), UP, (x) => {
+        return speed(x) >= PARAMS.player.speed * 0.95;
+      });
+    expect(toTop(100)).toBeLessThan(toTop(0) * 0.7);
+  });
+
+  it('skills do not change movement without the ball', () => {
+    const play = (v: number) => {
+      const skills: Skills = { shooting: 50, dribbling: v, passing: 50, control: v };
+      let s = createAction(SETUP, skills);
+      s = { ...s, ball: { ...s.ball, owner: 'none' } };
+      return run(s, UP, 20).player.vel;
+    };
+    expect(play(0)).toEqual(play(100));
+  });
+
+  it('ball stays in front of the facing at the control offset', () => {
     for (const [control, offset] of [
       [0, 1.4],
       [100, 0.6],
     ] as const) {
-      const skills: Skills = { ...INITIAL_SKILLS, control };
-      const s = run(createAction(SETUP, skills), UP, 30);
+      const s = run(createAction(SETUP, withSkill('control', control)), UP, 30);
       expect(s.ball.pos.x - s.player.pos.x).toBeCloseTo(0, 2);
       expect(s.ball.pos.y - s.player.pos.y).toBeCloseTo(offset, 2);
     }
+  });
+
+  it('a reversal stops before accelerating the other way at the accel rate', () => {
+    const r = { accel: 14, brake: 36, turn: 30, faceRate: 14 };
+    const dt = PARAMS.dt;
+    const v1 = steerVelocity({ x: 0, y: 0.01 }, { x: 0, y: -1 }, r, 6, dt);
+    expect(v1).toEqual({ x: 0, y: 0 });
+    const v2 = steerVelocity(v1, { x: 0, y: -1 }, r, 6, dt);
+    expect(v2.y).toBeCloseTo(-14 * dt, 9);
+  });
+
+  it('above top speed it slows at the brake rate, not instantly', () => {
+    const r = { accel: 14, brake: 36, turn: 30, faceRate: 14 };
+    const v = steerVelocity({ x: 0, y: 9 }, { x: 0, y: 1 }, r, 6, PARAMS.dt);
+    expect(v.y).toBeCloseTo(9 - 36 * PARAMS.dt, 9);
+  });
+
+  it('a non-finite joystick input counts as released', () => {
+    let s = run(createAction(SETUP, INITIAL_SKILLS), UP, 30);
+    s = step(s, { move: { x: Number.NaN, y: 1 } });
+    s = run(s, UP, 5);
+    expect(Number.isFinite(s.player.vel.y)).toBe(true);
+    expect(Number.isFinite(s.player.facing.x)).toBe(true);
+    expect(Number.isFinite(s.ball.pos.x)).toBe(true);
   });
 
   it('deterministic', () => {

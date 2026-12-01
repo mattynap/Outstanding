@@ -8,6 +8,21 @@ export const PARAMS = {
   maxStepsPerFrame: 5,
   field: { halfWidth: 20, goalLineY: 30, goalHalfWidth: 2.5, postRadius: 0.12 },
   player: { speed: 6, dribbleBurstSpeed: 9, dribbleBurstTicks: 18, dribbleCooldownTicks: 40 },
+  // Peso del corpo, in m/s² (accelerazioni) e rad/s (rotazione del verso).
+  // Con la palla: il dribbling decide lo spunto, il controllo frenata, cambi di direzione e rotazione.
+  body: {
+    withBall: {
+      accelAt0: 14,
+      accelAt100: 28,
+      brakeAt0: 18,
+      brakeAt100: 36,
+      turnAt0: 12,
+      turnAt100: 30,
+      faceRateAt0: 6,
+      faceRateAt100: 14,
+    },
+    free: { accel: 26, brake: 32, turn: 26, faceRate: 14 },
+  },
   control: { ballOffsetAt0: 1.4, ballOffsetAt100: 0.6, ballFarThreshold: 1.0 },
   shot: {
     minSpeed: 8,

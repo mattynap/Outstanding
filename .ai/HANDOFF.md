@@ -20,21 +20,18 @@ Prototipo città, tappa 1, ramo locale `proto-citta` (nessun push). Task 5 del p
 ## Blocchi e domande aperte
 - Tarature aperte, da decidere dopo la prova (misure della sim, abilità 40):
   - Dribbling: il difensore aspetta a 2,2 m, la finestra parte a 2,5 m: dentro per circa 44 tick.
-  - Fuga: giocatore con palla 6 m/s, difensore 5,2: correndo via non viene mai preso, finisce a tempo scaduto.
-    Un dribbling fallito non viene di fatto punito (lo scatto porta via).
+  - Fuga: giocatore 6 m/s, difensore 5,2: correndo via non viene mai preso; dribbling fallito mai punito.
   - Protezione col corpo: il difensore aggira in circa 0,3 s; la regola angolare pesa solo a controllo alto.
   - Tempi dei gesti invariati (tiro 14→7, recupero 16; passaggio 8→4, recupero 10): non cambiarli senza l'utente.
     Col difensore a portata il tiro non parte più (preparazione 11 tick contro 10 del contrasto).
 - Il registro `.superpowers/sdd/2026-12-01-prototipo-citta-tappa1-azione/progress.md` non è aggiornato col Task 5.
 - I 7 test rossi da `packages/config/data/progression.json`: chi ha fatto la modifica e se va tenuta.
-- Piano settimana leggibile (ramo `ciro-dev`) fermo: riprenderlo dopo la tappa 1.
 - Non committare: modifiche iOS, `progression.json`, report e research_notes esterni, `docs/superpowers/*ios*`,
   .DS_Store, `.claude/skills/founder-*`, `.impeccable/`, `.superpowers/`. `dev` intoccato.
 
 ## File toccati
 - `packages/proto-citta/src/sim/` (defender e dribble nuovi, action, params), `src/scenes/ActionScene.ts`, `src/sprites/palette.ts`
-- `packages/proto-citta/test/` (action-defend nuovo, action-pass)
-- `reports/proto-citta/tappa1-difensore-pressione.png`, `tappa1-contrasto.png`, `tappa1-dribbling-saltato.png`
+- `packages/proto-citta/test/` (action-defend nuovo, action-pass); tre screenshot `reports/proto-citta/tappa1-*.png`
 
 ## Skill consigliate
 - `test-driven-development`, `game-feel`, `game-playtest` (Playwright a 390x844), `phaser-core`.

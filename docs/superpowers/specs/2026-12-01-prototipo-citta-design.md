@@ -224,6 +224,14 @@ packages/proto-citta/
   chi costruisce.
 - Il campo dell'azione può essere disegnato dal codice nello stesso stile se il set non ha tessere
   da calcio. Personaggi: quelli del set, ricolorati per distinguere te, rivale, compagno, portiere.
+- Decisione dell'utente (2026-12-01): nell'azione i calciatori sono **pixel art generata dal codice**
+  sulla tavola di riferimento (maglia blu, pantaloncini e calzettoni bianchi, capelli scuri), non
+  tessere del set. Manichino 3D rasterizzato in celle 32x40 con piede fisso nell'ancora (16,37),
+  palette indicizzata, una divisa per corpo (giocatore, compagno, portiere). Otto direzioni dal verso
+  del corpo, mai sprite ruotati. Prime animazioni: attesa, corsa (corsetta e corsa, inclinazione
+  dall'accelerazione, passo legato alla distanza percorsa) e frenata (intensità dalla velocità,
+  slittamento laterale). L'animatore legge solo lo stato della simulazione: taratura, comandi e
+  collisioni invariati. Tiro, passaggio e dribbling animati vengono dopo.
 
 ## 8. Criteri di riuscita
 

@@ -5,8 +5,20 @@ import { PARAMS } from '../sim/params';
 import type { ActionSetup, ActionState, Skills, Vec } from '../sim/types';
 import { lerp } from '../sim/vec';
 import { CAUSE_TEXT, UI_TEXT } from '../text/it';
+import { buildAtlas, frameName, type Atlas } from '../sprites/atlas';
+import { ANCHOR_X, ANCHOR_Y, FRAME_H, FRAME_W, RUN_CYCLE_PX, type Gait } from '../sprites/figure';
+import { HOME_KIT, KEEPER_KIT, MATE_KIT, type Kit } from '../sprites/palette';
+import { addKitTexture } from '../sprites/texture';
+import { initAnim, stepAnim, type AnimState } from '../view/animator';
 import { toScreen, type Camera } from '../view/projection';
-import { COLORS, drawBall, drawFigure, drawGoalBack, drawGoalFrame, drawPitch } from './draw';
+import { COLORS, drawBall, drawBodyShadow, drawGoalBack, drawGoalFrame, drawPitch } from './draw';
+
+type BodyKey = 'player' | 'mate' | 'keeper';
+const BODIES: BodyKey[] = ['player', 'mate', 'keeper'];
+const KITS: Record<BodyKey, Kit> = { player: HOME_KIT, mate: MATE_KIT, keeper: KEEPER_KIT };
+/** Sotto questa velocità (m/s) chi non ha un verso proprio guarda il suo riferimento. */
+const NPC_TURN_SPEED = 0.5;
+let atlas: Atlas | undefined;
 
 const SETUP: ActionSetup = { player: { x: 0, y: 12 }, mate: { x: -7, y: 17 }, defenders: [] };
 const SKILL_LEVELS = [20, 40, 70] as const;
@@ -43,6 +55,11 @@ export class ActionScene extends Phaser.Scene {
   private retryRect: Rect = { x: 0, y: 0, w: 0, h: 0 };
   private trails = new Map<number, Trail>();
   private matePx = { x: 0, y: 0 };
+  private shadows!: Phaser.GameObjects.Graphics;
+  private goalFrame!: Phaser.GameObjects.Graphics;
+  private ballG!: Phaser.GameObjects.Graphics;
+  private sprites = {} as Record<BodyKey, Phaser.GameObjects.Image>;
+  private poses = {} as Record<BodyKey, AnimState>;
 
   constructor() {
     super('action');
@@ -56,7 +73,17 @@ export class ActionScene extends Phaser.Scene {
       () => this.hotspots(),
       JOYSTICK_RADIUS,
     );
-    this.world = this.add.graphics();
+    this.world = this.add.graphics().setDepth(0);
+    this.shadows = this.add.graphics().setDepth(1);
+    this.goalFrame = this.add.graphics();
+    this.ballG = this.add.graphics();
+    atlas ??= buildAtlas();
+    for (const body of BODIES) {
+      addKitTexture(this.textures, `kit-${body}`, atlas, KITS[body]);
+      this.sprites[body] = this.add
+        .image(0, 0, `kit-${body}`, frameName(initAnim().frame))
+        .setOrigin(ANCHOR_X / FRAME_W, ANCHOR_Y / FRAME_H);
+    }
     this.hud = this.add.graphics().setDepth(10);
     const label = (size: number) =>
       this.add
@@ -93,6 +120,7 @@ export class ActionScene extends Phaser.Scene {
     while (this.acc >= PARAMS.dt && steps < PARAMS.maxStepsPerFrame) {
       this.prev = this.cur;
       this.cur = step(this.cur, this.router.takeTickInput());
+      this.animate();
       this.acc -= PARAMS.dt;
       steps++;
     }
@@ -108,6 +136,37 @@ export class ActionScene extends Phaser.Scene {
     this.prev = this.cur;
     this.acc = 0;
     this.trails.clear();
+    for (const body of BODIES) this.poses[body] = this.animStep(initAnim(), body);
+  }
+
+  /** Pixel di schermo per pixel di disegno: lo sprite resta nitido a ogni scala. */
+  private pixelScale(): number {
+    return Math.max(1, Math.round(this.cam.scale / 16));
+  }
+
+  /** Verso di chi non ne ha uno nella simulazione: il portiere guarda il campo, il compagno il giocatore. */
+  private restFacing(body: BodyKey, s: ActionState): Vec {
+    if (body === 'player') return s.player.facing;
+    if (body === 'keeper') return { x: 0, y: -1 };
+    return { x: s.player.pos.x - s.mate.pos.x, y: s.player.pos.y - s.mate.pos.y };
+  }
+
+  private animStep(a: AnimState, body: BodyKey): AnimState {
+    const s = this.cur;
+    // A esito deciso la simulazione è congelata: la velocità residua non deve far correre sul posto.
+    const vel = s.outcome ? { x: 0, y: 0 } : s[body].vel;
+    const facing =
+      body !== 'player' && Math.hypot(vel.x, vel.y) > NPC_TURN_SPEED
+        ? vel
+        : this.restFacing(body, s);
+    // Metri di campo per ciclo: la falcata disegnata coincide con lo spostamento reale.
+    const m = this.pixelScale() / this.cam.scale;
+    const cycle: Record<Gait, number> = { jog: RUN_CYCLE_PX.jog * m, run: RUN_CYCLE_PX.run * m };
+    return stepAnim(a, { vel, facing }, PARAMS.dt, cycle);
+  }
+
+  private animate(): void {
+    for (const body of BODIES) this.poses[body] = this.animStep(this.poses[body], body);
   }
 
   private computeCamera(): Camera {
@@ -240,34 +299,27 @@ export class ActionScene extends Phaser.Scene {
     const m = toScreen(mate, cam);
     this.matePx = { x: m.x, y: m.y - cam.scale };
 
-    const moving = (v: Vec) => Math.hypot(v.x, v.y) > 0.1;
-    // Ordinamento per profondità: prima il più lontano (y di campo maggiore).
-    const items: { y: number; draw: () => void }[] = [
-      { y: f.goalLineY + 0.01, draw: () => drawGoalFrame(g, cam, f.goalHalfWidth, f.goalLineY) },
-      {
-        y: keeper.y,
-        draw: () => drawFigure(g, cam, keeper, COLORS.keeper, false, b.tick, moving(b.keeper.vel)),
-      },
-      {
-        y: mate.y,
-        draw: () => drawFigure(g, cam, mate, COLORS.mate, mate.x > player.x, b.tick, false),
-      },
-      {
-        y: player.y,
-        draw: () =>
-          drawFigure(
-            g,
-            cam,
-            player,
-            COLORS.player,
-            b.player.facing.x < 0,
-            b.tick,
-            moving(b.player.vel),
-          ),
-      },
-      { y: ball.y - 0.05, draw: () => drawBall(g, cam, ball) },
-    ];
-    items.sort((p, q) => q.y - p.y).forEach((it) => it.draw());
+    // Profondità: più vicino alla telecamera (y di campo minore) = disegnato sopra.
+    const depthOf = (y: number) => 2 + (100 - y) / 200;
+    this.goalFrame.clear().setDepth(depthOf(f.goalLineY + 0.01));
+    drawGoalFrame(this.goalFrame, cam, f.goalHalfWidth, f.goalLineY);
+    this.ballG.clear().setDepth(depthOf(ball.y - 0.05));
+    drawBall(this.ballG, cam, ball);
+
+    const k = this.pixelScale();
+    const at: Record<BodyKey, Vec> = { player, mate, keeper };
+    this.shadows.clear();
+    for (const body of BODIES) {
+      const p = toScreen(at[body], cam);
+      const x = Math.round(p.x);
+      const y = Math.round(p.y);
+      drawBodyShadow(this.shadows, x, y, k);
+      this.sprites[body]
+        .setFrame(frameName(this.poses[body].frame))
+        .setScale(k)
+        .setPosition(x, y)
+        .setDepth(depthOf(at[body].y));
+    }
 
     this.renderHud();
   }

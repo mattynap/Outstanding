@@ -56,3 +56,8 @@ Decisioni con il cliente o commerciali: proporle per il registro di base-azienda
 - Decisione: sprite generati dal codice da un manichino 3D a capsule proiettato su celle 32x40, 8 direzioni, atlante unico; pose legate alla simulazione (corsa con fase dal passo reale, frenata dalla decelerazione). Arti lontani dalla camera sempre in ombra; nella frenata testa controruotata sul collo. Tempi di gioco nuovi (preparazione e recupero del tiro) solo nella simulazione, l'animazione li segue.
 - Perché: niente asset esterni, determinismo, leggibilità di corsa laterale e frenata da dietro alla dimensione reale.
 - Alternative scartate: sprite disegnati a mano; tempi di animazione decisi dalla scena invece che dalla sim.
+
+## 2026-12-01 — Gesto del calcio nella simulazione (tiro e passaggio)
+- Decisione: tiro e passaggio sono uno stato della sim (`player.kick`, preparazione poi recupero) con tempi in `params`; la preparazione si accorcia con l'abilità, il recupero è fisso. Durante il gesto il joystick è ignorato, il corpo frena e si gira verso la direzione dello swipe o verso il compagno; la palla parte dal piede nel tick di rilascio. Passaggio: destinazione e linea libera o chiusa fissate al tocco; difensori, ricezione e uscita dal campo concorrono per ordine lungo il segmento; il compagno fissa la destinazione del ritorno quando calcia e la palla si riceve ovunque lungo il percorso.
+- Perché: i tempi cambiano il gameplay e devono essere deterministici e testabili; l'animazione li segue. Tempi tenuti dall'utente come prima taratura, da rivalutare col difensore.
+- Alternative scartate: tempi decisi dall'animazione; palla che parte al tocco; ritorno del compagno che insegue il giocatore.

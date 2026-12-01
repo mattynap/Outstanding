@@ -3,20 +3,25 @@
 ## Stato
 Prototipo città, tappa 1 (singola azione giocabile, comandi a due pollici), sul ramo locale `proto-citta`.
 - Spec: `docs/superpowers/specs/2026-12-01-prototipo-citta-design.md`. Piano: `docs/superpowers/plans/2026-12-01-prototipo-citta-tappa1-azione.md`.
-- Fatti: movimento deterministico con peso del corpo, tiro con scarto, comandi, scena Phaser, calciatore pixel art
-  procedurale (attesa, corsa, frenata), verifica di fine azione (gol, parata, fuori, timeout, Riprova), corsa laterale
-  con arti lontani in ombra, frenata leggibile da dietro (`7ec9f98`).
+- Fatti oggi: tiro (`4a13fda`) e passaggio (`a1d9807`, test `5cbd29d`) con preparazione e recupero nella simulazione;
+  il calcio animato tocca la palla nello stesso tick in cui parte. Ritorno del compagno ricevibile lungo il percorso.
 - Registro decisioni e verifiche: `.superpowers/sdd/2026-12-01-prototipo-citta-tappa1-azione/progress.md`.
-- Prototipo verde: `proto-citta` 57/57, tsc ok. Suite completa non verde: 7 test esterni da `progression.json` (modifica non committata, fuori perimetro).
+- Prototipo verde: `proto-citta` 87/87, tsc ed eslint puliti. Suite completa non verde e non rieseguita oggi:
+  7 test esterni da `progression.json` (modifica non committata, fuori perimetro).
 
 ## Prossimo passo
-1. Tiro: preparazione e recupero come tempi della simulazione (in config, deterministici); animazione sincronizzata.
-   Test: il fotogramma del contatto del piede cade nello stesso tick in cui la palla parte.
-2. Poi passaggio, poi dribbling, uno alla volta, con la stessa regola (tempi nella sim, animazione al seguito).
-3. Nei resoconti separare sempre "prototipo verde" e "suite completa non verde".
+1. Difensore che pressa, contrasto e dribbling a tempo (Task 5 del piano), poi azione completa (Task 7).
+   Stessa regola: tempi nella sim (`src/sim/params.ts`), animazione al seguito, test prima del codice.
+2. Sotto pressione verificare i tempi dei gesti (tiro 14→7 tick, recupero 16; passaggio 8→4, recupero 10)
+   e il joystick ignorato per tutto il gesto, guardando soprattutto il recupero.
+3. Riscrivere il test "slow pass" col difensore che corre davvero (oggi è spostato a mano).
+4. Nei resoconti separare sempre "prototipo verde" e "suite completa non verde".
 
 ## Blocchi e domande aperte
-- Durata di preparazione e recupero del tiro: proporre valori e farli approvare (cambiano il gameplay).
+- Tempi dei gesti: tenuti dall'utente come prima taratura, non definitivi; si decide con il difensore in campo.
+- Joystick bloccato durante il gesto: potrebbe risultare rigido, da giudicare nella stessa prova.
+- La scena non ha ancora difensori: intercettazioni e linea rossa provate solo nei test.
+- Il compagno ridà palla senza animazione; il passaggio riusa i fotogrammi del tiro.
 - I 7 test rossi da `packages/config/data/progression.json`: chi ha fatto la modifica e se va tenuta.
 - Piano settimana leggibile (ramo `ciro-dev`) fermo: riprenderlo dopo la tappa 1.
 - Non committare: modifiche iOS, `progression.json`, report e research_notes esterni, `docs/superpowers/*ios*`,
@@ -24,12 +29,12 @@ Prototipo città, tappa 1 (singola azione giocabile, comandi a due pollici), sul
 - Nessun push di `proto-citta`; `dev` intoccato.
 
 ## File toccati
-- `packages/proto-citta/` (src/sim, src/input, src/scenes, src/sprites, test)
-- `docs/superpowers/specs/2026-12-01-prototipo-citta-design.md`, `docs/superpowers/plans/2026-12-01-prototipo-citta-tappa1-azione.md`
-- `reports/proto-citta/`
+- `packages/proto-citta/src/sim/` (action, pass, shot, params, types), `src/sprites/`, `src/view/animator.ts`, `src/scenes/`
+- `packages/proto-citta/test/` (action-shot, action-pass, animator, sprites)
+- `reports/proto-citta/tappa1-tiro-preparazione.png`, `reports/proto-citta/tappa1-passaggio.png`
 
 ## Skill consigliate
-- `test-driven-development`, `phaser-core`, `game-feel`, `game-playtest` (Playwright per le verifiche a grandezza reale).
+- `test-driven-development`, `phaser-core`, `game-feel`, `game-playtest` (Playwright a 390x844 per le verifiche).
 
 ## Firma
-Claude Code, Opus 5.5, 2026-12-01 09:54. Deleghe Codex oggi: 3 (7 giorni: standard 26, leggero 3, forte 3).
+Claude Code, Fable 5.2, 2026-12-01 15:17. Deleghe Codex oggi: 5 (7 giorni: standard 28, leggero 3, forte 3).

@@ -2,7 +2,7 @@
 
 ## In corso
 <!-- max 3 -->
-- [ ] Prototipo città tappa 1: tiro con preparazione e recupero nella sim, poi passaggio e dribbling (2026-12-01)
+- [ ] Prototipo città tappa 1: difensore che pressa, contrasto e dribbling a tempo; verifica sotto pressione dei tempi dei gesti e del joystick bloccato (2026-12-01)
 - [ ] Eseguire il piano settimana leggibile con subagenti, dal Task 0 (2026-11-20)
 
 ## Prossimi
@@ -37,6 +37,7 @@
 
 ## Fatti
 <!-- ultimi 10; i più vecchi restano in git -->
+- [x] Prototipo città: tiro e passaggio con preparazione e recupero nella sim, ritorno del compagno (2026-12-01)
 - [x] Prototipo città: design, piano tappa 1, movimento, tiro, comandi, scena, calciatore pixel art, fine azione, corsa laterale e frenata (2026-12-01)
 - [x] Settimana leggibile: sonda delle falle, spec approvata, pareri, piano (2026-11-20)
 - [x] Push di ciro-dev fino a eccba0f (2026-11-20)
@@ -46,4 +47,3 @@
 - [x] Piano regista partita e stagione: builder check, ricerca meccaniche, review, approvazione (2026-11-18)
 - [x] Design regista partita e stagione, approccio B scelto (2026-11-18)
 - [x] Validazione commerciale con il founder pack, offerta e business plan in founder/ (2026-11-18)
-- [x] Interfaccia ibrida ondata 2: plancia, pagella a voci, momenti con conseguenze, guida corta, notizie prima pagina (2026-11-17)

@@ -2,12 +2,11 @@
 
 ## In corso
 <!-- max 3 -->
-- [ ] Prototipo città tappa 1: prova sul telefono, giudizio sul ritorno laterale lungo, poi una taratura per volta (freno della palla, dribbling, fuga, recupero dei gesti) (2026-12-02)
+- [ ] Prototipo città tappa 1: prova dell'utente sull'iPhone sui quattro criteri, poi `reports/proto-citta/tappa1-prova.md` con i soli riscontri riportati (2026-12-02)
 - [ ] Eseguire il piano settimana leggibile con subagenti, dal Task 0 (2026-11-20)
 
 ## Prossimi
 <!-- l'ordine è la priorità -->
-- [ ] Prototipo città tappa 1: azione completa (Task 7 del piano) (2026-12-01)
 - [ ] Chiarire i 7 test rossi da progression.json (modifica non committata) (2026-12-01)
 - [ ] Prova su iPhone del nuovo ritmo e della home (rimandata dall'utente) (2026-11-19)
 - [ ] Home: timbro Raggiunto a capitolo aperto, bilancio del foglio, Simula, Partita predefinita (serate coperte dal piano settimana) (2026-11-20)
@@ -38,6 +37,7 @@
 
 ## Fatti
 <!-- ultimi 10; i più vecchi restano in git -->
+- [x] Prototipo città: azione completa giocabile, bordi con causa, telecamera che segue, gol portato, portiere sulla palla condotta, indicatore del compagno fuori schermo (2026-12-02)
 - [x] Prototipo città: contrasto a 14 tick, riscontro del tiro, ritorno sulla corsa, palla mancata che frena, compagno che sceglie il momento ed è contrastabile (2026-12-02)
 - [x] Prototipo città: difensore che pressa, contrasto con protezione del corpo, dribbling a finestra, difensore nella scena (2026-12-01)
 - [x] Prototipo città: tiro e passaggio con preparazione e recupero nella sim, ritorno del compagno (2026-12-01)
@@ -47,4 +47,3 @@
 - [x] Home in tre strati, prima pagina a foglio, Bacheca degli obiettivi (2026-11-20)
 - [x] Skill di sviluppo giochi (10) e zzfx installati e committati; report unico su skill e tecnologie (2026-11-20)
 - [x] Regista partita e stagione: piano A0–B4 eseguito, B3b rapida, revisione finale (2026-11-19)
-- [x] Piano regista partita e stagione: builder check, ricerca meccaniche, review, approvazione (2026-11-18)

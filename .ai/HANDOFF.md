@@ -22,8 +22,7 @@ palo, respinta del portiere e contrasto lasciano continuare l'azione.
 - Il contrasto si può ignorare? Da fermo, frontale, la palla torna incontro e la si riprende 12 tick dopo
   (visto nella scena). Nelle sonde chi reagisce riconquista nell'87–100% dei casi. Da giudicare giocando,
   non da compensare col recupero del difensore.
-- Valori provvisori mai provati dall'utente: `looseTakeSpeed` 3, `tackleRecoverTicks` 12, `tackleKickMinSpeed` 6,
-  `tackleKickGain` 1,2, `parryRestitution` 0,60, soglie del portiere 0,45 m e 14 m/s, `postRestitution` 0,6.
+- Valori provvisori mai provati dall'utente: elenco nella memoria citata sopra e in `src/sim/params.ts`.
 - Non confermati da prima: freno della palla, tiro, dribbling, fuga, scartare il portiere. Tempi dei gesti: non
   toccarli senza l'utente.
 - I 7 test rossi da `progression.json`: chi ha fatto la modifica e se va tenuta.

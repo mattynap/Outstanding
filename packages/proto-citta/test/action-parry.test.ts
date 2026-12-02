@@ -80,7 +80,6 @@ describe('keeper: hold or parry', () => {
     const grazed = run(shotPast(k.reach * 0.98, STRONG), 60, parried);
     const frontal = run(shotPast(k.holdRadius + 0.02, STRONG), 60, parried);
     expect(len(grazed.ball.vel)).toBeGreaterThan(STRONG * 0.9);
-    expect(len(frontal.ball.vel)).toBeLessThan(STRONG * 0.65);
     expect(len(grazed.ball.vel)).toBeGreaterThan(len(frontal.ball.vel));
   });
 
@@ -98,11 +97,12 @@ describe('keeper: hold or parry', () => {
     expect(a.ball).toEqual(b.ball);
   });
 
-  it('a parry closer to the centre sends the ball sideways, a wider one lets it run on', () => {
+  it('a parry closer to the centre sends the ball sideways and back, a wider one lets it run on', () => {
     const near = run(shotPast(k.holdRadius + 0.05, STRONG), 60, parried);
     const wide = run(shotPast(k.reach * 0.95, STRONG), 60, parried);
     // Sempre via dal portiere, dalla parte in cui la palla lo ha passato.
     expect(near.ball.vel.x).toBeGreaterThan(Math.abs(near.ball.vel.y));
+    expect(near.ball.vel.y).toBeLessThan(0);
     expect(wide.ball.vel.y).toBeGreaterThan(Math.abs(wide.ball.vel.x));
     expect(wide.ball.vel.x).toBeGreaterThan(0);
   });

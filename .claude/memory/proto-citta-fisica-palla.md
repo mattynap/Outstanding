@@ -16,7 +16,8 @@ Fisica della palla in `packages/proto-citta`, decisa con l'utente il 2026-12-02.
   altrimenti respinge e la palla resta libera. Criterio scelto dall'utente ("centralità + velocità").
 - Valori provvisori, confermati solo come tali: velocità costante prima dell'urto, restituzione del
   palo 0,6, frenata 16, "palo e fuori" per l'uscita laterale; per il portiere `holdRadius` 0,45,
-  `holdSpeed` 14, `parryRestitution` 0,35 ("prima taratura").
+  `holdSpeed` 14 ("prima taratura"), `parryRestitution` 0,60 (scelto dopo il confronto con 0,35 per
+  favorire le seconde occasioni: 372 palle giocabili contro 286 sulla stessa sonda da 6000 tiri).
 - Respinta: si smorza solo la componente verso il portiere (la palla sfiorata conserva velocità).
   L'urto si calcola nel riferimento del portiere in movimento e si torna alle coordinate del campo;
   nessun bonus aggiunto per impedirgli di riprendere la palla.

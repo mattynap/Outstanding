@@ -34,7 +34,8 @@ Tutte le modifiche rilevanti del progetto. Formato ispirato a
 - Il portiere trattiene il tiro che gli arriva addosso o che è lento; se è forte e lo prende di lato
   lo respinge e la palla resta in gioco: può tornare all'attaccante, finire fuori o entrare lo stesso.
 - La respinta smorza solo la parte di velocità che va verso il portiere: la palla sfiorata conserva
-  quasi tutta la sua corsa, quella presa più di fronte schizza di lato.
+  quasi tutta la sua corsa, quella presa più di fronte schizza di lato. Restituzione provvisoria 0,60
+  (era 0,35): più palloni restano giocabili dopo la respinta.
 
 ### App – Home a capitoli
 

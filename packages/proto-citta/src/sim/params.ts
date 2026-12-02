@@ -45,7 +45,7 @@ export const PARAMS = {
     // gli altri li respinge: la parte di velocità che va verso di lui torna ridotta a parryRestitution.
     holdRadius: 0.45,
     holdSpeed: 14,
-    parryRestitution: 0.35,
+    parryRestitution: 0.6,
   },
   defender: {
     speed: 5.2,

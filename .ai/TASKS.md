@@ -2,7 +2,7 @@
 
 ## In corso
 <!-- max 3 -->
-- [ ] Prototipo città tappa 1: esito della prova sul telefono col difensore, poi una taratura per volta (dribbling, fuga, recupero dei gesti) (2026-12-01)
+- [ ] Prototipo città tappa 1: prova sul telefono, giudizio sul ritorno laterale lungo, poi una taratura per volta (freno della palla, dribbling, fuga, recupero dei gesti) (2026-12-02)
 - [ ] Eseguire il piano settimana leggibile con subagenti, dal Task 0 (2026-11-20)
 
 ## Prossimi
@@ -38,6 +38,7 @@
 
 ## Fatti
 <!-- ultimi 10; i più vecchi restano in git -->
+- [x] Prototipo città: contrasto a 14 tick, riscontro del tiro, ritorno sulla corsa, palla mancata che frena, compagno che sceglie il momento ed è contrastabile (2026-12-02)
 - [x] Prototipo città: difensore che pressa, contrasto con protezione del corpo, dribbling a finestra, difensore nella scena (2026-12-01)
 - [x] Prototipo città: tiro e passaggio con preparazione e recupero nella sim, ritorno del compagno (2026-12-01)
 - [x] Prototipo città: design, piano tappa 1, movimento, tiro, comandi, scena, calciatore pixel art, fine azione, corsa laterale e frenata (2026-12-01)
@@ -47,4 +48,3 @@
 - [x] Skill di sviluppo giochi (10) e zzfx installati e committati; report unico su skill e tecnologie (2026-11-20)
 - [x] Regista partita e stagione: piano A0–B4 eseguito, B3b rapida, revisione finale (2026-11-19)
 - [x] Piano regista partita e stagione: builder check, ricerca meccaniche, review, approvazione (2026-11-18)
-- [x] Design regista partita e stagione, approccio B scelto (2026-11-18)

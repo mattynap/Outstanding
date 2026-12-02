@@ -96,9 +96,16 @@ export function pointAt(from: Vec, to: Vec, t: number): Vec {
   return add(from, scale(sub(to, from), t));
 }
 
-/** Esito di un tiro che tocca qualcosa; x è la coordinata del punto di contatto. */
-export function shotOutcome(c: BallContact, at: Vec, speed: number, params: Params): Outcome {
+/** Vero se il punto è oltre una linea del campo; sulla linea è ancora dentro. */
+export function outOfField(p: Vec, params: Params): boolean {
+  const f = params.field;
+  return Math.abs(p.x) > f.halfWidth || p.y < 0 || p.y > f.goalLineY;
+}
+
+/** Esito di un tiro che tocca qualcosa: `at` è il punto di contatto, `vel` la velocità in volo. */
+export function shotOutcome(c: BallContact, at: Vec, vel: Vec, params: Params): Outcome {
   const side = at.x < 0 ? 'shot_wide_left' : 'shot_wide_right';
+  const speed = Math.hypot(vel.x, vel.y);
   switch (c.kind) {
     case 'defender':
       return { kind: 'lost', cause: 'shot_blocked' };
@@ -114,7 +121,8 @@ export function shotOutcome(c: BallContact, at: Vec, speed: number, params: Para
         ? { kind: 'goal', cause: 'goal' }
         : { kind: 'wide', cause: side };
     case 'side':
-      return { kind: 'wide', cause: side };
+      // Lontano dalla porta non è un errore di mira: la causa è il verso del tiro.
+      return { kind: 'wide', cause: vel.y < 0 ? 'shot_backward' : side };
   }
 }
 

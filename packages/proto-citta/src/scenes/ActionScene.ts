@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { PointerRouter, type Hotspots } from '../input/router';
 import { createAction, step } from '../sim/action';
+import { advanceClock } from '../sim/clock';
 import { PARAMS } from '../sim/params';
 import { passLaneBlocked } from '../sim/pass';
 import type { ActionSetup, ActionState, Mover, Skills, Vec } from '../sim/types';
@@ -12,7 +13,7 @@ import { DEFENDER_KIT, HOME_KIT, KEEPER_KIT, MATE_KIT, type Kit } from '../sprit
 import { addKitTexture } from '../sprites/texture';
 import { initAnim, stepAnim, type AnimState, type KickView } from '../view/animator';
 import { ballTrail, impactPuff, kickOrigin } from '../view/kickFx';
-import { toScreen, type Camera } from '../view/projection';
+import { followX, toScreen, type Camera } from '../view/projection';
 import {
   COLORS,
   drawBall,
@@ -52,6 +53,8 @@ const JOYSTICK_RADIUS = 60;
 const MATE_HIT_RADIUS = 40;
 const DRIBBLE_RADIUS = 48;
 const TRAIL_FADE_MS = 300;
+/** Un fotogramma più lungo di così (scheda in pausa) conta come questo, in ms. */
+const MAX_FRAME_MS = 250;
 const FONT = 'ui-monospace, Menlo, monospace';
 
 type Rect = { x: number; y: number; w: number; h: number };
@@ -70,6 +73,8 @@ export class ActionScene extends Phaser.Scene {
   private prev!: ActionState;
   private cur!: ActionState;
   private acc = 0;
+  /** Centro orizzontale della telecamera, in metri di campo. */
+  private camX = 0;
   private skillLevel: number = 40;
   private world!: Phaser.GameObjects.Graphics;
   private hud!: Phaser.GameObjects.Graphics;
@@ -151,9 +156,14 @@ export class ActionScene extends Phaser.Scene {
   }
 
   override update(_time: number, deltaMs: number): void {
-    this.acc += Math.min(deltaMs, 250) / 1000;
-    let steps = 0;
-    while (this.acc >= PARAMS.dt && steps < PARAMS.maxStepsPerFrame) {
+    const clock = advanceClock(
+      this.acc,
+      Math.min(deltaMs, MAX_FRAME_MS) / 1000,
+      PARAMS.dt,
+      PARAMS.maxStepsPerFrame,
+    );
+    this.acc = clock.acc;
+    for (let i = 0; i < clock.steps; i++) {
       this.prev = this.cur;
       this.cur = step(this.cur, this.router.takeTickInput());
       // A esito deciso step restituisce lo stesso stato: i suoi eventi sono già stati visti.
@@ -166,11 +176,7 @@ export class ActionScene extends Phaser.Scene {
         this.dribbleNoteUntil = performance.now() + DRIBBLE_NOTE_MS;
       }
       this.animate();
-      this.acc -= PARAMS.dt;
-      steps++;
     }
-    // Dopo il massimo di passi il tempo in eccesso si scarta: meglio rallentare che saltare.
-    if (steps === PARAMS.maxStepsPerFrame) this.acc = Math.min(this.acc, PARAMS.dt);
     this.render(this.acc / PARAMS.dt);
   }
 
@@ -180,6 +186,7 @@ export class ActionScene extends Phaser.Scene {
     this.cur = createAction(SETUP, skills);
     this.prev = this.cur;
     this.acc = 0;
+    this.camX = 0;
     this.router.dropPending();
     this.trails.clear();
     this.lastShot = undefined;
@@ -346,7 +353,21 @@ export class ActionScene extends Phaser.Scene {
     canvas.addEventListener('pointerup', onUp);
     canvas.addEventListener('pointercancel', onCancel);
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    // Pagina nascosta o senza focus: i rilasci delle dita possono non arrivare mai.
+    const onInterrupt = () => {
+      this.router.releaseAll();
+      this.trails.clear();
+    };
+    const onVisibility = () => {
+      if (document.hidden) onInterrupt();
+    };
+    window.addEventListener('blur', onInterrupt);
+    window.addEventListener('pagehide', onInterrupt);
+    document.addEventListener('visibilitychange', onVisibility);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      window.removeEventListener('blur', onInterrupt);
+      window.removeEventListener('pagehide', onInterrupt);
+      document.removeEventListener('visibilitychange', onVisibility);
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp);
@@ -376,8 +397,13 @@ export class ActionScene extends Phaser.Scene {
 
   private render(alpha: number): void {
     const g = this.world;
-    const cam = this.cam;
     const f = PARAMS.field;
+    // La telecamera segue il giocatore in orizzontale; la profondità mostra già tutto il campo.
+    const w = this.scale.width;
+    const px = lerp(this.prev.player.pos.x, this.cur.player.pos.x, alpha);
+    this.camX = followX(this.camX, px, w / (2 * this.cam.scale), f);
+    this.cam.originX = Math.round(w / 2 - this.camX * this.cam.scale);
+    const cam = this.cam;
     g.clear();
     drawPitch(g, cam, f.halfWidth, f.goalLineY);
     drawGoalBack(g, cam, f.goalHalfWidth, f.goalLineY);

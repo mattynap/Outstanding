@@ -93,6 +93,13 @@ export class PointerRouter {
     return out;
   }
 
+  /** Pagina nascosta o senza focus: i rilasci possono non arrivare più, quindi si azzera tutto. */
+  releaseAll(): void {
+    this.pointers.clear();
+    this.joystickId = undefined;
+    this.pending = {};
+  }
+
   /** Scarta i comandi non ancora letti: un'azione nuova non eredita lo swipe di quella finita. */
   dropPending(): void {
     this.pending = {};

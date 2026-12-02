@@ -16,6 +16,11 @@ Tutte le modifiche rilevanti del progetto. Formato ispirato a
   passaggio intercettato, tempo scaduto.
 - Verifica nel browser a 390×844 di sei esiti con il banner giusto:
   `reports/proto-citta/tappa1-browser.png`. Tarature provvisorie, prova sul telefono in corso.
+- Palla oltre una linea: l'azione finisce con la sua causa, anche mentre la si conduce. La telecamera
+  segue il giocatore in orizzontale senza far uscire la porta dallo schermo.
+- Cause distinte per palla libera presa dal difensore, tiro all'indietro, passaggio uscito e ritorno
+  del compagno intercettato o non raggiunto. Fra portiere e palo decide il primo contatto.
+- Pagina nascosta o senza focus: joystick e gesti aperti si azzerano.
 
 ### App – Home a capitoli
 

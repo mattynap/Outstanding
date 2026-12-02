@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { classifySwipe } from '../src/input/gesture';
 import { joystickVector } from '../src/input/joystick';
 import { PointerRouter, type Hotspots } from '../src/input/router';
-import { toField, toScreen, type Camera } from '../src/view/projection';
+import { shotDirection } from '../src/sim/shot';
+import { advanceClock } from '../src/sim/clock';
+import { CAMERA, followX, toField, toScreen, type Camera } from '../src/view/projection';
 
 const CAM: Camera = { originX: 195, originY: 700, scale: 12, vScale: 0.72 };
 const HOT: Hotspots = {
@@ -221,5 +223,143 @@ describe('pointer router', () => {
     expect(input.shoot).toBeUndefined();
     expect(input.dribble).toBeUndefined();
     expect(input.move.y).toBeGreaterThan(0);
+  });
+
+  it('an arc bending right sends the ball to the right of the chord, and the mirror to the left', () => {
+    const shot = (dx: number) => {
+      const r = router();
+      swipe(r, 2, [300, 600], [300 + dx, 540], [300, 480]);
+      const i = r.takeTickInput().shoot!;
+      return { chord: i.dir, flight: shotDirection(i, 40) };
+    };
+    const right = shot(20);
+    const left = shot(-20);
+    expect(right.chord.x).toBeCloseTo(0, 9);
+    expect(right.flight.x).toBeGreaterThan(0);
+    expect(left.flight.x).toBeLessThan(0);
+    expect(left.flight.x).toBeCloseTo(-right.flight.x, 9);
+  });
+
+  it('a cancelled swipe never shoots', () => {
+    const r = router();
+    r.down(2, 300, 600, 0);
+    r.move(2, 300, 480, 100);
+    r.cancel(2);
+    expect(r.takeTickInput()).toEqual(STILL);
+    // Lo stesso id riparte pulito: non eredita i campioni del gesto cancellato.
+    swipe(r, 2, [300, 600], [300, 540], [300, 480]);
+    expect(r.takeTickInput().shoot!.dir.y).toBeCloseTo(1, 9);
+  });
+
+  it('a cancelled touch on the mate never passes', () => {
+    const r = router();
+    r.down(3, 100, 500, 0);
+    r.cancel(3);
+    expect(r.takeTickInput()).toEqual(STILL);
+    r.up(3, 100, 500, 50);
+    expect(r.takeTickInput()).toEqual(STILL);
+  });
+
+  it('cancelling another finger leaves the joystick alone', () => {
+    const r = router();
+    r.down(1, 60, 700, 0);
+    r.move(1, 60, 640, 10);
+    r.down(2, 300, 600, 20);
+    r.cancel(2);
+    expect(r.takeTickInput().move.y).toBeGreaterThan(0);
+  });
+
+  it('after a cancelled joystick a new left finger takes over', () => {
+    const r = router();
+    r.down(1, 60, 700, 0);
+    r.cancel(1);
+    r.down(5, 80, 700, 30);
+    r.move(5, 140, 700, 40);
+    expect(r.takeTickInput().move.x).toBeGreaterThan(0);
+  });
+
+  it('releaseAll clears joystick, open gestures and unread commands', () => {
+    const r = router();
+    r.down(1, 60, 700, 0);
+    r.move(1, 60, 640, 10);
+    r.down(2, 300, 600, 20);
+    r.move(2, 300, 520, 60);
+    r.down(3, HOT.dribbleButton.x, HOT.dribbleButton.y, 70);
+    r.down(4, HOT.mate.x, HOT.mate.y, 80);
+    r.releaseAll();
+    expect(r.joystick()).toBeUndefined();
+    expect(r.takeTickInput()).toEqual(STILL);
+    // I rilasci che arrivano dopo non producono comandi.
+    r.up(2, 300, 480, 120);
+    r.up(4, HOT.mate.x, HOT.mate.y, 120);
+    r.up(1, 60, 640, 120);
+    expect(r.takeTickInput()).toEqual(STILL);
+  });
+});
+
+describe('fixed step clock', () => {
+  const dt = 1 / 60;
+
+  it('runs one step per elapsed dt and keeps the remainder', () => {
+    const c = advanceClock(0, 2.5 * dt, dt, 5);
+    expect(c.steps).toBe(2);
+    expect(c.acc).toBeCloseTo(0.5 * dt, 12);
+  });
+
+  it('never runs more than the maximum and drops the excess time', () => {
+    const c = advanceClock(0, 0.25, dt, 5);
+    expect(c.steps).toBe(5);
+    expect(c.acc).toBeLessThanOrEqual(dt);
+    // Il fotogramma dopo non recupera il tempo scartato.
+    expect(advanceClock(c.acc, dt, dt, 5).steps).toBeLessThanOrEqual(2);
+  });
+
+  it('exactly the maximum with nothing left over keeps a clean remainder', () => {
+    const c = advanceClock(0, 5 * dt + 1e-9, dt, 5);
+    expect(c.steps).toBe(5);
+    expect(c.acc).toBeLessThan(dt);
+  });
+
+  it('less than one dt runs nothing', () => {
+    expect(advanceClock(0, dt / 2, dt, 5)).toEqual({ steps: 0, acc: dt / 2 });
+  });
+});
+
+describe('camera follow', () => {
+  const field = { halfWidth: 20, goalHalfWidth: 2.5 };
+  const vis = 12;
+  const follow = (camX: number, x: number, v = vis) => followX(camX, x, v, field);
+
+  it('stays still while the player is far from the screen edges', () => {
+    expect(follow(0, vis - CAMERA.edgeMargin)).toBe(0);
+    expect(follow(0, -(vis - CAMERA.edgeMargin))).toBe(0);
+  });
+
+  it('pans just enough to keep the player off the edge', () => {
+    expect(follow(0, 10)).toBeCloseTo(10 - (vis - CAMERA.edgeMargin), 9);
+    expect(follow(0, -10)).toBeCloseTo(-10 + (vis - CAMERA.edgeMargin), 9);
+  });
+
+  it('never loses the goal: both posts stay on screen with a margin', () => {
+    for (const x of [20, 30, -20, -30]) {
+      const c = follow(0, x);
+      expect(c + vis).toBeGreaterThanOrEqual(field.goalHalfWidth + CAMERA.goalMargin - 1e-9);
+      expect(c - vis).toBeLessThanOrEqual(-field.goalHalfWidth - CAMERA.goalMargin + 1e-9);
+    }
+  });
+
+  it('at 390 px the touchline is on screen when the player reaches it', () => {
+    expect(follow(0, 20) + vis).toBeGreaterThanOrEqual(field.halfWidth);
+    expect(follow(0, -20) - vis).toBeLessThanOrEqual(-field.halfWidth);
+  });
+
+  it('a screen wider than the pitch does not pan', () => {
+    expect(follow(0, 20, 30)).toBe(0);
+  });
+
+  it('comes back when the player returns to the middle', () => {
+    const far = follow(0, 20);
+    expect(follow(far, 0)).toBeCloseTo(vis - CAMERA.edgeMargin, 9);
+    expect(Math.abs(follow(follow(far, 0), -20))).toBeGreaterThan(0);
   });
 });

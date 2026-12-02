@@ -116,6 +116,83 @@ describe('shot', () => {
     expect(c?.t).toBeCloseTo(1 / 6, 9);
   });
 
+  describe('keeper and post: the first contact along the path decides', () => {
+    const f = PARAMS.field;
+    const base = () =>
+      createAction(
+        { player: { x: 0, y: 18 }, mate: { x: -8, y: 14 }, defenders: [] },
+        INITIAL_SKILLS,
+      );
+    const keeperAt = (x: number): ActionState => {
+      const s = base();
+      return { ...s, keeper: { ...s.keeper, pos: { x, y: f.goalLineY } } };
+    };
+    const from = { x: 0, y: 20 };
+    /** Punto oltre la linea, sulla retta da `from` verso (x, linea di porta). */
+    const beyond = (x: number) => add(from, scale(sub({ x, y: f.goalLineY }, from), 1.2));
+
+    it('a keeper standing on the post reaches the ball before the post does', () => {
+      const c = firstBallContact(keeperAt(f.goalHalfWidth), from, beyond(f.goalHalfWidth), PARAMS);
+      expect(c?.kind).toBe('keeper');
+    });
+
+    it('the same shot with the keeper away is a post', () => {
+      const c = firstBallContact(keeperAt(-f.goalHalfWidth), from, beyond(f.goalHalfWidth), PARAMS);
+      expect(c?.kind).toBe('post');
+    });
+
+    it('a shot going wide inside his reach is a save, outside his reach it is wide', () => {
+      const wideX = f.goalHalfWidth + PARAMS.keeper.reach * 0.6;
+      expect(firstBallContact(keeperAt(f.goalHalfWidth), from, beyond(wideX), PARAMS)?.kind).toBe(
+        'keeper',
+      );
+      expect(firstBallContact(keeperAt(0), from, beyond(wideX), PARAMS)?.kind).toBe('line');
+    });
+
+    it('the keeper never leaves the posts and needs his reaction time', () => {
+      let s = step(base(), {
+        ...STILL,
+        shoot: { dir: norm(sub({ x: 6, y: f.goalLineY }, { x: 0, y: 18 })), power: 1, curve: 0 },
+      });
+      while (!s.ball.shot) s = step(s, STILL);
+      const x0 = s.keeper.pos.x;
+      // Il tick del calcio è il primo della reazione.
+      for (let i = 1; i < PARAMS.keeper.reactionTicks; i++) {
+        s = step(s, STILL);
+        expect(s.keeper.pos.x).toBe(x0);
+      }
+      expect(step(s, STILL).keeper.pos.x).not.toBe(x0);
+      for (let i = 0; i < 200 && !s.outcome; i++) {
+        s = step(s, STILL);
+        expect(Math.abs(s.keeper.pos.x)).toBeLessThanOrEqual(f.goalHalfWidth);
+        expect(s.keeper.pos.y).toBe(f.goalLineY);
+      }
+      expect(s.outcome?.kind).toBe('wide');
+    });
+
+    it('the same shot gives the same outcome and the same final state', () => {
+      const run = () => shootAt({ x: 2.3, y: 30 }, { defenders: [{ x: -6, y: 22 }] });
+      expect(run()).toEqual(run());
+    });
+  });
+
+  describe('where the ball goes out', () => {
+    it('a shot kicked away from the goal is not blamed on the aim', () => {
+      const s = shootAt({ x: 1, y: 0 });
+      expect(s.outcome).toEqual({ kind: 'wide', cause: 'shot_backward' });
+    });
+
+    it('a backward shot that leaves by the touchline is still a backward shot', () => {
+      const s = shootAt({ x: 20, y: 10 });
+      expect(s.outcome).toEqual({ kind: 'wide', cause: 'shot_backward' });
+    });
+
+    it('a forward shot that leaves by the touchline is wide on that side', () => {
+      const s = shootAt({ x: -20, y: 26 });
+      expect(s.outcome).toEqual({ kind: 'wide', cause: 'shot_wide_left' });
+    });
+  });
+
   describe('windup and recovery', () => {
     const UP = { move: { x: 0, y: 1 } };
     const AIM = { dir: { x: 0, y: 1 }, power: 1, curve: 0 };

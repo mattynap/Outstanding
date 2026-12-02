@@ -154,4 +154,58 @@ describe('action movement', () => {
     const s = run(createAction(SETUP, INITIAL_SKILLS), STILL, 900);
     expect(s.outcome).toEqual({ kind: 'timeout', cause: 'time_up' });
   });
+
+  describe('carrying the ball out of the pitch ends the action', () => {
+    const f = PARAMS.field;
+    const from = (player: { x: number; y: number }) =>
+      createAction({ ...SETUP, player }, INITIAL_SKILLS);
+    const LEFT: TickInput = { move: { x: -1, y: 0 } };
+
+    it.each([
+      ['right touchline', { x: f.halfWidth - 3, y: 15 }, RIGHT],
+      ['left touchline', { x: -f.halfWidth + 3, y: 15 }, LEFT],
+      ['goal line', { x: 8, y: f.goalLineY - 3 }, UP],
+      ['goal line between the posts', { x: 0, y: f.goalLineY - 3 }, UP],
+      ['own end', { x: 0, y: 3 }, DOWN],
+    ] as const)('%s', (_name, player, input) => {
+      let s = from(player);
+      let prev = s;
+      for (let i = 0; i < 300 && !s.outcome; i++) {
+        prev = s;
+        s = step(s, input);
+      }
+      expect(s.outcome).toEqual({ kind: 'lost', cause: 'carried_out' });
+      // Finisce nel primo tick in cui la palla è oltre la linea: un tick prima era dentro.
+      const inside = (p: { x: number; y: number }) =>
+        Math.abs(p.x) <= f.halfWidth && p.y >= 0 && p.y <= f.goalLineY;
+      expect(inside(prev.ball.pos)).toBe(true);
+      expect(inside(s.ball.pos)).toBe(false);
+    });
+
+    it('a ball on the line is still in', () => {
+      let s = from({ x: 0, y: 15 });
+      s = { ...s, player: { ...s.player, pos: { x: f.halfWidth, y: 15 } } };
+      s = step(s, STILL);
+      expect(s.ball.pos.x).toBe(f.halfWidth);
+      expect(s.outcome).toBeUndefined();
+    });
+
+    it('a kick released with the ball already over the line does not start', () => {
+      let s = from({ x: f.halfWidth - 0.3, y: 15 });
+      s = step(s, { ...STILL, shoot: { dir: { x: 1, y: 0 }, power: 1, curve: 0 } });
+      for (let i = 0; i < 60 && !s.outcome; i++) s = step(s, STILL);
+      expect(s.outcome).toEqual({ kind: 'lost', cause: 'carried_out' });
+      expect(s.ball.shot).toBeUndefined();
+    });
+
+    it('without the ball the player may step over the line', () => {
+      let s = from({ x: f.halfWidth - 1, y: 15 });
+      s = { ...s, ball: { ...s.ball, owner: 'mate' } };
+      const frozen = { ...PARAMS, pass: { ...PARAMS.pass, mateHoldTicks: 10_000 } };
+      s = { ...s, mate: { ...s.mate, holdTicks: 10_000 } };
+      for (let i = 0; i < 60; i++) s = step(s, RIGHT, frozen);
+      expect(s.player.pos.x).toBeGreaterThan(f.halfWidth);
+      expect(s.outcome).toBeUndefined();
+    });
+  });
 });

@@ -6,6 +6,7 @@ import {
   firstBallContact,
   kickWindupTicks,
   lineCrossingX,
+  outOfField,
   pointAt,
   shotDirection,
   shotOutcome,
@@ -123,6 +124,17 @@ export function step(state: ActionState, input: TickInput, params: Params = PARA
   s.player.facing = turnFacing(s.player.facing, look, rates.faceRate, dt);
   s.player.pos = add(s.player.pos, scale(s.player.vel, dt));
 
+  if (s.ball.owner === 'player') {
+    // Palla al piede oltre una linea: l'azione finisce qui, anche a gesto del calcio iniziato.
+    const foot = add(s.player.pos, scale(s.player.facing, ballOffset(s.skills, params)));
+    if (outOfField(foot, params)) {
+      s.ball.pos = foot;
+      s.ball.vel = { x: 0, y: 0 };
+      s.outcome = { kind: 'lost', cause: 'carried_out' };
+      return s;
+    }
+  }
+
   if (kick) {
     kick.ticksLeft -= 1;
     if (kick.ticksLeft <= 0) {
@@ -180,8 +192,8 @@ export function step(state: ActionState, input: TickInput, params: Params = PARA
     if (contact) {
       const at = pointAt(from, to, contact.t);
       s.ball.pos = at;
+      s.outcome = shotOutcome(contact, at, s.ball.vel, params);
       s.ball.vel = { x: 0, y: 0 };
-      s.outcome = shotOutcome(contact, at, s.ball.shot.speed, params);
       if (contact.kind === 'keeper') s.events.push({ type: 'save' });
     } else {
       s.ball.pos = to;

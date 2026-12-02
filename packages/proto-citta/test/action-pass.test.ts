@@ -255,7 +255,7 @@ describe('pass', () => {
       ball: { ...s.ball, pos: { x: -19.9, y: 18 }, vel: { x: -60, y: 0 } },
     };
     s = until(s, 'never');
-    expect(s.outcome).toEqual({ kind: 'lost', cause: 'pass_slow' });
+    expect(s.outcome).toEqual({ kind: 'lost', cause: 'pass_out' });
     expect(Math.abs(s.ball.pos.x)).toBeCloseTo(PARAMS.field.halfWidth, 9);
   });
 
@@ -369,7 +369,7 @@ describe('return pass onto the run', () => {
       ],
     };
     s = until(s, 'intercepted', UP, frozen);
-    expect(s.outcome?.kind).toBe('intercepted');
+    expect(s.outcome).toEqual({ kind: 'intercepted', cause: 'return_intercepted' });
   });
 
   it('the meeting point never leaves the pitch', () => {
@@ -508,7 +508,8 @@ describe('a missed pass slows down and can be chased', () => {
       ],
     };
     s = until(s, 'intercepted');
-    expect(s.outcome?.kind).toBe('intercepted');
+    // Palla libera e ferma: non è un intercetto del passaggio.
+    expect(s.outcome).toEqual({ kind: 'lost', cause: 'loose_ball_lost' });
   });
 
   it('a ball that reaches the line before stopping is still lost', () => {
@@ -589,7 +590,7 @@ describe('the mate chooses when to give it back', () => {
     const t = kick.ball.pass!.target;
     const mid = { x: (kick.ball.pos.x + t.x) / 2, y: (kick.ball.pos.y + t.y) / 2 };
     const s = until({ ...kick, defenders: [still(mid)] }, 'intercepted', STILL, FROZEN);
-    expect(s.outcome?.kind).toBe('intercepted');
+    expect(s.outcome).toEqual({ kind: 'intercepted', cause: 'return_intercepted' });
   });
 });
 

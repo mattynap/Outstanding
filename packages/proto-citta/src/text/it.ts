@@ -17,6 +17,8 @@ export const CAUSE_TEXT: Record<CauseCode, string> = {
   shot_backward: 'Fuori: hai calciato lontano dalla porta.',
   tackled_ball_far: 'Palla persa: la tenevi troppo lontana dal piede.',
   tackled_closed_down: 'Palla persa: il difensore ti ha chiuso. Prova il dribbling.',
+  tackled_out: 'Contrasto: la palla è finita fuori.',
+  goal_tackled: 'Gol! Il contrasto la manda in porta.',
   dribble_early: 'Dribbling in anticipo: il difensore non era ancora vicino.',
   dribble_late: 'Dribbling in ritardo: era già addosso.',
   pass_lane_blocked: 'Intercettato: il difensore era già sulla linea del passaggio.',

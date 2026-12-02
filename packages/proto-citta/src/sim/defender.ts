@@ -1,5 +1,6 @@
 import type { Params } from './params';
-import type { ActionState, CauseCode, DefenderState, Vec } from './types';
+import { receiveRadius } from './pass';
+import type { ActionState, CauseCode, DefenderState, Toucher, Vec } from './types';
 import { add, dist, dot, len, lerp, norm, scale, sub } from './vec';
 
 /**
@@ -82,14 +83,39 @@ function aroundBody(from: Vec, target: Vec, body: Vec, bodyRadius: number, maxSt
   return add(body, { x: Math.cos(a) * radius, y: Math.sin(a) * radius });
 }
 
-/** Palla persa se un difensore è rimasto sulla palla per tackleDelayTicks passi di fila. */
+/**
+ * Contrasto riuscito quando un difensore è rimasto sulla palla per tackleDelayTicks passi di fila.
+ * Al giocatore la palla viene colpita via e resta in gioco: è di chi ci arriva prima. Al compagno
+ * la toglie e l'azione finisce.
+ */
 export function resolveTackles(s: ActionState, params: Params): void {
   const owner = s.ball.owner;
   if (s.outcome || (owner !== 'player' && owner !== 'mate')) return;
-  if (!s.defenders.some((d) => d.tackleTicks >= params.defender.tackleDelayTicks)) return;
-  s.outcome = { kind: 'lost', cause: owner === 'mate' ? 'mate_tackled' : tackleCause(s, params) };
-  s.ball.vel = { x: 0, y: 0 };
-  s.events.push({ type: 'tackle' });
+  const p = params.defender;
+  const index = tacklerIndex(s, p.tackleDelayTicks);
+  if (index < 0) return;
+  if (owner === 'mate') {
+    s.outcome = { kind: 'lost', cause: 'mate_tackled' };
+    s.ball.vel = { x: 0, y: 0 };
+    s.events.push({ type: 'tackle' });
+    return;
+  }
+  const d = s.defenders[index]!;
+  // Chi è già fermo sulla palla non ha una direzione propria: la spinge via da chi la porta.
+  const away = dist(d.pos, s.ball.pos) > 0 ? sub(s.ball.pos, d.pos) : sub(s.ball.pos, s.player.pos);
+  const dir = len(away) > 0 ? norm(away) : s.player.facing;
+  const closing = Math.max(0, dot(sub(d.vel, s.player.vel), dir));
+  const cause = tackleCause(s, params);
+  s.ball.vel = scale(dir, Math.max(p.tackleKickMinSpeed, p.tackleKickGain * closing));
+  s.ball.owner = 'none';
+  s.ball.loose = { from: 'tackle', cause, touching: touchingNow(s, index, params) };
+  s.defenders[index] = {
+    ...d,
+    vel: { x: 0, y: 0 },
+    tackleTicks: 0,
+    stunnedTicks: p.tackleRecoverTicks,
+  };
+  s.events.push({ type: 'tackle', speed: len(s.ball.vel) });
 }
 
 function tackleCause(s: ActionState, params: Params): CauseCode {
@@ -99,4 +125,41 @@ function tackleCause(s: ActionState, params: Params): CauseCode {
   }
   const far = dist(s.ball.pos, s.player.pos) > params.control.ballFarThreshold;
   return far ? 'tackled_ball_far' : 'tackled_closed_down';
+}
+
+/** Chi contrasta se sono in più: chi è sulla palla da più tempo, poi il più vicino, poi il primo. */
+function tacklerIndex(s: ActionState, delay: number): number {
+  let best = -1;
+  s.defenders.forEach((d, i) => {
+    if (d.tackleTicks < delay) return;
+    const b = s.defenders[best];
+    if (
+      !b ||
+      d.tackleTicks > b.tackleTicks ||
+      (d.tackleTicks === b.tackleTicks && dist(d.pos, s.ball.pos) < dist(b.pos, s.ball.pos))
+    ) {
+      best = i;
+    }
+  });
+  return best;
+}
+
+/** Raggio con cui ciascuno arriva sulla palla libera. */
+export function touchRadius(who: Toucher, s: ActionState, params: Params): number {
+  return typeof who === 'number'
+    ? params.defender.blockRadius
+    : receiveRadius(s.skills.passing, params);
+}
+
+/**
+ * Chi è parte del contrasto: chi portava la palla, chi l'ha colpita e chiunque l'abbia già nel
+ * proprio raggio. Per loro quel contatto non è una presa.
+ */
+function touchingNow(s: ActionState, tackler: number, params: Params): Toucher[] {
+  const all: Toucher[] = ['player', 'mate', ...s.defenders.map((_, i) => i)];
+  return all.filter((who) => {
+    if (who === 'player' || who === tackler) return true;
+    const body = typeof who === 'number' ? s.defenders[who]! : s[who];
+    return dist(body.pos, s.ball.pos) <= touchRadius(who, s, params);
+  });
 }

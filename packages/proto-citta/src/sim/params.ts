@@ -54,6 +54,12 @@ export const PARAMS = {
     tackleRange: 0.9,
     tackleDelayTicks: 14,
     recoverTicks: 45,
+    // Contrasto riuscito: la palla parte nella direzione difensore → palla, a tackleKickGain volte
+    // la velocità con cui difensore e portatore si vengono incontro lungo quella direzione, mai
+    // sotto tackleKickMinSpeed. Poi il difensore resta fermo tackleRecoverTicks.
+    tackleKickMinSpeed: 6,
+    tackleKickGain: 1.2,
+    tackleRecoverTicks: 12,
     blockRadius: 0.5,
     // Entro pressDistance + pressTolerance dalla palla il difensore sta pressando.
     pressTolerance: 0.3,

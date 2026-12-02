@@ -27,6 +27,19 @@ function ahead(d: number, skills: Partial<Skills> = {}): Vec {
   return { x: PLAYER.x, y: PLAYER.y + off + d };
 }
 
+const tackled = (s: ActionState) => s.events.some((e) => e.type === 'tackle');
+
+/** Avanza fino al passo del contrasto (o alla fine dell'azione, o di `ticks`). */
+function untilTackle(
+  s: ActionState,
+  ticks: number,
+  input: TickInput = STILL,
+  params: Params = PARAMS,
+): ActionState {
+  for (let i = 0; i < ticks && !s.outcome && !tackled(s); i++) s = step(s, input, params);
+  return s;
+}
+
 const dribbleEvent = (s: ActionState) =>
   s.events.find((e) => e.type === 'dribble') as { result: string } | undefined;
 
@@ -44,9 +57,8 @@ function run(
 
 describe('defender pressing', () => {
   it('closes in and tackles a still player', () => {
-    const s = run(start({ defenders: [{ x: 0, y: 19 }] }), 120);
-    expect(s.outcome?.kind).toBe('lost');
-    expect(s.events).toContainEqual({ type: 'tackle' });
+    const s = untilTackle(start({ defenders: [{ x: 0, y: 19 }] }), 120);
+    expect(tackled(s)).toBe(true);
     expect(s.tick).toBeLessThan(120);
   });
 
@@ -79,11 +91,11 @@ describe('defender pressing', () => {
 
   it('low control means ball far, high control means closed down', () => {
     const cause = (control: number) =>
-      run(start({ skills: { control }, defenders: [{ x: 0, y: 24 }] }), 300, {
+      untilTackle(start({ skills: { control }, defenders: [{ x: 0, y: 24 }] }), 300, {
         move: { x: 0, y: 1 },
-      }).outcome;
-    expect(cause(0)).toEqual({ kind: 'lost', cause: 'tackled_ball_far' });
-    expect(cause(100)).toEqual({ kind: 'lost', cause: 'tackled_closed_down' });
+      }).ball.loose?.cause;
+    expect(cause(0)).toBe('tackled_ball_far');
+    expect(cause(100)).toBe('tackled_closed_down');
   });
 
   it('the tackle needs consecutive ticks in range: leaving resets the count', () => {
@@ -93,7 +105,7 @@ describe('defender pressing', () => {
     expect(s.defenders[0]!.tackleTicks).toBe(PARAMS.defender.tackleDelayTicks - 1);
     const away = { ...s, defenders: s.defenders.map((d) => ({ ...d, pos: { x: 0, y: 25 } })) };
     expect(step(away, STILL, FROZEN).defenders[0]!.tackleTicks).toBe(0);
-    expect(step(s, STILL, FROZEN).outcome?.kind).toBe('lost');
+    expect(tackled(step(s, STILL, FROZEN))).toBe(true);
   });
 
   it('a stunned defender neither moves nor tackles, then recovers', () => {
@@ -134,7 +146,7 @@ describe('shielding with the body', () => {
     const open = { x: 0.3, y: PLAYER.y + 0.4 };
     const s0 = start({ skills, defenders: [open], params: FROZEN });
     expect(isShielded(s0.defenders[0]!.pos, s0, PARAMS)).toBe(false);
-    expect(run(s0, 120, STILL, FROZEN).outcome?.kind).toBe('lost');
+    expect(tackled(untilTackle(s0, 120, STILL, FROZEN))).toBe(true);
   });
 
   it('never moves faster than its speed, not even around the body', () => {
@@ -407,6 +419,7 @@ describe('shooting under pressure', () => {
       s = step(s, STILL);
       out.shot = s.events.some((e) => e.type === 'shot');
       out.tackle = s.events.some((e) => e.type === 'tackle');
+      if (out.tackle) break;
     }
     return out;
   }

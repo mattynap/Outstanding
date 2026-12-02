@@ -177,6 +177,7 @@ export class ActionScene extends Phaser.Scene {
           this.noteBounce(this.cur, speedOf(this.cur) / PARAMS.rebound.postRestitution);
         }
         if (e.type === 'parry') this.noteBounce(this.cur, e.speed);
+        if (e.type === 'tackle' && e.speed !== undefined) this.noteBounce(this.cur, e.speed);
         if (e.type !== 'dribble') continue;
         this.dribbleNote
           .setText(DRIBBLE_TEXT[e.result])

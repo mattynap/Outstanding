@@ -10,6 +10,7 @@ export const ALL_CAUSES = [
   'goal_carried',
   'goal_post',
   'goal_parried',
+  'goal_tackled',
   'carried_saved',
   'shot_wide_left',
   'shot_wide_right',
@@ -22,6 +23,7 @@ export const ALL_CAUSES = [
   'shot_backward',
   'tackled_ball_far',
   'tackled_closed_down',
+  'tackled_out',
   'dribble_early',
   'dribble_late',
   'pass_lane_blocked',
@@ -49,7 +51,8 @@ export type SimEvent =
   | { type: 'save' }
   | { type: 'post' }
   | { type: 'parry'; speed: number }
-  | { type: 'tackle' }
+  /** speed: velocità con cui la palla parte dal contrasto; assente se l'azione finisce lì. */
+  | { type: 'tackle'; speed?: number }
   | { type: 'pass' }
   | { type: 'received'; by: 'mate' | 'player' }
   | { type: 'dribble'; result: DribbleResult }
@@ -70,6 +73,9 @@ export type KickState = {
 );
 
 export type BallOwner = 'player' | 'mate' | 'none';
+
+/** Chi può toccare la palla libera: il giocatore, il compagno o il difensore di quell'indice. */
+export type Toucher = 'player' | 'mate' | number;
 
 export interface Mover {
   pos: Vec;
@@ -104,7 +110,17 @@ export interface ActionState {
     shot?: { speed: number };
     pass?: { from: 'player' | 'mate'; target: Vec; laneBlockedAtStart: boolean };
     /** Palla di nessuno dopo un urto: rotola, rallenta e la prende chi ci arriva per primo. */
-    loose?: { from: 'post' | 'keeper' };
+    loose?: {
+      from: 'post' | 'keeper' | 'tackle';
+      /** Dopo un contrasto: il motivo per cui la palla era contrastabile, se poi la prende chi difende. */
+      cause?: CauseCode;
+      /**
+       * Chi era parte dell'urto (chi portava la palla, chi l'ha colpita, chi l'aveva già nel
+       * raggio): è lo stesso contatto, non una presa. Torna a contare quando la palla esce dal suo
+       * raggio o si ferma.
+       */
+      touching?: Toucher[];
+    };
   };
   mate: Mover & { holdTicks: number };
   keeper: Mover & { reactTicks: number };

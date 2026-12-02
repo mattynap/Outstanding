@@ -59,7 +59,7 @@ export const PARAMS = {
     interceptRadius: 0.8,
     receiveRadiusAt0: 0.6,
     receiveRadiusAt100: 1.2,
-    mateHoldTicks: 60,
+    mateHoldTicks: 30,
     mateBallOffset: 0.6,
     // Frenata in m/s² della palla che ha superato la destinazione senza essere ricevuta.
     looseDecel: 16,

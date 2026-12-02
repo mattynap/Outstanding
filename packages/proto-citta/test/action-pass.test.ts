@@ -89,11 +89,15 @@ describe('pass', () => {
   });
 
   it('a defender already on the lane at the tap intercepts: lane blocked', () => {
-    const s0 = start({ defenders: [{ x: -3, y: 16.5 }] });
-    expect(passLaneBlocked(s0, s0.ball.pos, s0.mate.pos, PARAMS)).toBe(true);
-    const s = until(step(s0, PASS), 'never');
+    // Difensore fermo: l'intercetto deve venire da questo passaggio, non dal ritorno del compagno.
+    const p = withParams({ defender: { ...PARAMS.defender, speed: 0 } });
+    const s0 = start({ defenders: [{ x: -3, y: 16.5 }], params: p });
+    expect(passLaneBlocked(s0, s0.ball.pos, s0.mate.pos, p)).toBe(true);
+    const s = until(step(s0, PASS, p), 'never', STILL, p);
     expect(s.outcome).toEqual({ kind: 'intercepted', cause: 'pass_lane_blocked' });
     expect(has(s, 'intercepted')).toBe(true);
+    expect(s.events.some((e) => e.type === 'received')).toBe(false);
+    expect(s.mate.holdTicks).toBe(0);
   });
 
   it('a defender who runs onto the lane during the flight intercepts: slow pass', () => {
@@ -516,5 +520,75 @@ describe('a missed pass slows down and can be chased', () => {
     s = until(s, 'never', STILL);
     expect(s.outcome).toEqual({ kind: 'lost', cause: 'return_missed' });
     expect(s.ball.pos.x).toBeCloseTo(PARAMS.field.halfWidth, 9);
+  });
+});
+
+describe('the mate chooses when to give it back', () => {
+  const FROZEN = withParams({ defender: { ...PARAMS.defender, speed: 0, tackleRange: 0 } });
+  const still = (pos: Vec) => ({
+    pos,
+    vel: { x: 0, y: 0 },
+    stunnedTicks: 0,
+    pressTicks: 0,
+    tackleTicks: 0,
+  });
+  /** Il compagno ha appena ricevuto; da qui si aggiunge un difensore fermo dove serve. */
+  function mateHasIt(defender?: Vec): ActionState {
+    const s = until(step(start({ params: FROZEN }), PASS, FROZEN), 'received', STILL, FROZEN);
+    expect(s.ball.owner).toBe('mate');
+    return defender ? { ...s, defenders: [still(defender)] } : s;
+  }
+  const ON_LANE = { x: (PLAYER.x + MATE.x) / 2, y: (PLAYER.y + MATE.y) / 2 };
+
+  it('with a free lane he kicks after the minimum hold, half a second', () => {
+    const got = mateHasIt();
+    const kick = until(got, 'pass', STILL, FROZEN);
+    expect(kick.ball.pass?.from).toBe('mate');
+    expect(kick.tick - got.tick).toBe(PARAMS.pass.mateHoldTicks);
+    expect(PARAMS.pass.mateHoldTicks).toBe(30);
+  });
+
+  it('with a defender on the lane he keeps the ball: no forced pass', () => {
+    let s = mateHasIt(ON_LANE);
+    for (let i = 0; i < 300; i++) {
+      s = step(s, STILL, FROZEN);
+      expect(has(s, 'pass')).toBe(false);
+      expect(s.ball.owner).toBe('mate');
+    }
+    expect(s.outcome).toBeUndefined();
+    expect(s.mate.holdTicks).toBe(0);
+  });
+
+  it('a lane that was closed opens when the player moves: he kicks on that tick', () => {
+    const got = mateHasIt(ON_LANE);
+    const side: TickInput = { move: { x: 1, y: 0 } };
+    // Fermo per un secondo: linea chiusa, il compagno aspetta oltre il minimo.
+    let s = got;
+    for (let i = 0; i < 60; i++) s = step(s, STILL, FROZEN);
+    expect(s.ball.owner).toBe('mate');
+    let prev = s;
+    for (let i = 0; i < 300 && !has(s, 'pass'); i++) {
+      prev = s;
+      s = step(s, side, FROZEN);
+    }
+    expect(s.ball.pass?.from).toBe('mate');
+    expect(s.ball.pass?.laneBlockedAtStart).toBe(false);
+    const d = s.defenders[0]!.pos;
+    // Al calcio la linea è appena fuori dal raggio d'intercetto; un tick prima era dentro.
+    const lane = (st: ActionState) => {
+      const from = st.ball.owner === 'mate' ? st.ball.pos : prev.ball.pos;
+      const to = leadTarget(from, st.player, passSpeed(INITIAL_SKILLS.passing), FROZEN);
+      return passLaneBlocked({ ...st, defenders: [still(d)] }, from, to, FROZEN);
+    };
+    expect(lane(prev)).toBe(true);
+    expect(passLaneBlocked(s, prev.ball.pos, s.ball.pass!.target, FROZEN)).toBe(false);
+  });
+
+  it('a defender who steps onto the lane during the flight still intercepts', () => {
+    const kick = until(mateHasIt(), 'pass', STILL, FROZEN);
+    const t = kick.ball.pass!.target;
+    const mid = { x: (kick.ball.pos.x + t.x) / 2, y: (kick.ball.pos.y + t.y) / 2 };
+    const s = until({ ...kick, defenders: [still(mid)] }, 'intercepted', STILL, FROZEN);
+    expect(s.outcome?.kind).toBe('intercepted');
   });
 });

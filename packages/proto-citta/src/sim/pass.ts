@@ -63,10 +63,12 @@ export function stepMateHold(s: ActionState, params: Params): void {
   const toPlayer = norm(sub(s.player.pos, s.mate.pos));
   s.ball.pos = add(s.mate.pos, scale(toPlayer, params.pass.mateBallOffset));
   s.ball.vel = { x: 0, y: 0 };
-  s.mate.holdTicks -= 1;
+  s.mate.holdTicks = Math.max(0, s.mate.holdTicks - 1);
   if (s.mate.holdTicks > 0) return;
   const speed = passSpeed(s.skills.passing, params);
   const target = leadTarget(s.ball.pos, s.player, speed, params);
+  // Linea occupata: tiene palla e riprova al tick dopo, senza scadenza che lo obblighi a calciare.
+  if (passLaneBlocked(s, s.ball.pos, target, params)) return;
   s.ball.owner = 'none';
   s.ball.vel = scale(norm(sub(target, s.ball.pos)), speed);
   s.ball.pass = {

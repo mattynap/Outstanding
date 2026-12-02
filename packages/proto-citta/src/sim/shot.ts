@@ -1,6 +1,9 @@
 import { PARAMS, type Params } from './params';
-import type { ActionState, Outcome, ShotInput, Vec } from './types';
+import type { ActionState, Mover, Outcome, ShotInput, Vec } from './types';
 import { add, clamp, dot, lerp, norm, rotate, scale, sub } from './vec';
+
+/** Tolleranza numerica sul confine fra presa e respinta. */
+const HOLD_EPSILON = 1e-9;
 
 export type ContactKind = 'defender' | 'keeper' | 'post' | 'line' | 'side';
 /** `index`: quale difensore o quale palo (vedi postCentres). */
@@ -23,9 +26,37 @@ export function postEntry(post: Vec, from: Vec, to: Vec, params: Params): number
 
 /** Velocità dopo l'urto in `at`: riflessa rispetto alla normale del palo e ridotta della restituzione. */
 export function bounceOffPost(vel: Vec, at: Vec, post: Vec, params: Params): Vec {
-  const n = norm(sub(at, post));
-  const reflected = sub(vel, scale(n, 2 * dot(vel, n)));
-  return scale(reflected, params.rebound.postRestitution);
+  return bounceOff(vel, at, post, params.rebound.postRestitution);
+}
+
+function bounceOff(vel: Vec, at: Vec, centre: Vec, restitution: number): Vec {
+  const n = norm(sub(at, centre));
+  const towards = dot(vel, n);
+  // Chi si sta già allontanando dall'ostacolo non viene rimandato contro: perde solo velocità.
+  return scale(towards < 0 ? sub(vel, scale(n, 2 * towards)) : vel, restitution);
+}
+
+/**
+ * Il portiere trattiene il tiro che gli arriva addosso o che è lento; se è forte e lo prende di
+ * lato lo respinge. Conta solo l'impatto: quanto passa lontano dal suo centro e a che velocità.
+ */
+export function keeperHolds(vel: Vec, at: Vec, keeper: Vec, params: Params): boolean {
+  const speed = Math.hypot(vel.x, vel.y);
+  if (speed <= params.keeper.holdSpeed) return true;
+  const toKeeper = sub(keeper, at);
+  // Distanza del centro del portiere dalla retta di volo.
+  const offset = Math.abs(vel.x * toKeeper.y - vel.y * toKeeper.x) / speed;
+  return offset <= params.keeper.holdRadius + HOLD_EPSILON;
+}
+
+/**
+ * Velocità dopo la respinta in `at`: riflessa sul raggio d'azione del portiere e smorzata.
+ * L'urto si calcola rispetto al portiere che si muove, come contro una parete mobile: così la
+ * palla si stacca sempre dalle sue mani e la sua corsa la spinge dalla parte in cui sta andando.
+ */
+export function parryOffKeeper(vel: Vec, at: Vec, keeper: Mover, params: Params): Vec {
+  const relative = bounceOff(sub(vel, keeper.vel), at, keeper.pos, params.keeper.parryRestitution);
+  return add(keeper.vel, relative);
 }
 
 /** Lo scarto dipende dalla curvatura dello swipe; l'abilità lo riduce, non allarga la porta. */

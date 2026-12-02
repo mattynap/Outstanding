@@ -37,7 +37,16 @@ export const PARAMS = {
   },
   // Palla libera dopo un urto: quota di velocità che il palo restituisce, frenata sull'erba in m/s².
   rebound: { postRestitution: 0.6, decel: 16 },
-  keeper: { speed: 3, reach: 0.9, reactionTicks: 8 },
+  keeper: {
+    speed: 3,
+    reach: 0.9,
+    reactionTicks: 8,
+    // Trattiene il tiro che gli passa entro holdRadius dal centro o che non supera holdSpeed;
+    // gli altri li respinge, con la palla che riparte smorzata di parryRestitution.
+    holdRadius: 0.45,
+    holdSpeed: 14,
+    parryRestitution: 0.35,
+  },
   defender: {
     speed: 5.2,
     pressDistance: 2.2,

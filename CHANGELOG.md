@@ -31,6 +31,8 @@ Tutte le modifiche rilevanti del progetto. Formato ispirato a
 - Palla libera: se più giocatori la raggiungono nello stesso passo la prende chi la tocca prima
   lungo il movimento, non chi viene prima nel codice. Solo allo stesso istante esatto vale una
   regola fissa: prima chi difende.
+- Il portiere trattiene il tiro che gli arriva addosso o che è lento; se è forte e lo prende di lato
+  lo respinge e la palla resta in gioco: può tornare all'attaccante, finire fuori o entrare lo stesso.
 
 ### App – Home a capitoli
 

@@ -172,7 +172,8 @@ export class ActionScene extends Phaser.Scene {
       // A esito deciso step restituisce lo stesso stato: i suoi eventi sono già stati visti.
       for (const e of this.cur === this.prev ? [] : this.cur.events) {
         if (e.type === 'shot') this.noteShot(this.cur);
-        if (e.type === 'post') this.notePost(this.cur);
+        if (e.type === 'post') this.noteBounce(this.cur, PARAMS.rebound.postRestitution);
+        if (e.type === 'parry') this.noteBounce(this.cur, PARAMS.keeper.parryRestitution);
         if (e.type !== 'dribble') continue;
         this.dribbleNote
           .setText(DRIBBLE_TEXT[e.result])
@@ -253,9 +254,12 @@ export class ActionScene extends Phaser.Scene {
     };
   }
 
-  /** Nel tick dell'evento la palla è ferma sul punto dell'urto con la velocità già riflessa. */
-  private notePost(s: ActionState): void {
-    const hitSpeed = Math.hypot(s.ball.vel.x, s.ball.vel.y) / PARAMS.rebound.postRestitution;
+  /**
+   * Sbuffo nel punto dell'urto (palo o respinta del portiere), grande quanto la velocità d'impatto.
+   * Nel tick dell'evento la palla è ferma su quel punto con la velocità già riflessa.
+   */
+  private noteBounce(s: ActionState, restitution: number): void {
+    const hitSpeed = Math.hypot(s.ball.vel.x, s.ball.vel.y) / restitution;
     this.lastPost = {
       origin: { ...s.ball.pos },
       power: hitSpeed / PARAMS.shot.maxSpeed,

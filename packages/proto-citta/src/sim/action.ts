@@ -5,6 +5,8 @@ import { bodyRates, steerVelocity, turnFacing } from './movement';
 import { PARAMS, type Params } from './params';
 import {
   bounceOffPost,
+  keeperHolds,
+  parryOffKeeper,
   firstBallContact,
   kickWindupTicks,
   lineCrossingX,
@@ -225,6 +227,12 @@ export function step(state: ActionState, input: TickInput, params: Params = PARA
         delete s.ball.shot;
         s.ball.loose = { from: 'post' };
         s.events.push({ type: 'post' });
+      } else if (kind === 'keeper' && !keeperHolds(s.ball.vel, at, s.keeper.pos, params)) {
+        // Respinta: la palla resta in gioco, come dopo il palo.
+        s.ball.vel = parryOffKeeper(s.ball.vel, at, s.keeper, params);
+        delete s.ball.shot;
+        s.ball.loose = { from: 'keeper' };
+        s.events.push({ type: 'parry' });
       } else {
         s.outcome = shotOutcome(kind, at, s.ball.vel, params);
         s.ball.vel = { x: 0, y: 0 };

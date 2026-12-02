@@ -9,7 +9,7 @@ import {
   sideExit,
 } from './shot';
 import type { ActionState, Mover, Vec } from './types';
-import { add, len, norm, scale, sub, ZERO } from './vec';
+import { add, dot, len, norm, scale, sub, ZERO } from './vec';
 
 type Hit = {
   t: number;
@@ -30,6 +30,18 @@ function sweptEntry(body: Mover, r: number, from: Vec, to: Vec, dt: number): num
 }
 
 /**
+ * Il portiere non prende la palla che gli si sta allontanando: quella che ha appena respinto parte
+ * dal bordo del suo raggio e non la riacchiappa al volo. Ferma rispetto a lui, o in arrivo, è sua.
+ */
+function keeperCloses(s: ActionState, from: Vec, to: Vec, t: number, dt: number): boolean {
+  const k = s.keeper;
+  const kFrom = sub(k.pos, scale(k.vel, dt));
+  const kAt = add(kFrom, scale(sub(k.pos, kFrom), t));
+  const relMove = sub(sub(to, from), sub(k.pos, kFrom));
+  return dot(relMove, sub(pointAt(from, to, t), kAt)) <= 0;
+}
+
+/**
  * Un passo della palla libera dopo un urto: rallenta sull'erba e vince il primo contatto lungo
  * il segmento percorso. Nessun dado: stessa posizione e stessa velocità, stesso seguito.
  */
@@ -42,6 +54,7 @@ export function stepLooseBall(s: ActionState, params: Params): void {
   // Spazio esatto della frenata nel passo: chi si ferma a metà passo percorre v²/2a, non zero.
   const travel = speed > 0 ? (v0 + speed) * 0.5 * params.dt : (v0 * v0) / (2 * decel);
   s.ball.vel = scale(dir, speed);
+  const fromKeeper = s.ball.loose?.from === 'keeper';
   const from = s.ball.pos;
   const to = add(from, scale(dir, travel));
 
@@ -52,7 +65,9 @@ export function stepLooseBall(s: ActionState, params: Params): void {
     if (t !== undefined) hits.push({ t, who: 'defender' });
   }
   const tk = sweptEntry(s.keeper, params.keeper.reach, from, to, params.dt);
-  if (tk !== undefined) hits.push({ t: tk, who: 'keeper' });
+  if (tk !== undefined && keeperCloses(s, from, to, tk, params.dt)) {
+    hits.push({ t: tk, who: 'keeper' });
+  }
   for (const post of postCentres(params)) {
     const t = postEntry(post, from, to, params);
     if (t !== undefined) hits.push({ t, who: 'post', post });
@@ -84,6 +99,7 @@ export function stepLooseBall(s: ActionState, params: Params): void {
   s.ball.pos = pointAt(from, to, hit.t);
   if (hit.who === 'post' && hit.post) {
     s.ball.vel = bounceOffPost(s.ball.vel, s.ball.pos, hit.post, params);
+    s.ball.loose = { from: 'post' };
     s.events.push({ type: 'post' });
     return;
   }
@@ -105,9 +121,11 @@ export function stepLooseBall(s: ActionState, params: Params): void {
       s.events.push({ type: 'save' });
       return;
     case 'goal':
-      s.outcome = { kind: 'goal', cause: 'goal_post' };
+      s.outcome = { kind: 'goal', cause: fromKeeper ? 'goal_parried' : 'goal_post' };
       return;
     default:
-      s.outcome = { kind: 'wide', cause: 'shot_post' };
+      s.outcome = fromKeeper
+        ? { kind: 'saved', cause: 'parried_out' }
+        : { kind: 'wide', cause: 'shot_post' };
   }
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createAction, INITIAL_SKILLS, step } from '../src/sim/action';
+import { ballOffset, createAction, INITIAL_SKILLS, step } from '../src/sim/action';
 import { steerVelocity } from '../src/sim/movement';
-import { PARAMS } from '../src/sim/params';
+import { PARAMS, withParams } from '../src/sim/params';
 import type { ActionState, Skills, TickInput } from '../src/sim/types';
 
 const SETUP = { player: { x: 0, y: 10 }, mate: { x: -8, y: 14 }, defenders: [] };
@@ -181,6 +181,9 @@ describe('action movement', () => {
       expect(inside(s.ball.pos)).toBe(false);
     });
 
+    /** Portiere senza portata: isola la geometria della linea. */
+    const NO_KEEPER = withParams({ keeper: { ...PARAMS.keeper, reach: 0 } });
+
     it.each([
       ['in the middle', 1.2, 'goal_carried'],
       ['just inside the post', f.goalHalfWidth - 0.1, 'goal_carried'],
@@ -190,7 +193,7 @@ describe('action movement', () => {
       let s = from({ x, y: f.goalLineY - 3 });
       s = { ...s, keeper: { ...s.keeper, pos: { x: -f.goalHalfWidth, y: f.goalLineY } } };
       for (let i = 0; i < 300 && !s.outcome; i++) {
-        s = step(s, UP);
+        s = step(s, UP, NO_KEEPER);
         // Sulla linea non è ancora gol: deve superarla.
         if (!s.outcome) expect(s.ball.pos.y).toBeLessThanOrEqual(f.goalLineY);
       }
@@ -211,7 +214,7 @@ describe('action movement', () => {
         let prev = s;
         for (let i = 0; i < 300 && !s.outcome; i++) {
           prev = s;
-          s = step(s, diag);
+          s = step(s, diag, NO_KEEPER);
         }
         const t = (f.goalLineY - prev.ball.pos.y) / (s.ball.pos.y - prev.ball.pos.y);
         const crossX = prev.ball.pos.x + (s.ball.pos.x - prev.ball.pos.x) * t;
@@ -235,6 +238,88 @@ describe('action movement', () => {
       }
       expect(seen.inThenOut).toBeGreaterThan(0);
       expect(seen.outThenIn).toBeGreaterThan(0);
+    });
+
+    describe('the keeper reaches a carried ball with his existing reach', () => {
+      const keeperAt = (s: ActionState, x: number): ActionState => ({
+        ...s,
+        keeper: { ...s.keeper, pos: { x, y: f.goalLineY } },
+      });
+      const carry = (s: ActionState, input: TickInput) => {
+        let prev = s;
+        for (let i = 0; i < 300 && !s.outcome; i++) {
+          prev = s;
+          s = step(s, input);
+        }
+        return { prev, s };
+      };
+
+      it('walking the ball into him is a save, before the line', () => {
+        const { s } = carry(keeperAt(from({ x: 0, y: f.goalLineY - 3 }), 0), UP);
+        expect(s.outcome).toEqual({ kind: 'saved', cause: 'carried_saved' });
+        expect(s.ball.pos.y).toBeLessThan(f.goalLineY);
+        // La palla si ferma sul bordo della sua portata, non al piede del giocatore.
+        const d = Math.hypot(s.ball.pos.x - s.keeper.pos.x, s.ball.pos.y - s.keeper.pos.y);
+        expect(d).toBeCloseTo(PARAMS.keeper.reach, 6);
+        expect(s.events.some((e) => e.type === 'save')).toBe(true);
+      });
+
+      it('the contact is on the ball, not on the body: facing away keeps it safe', () => {
+        // Giocatore dentro la portata del portiere ma con la palla dalla parte opposta.
+        let s = keeperAt(from({ x: 0, y: f.goalLineY - 3 }), 0);
+        const off = ballOffset(s.skills, PARAMS);
+        const body = { x: 0, y: f.goalLineY - PARAMS.keeper.reach + 0.1 };
+        s = {
+          ...s,
+          player: { ...s.player, pos: body, facing: { x: 0, y: -1 }, vel: { x: 0, y: 0 } },
+          ball: { ...s.ball, pos: { x: 0, y: body.y - off } },
+        };
+        expect(off).toBeGreaterThan(0.1);
+        s = step(s, STILL);
+        expect(s.outcome).toBeUndefined();
+      });
+
+      it('he tracks the ball along the line: straight at goal from the side is saved', () => {
+        const { s } = carry(keeperAt(from({ x: 1.5, y: f.goalLineY - 6 }), 0), UP);
+        expect(s.outcome).toEqual({ kind: 'saved', cause: 'carried_saved' });
+      });
+
+      it('far from him the ball still goes in', () => {
+        const frozen = withParams({ keeper: { ...PARAMS.keeper, speed: 0 } });
+        let s = keeperAt(from({ x: 1.8, y: f.goalLineY - 3 }), -1.8);
+        for (let i = 0; i < 300 && !s.outcome; i++) s = step(s, UP, frozen);
+        expect(s.outcome).toEqual({ kind: 'goal', cause: 'goal_carried' });
+      });
+
+      it('same tick: keeper circle and goal line, the earlier contact wins', () => {
+        // La palla supera la linea in un solo tick, da 5 cm prima a 5 cm dopo, a lato del portiere.
+        const frozen = withParams({ keeper: { ...PARAMS.keeper, speed: 0 } });
+        const cross = (x: number, params = frozen) => {
+          let s = keeperAt(from({ x: 0, y: 15 }), 0);
+          const off = ballOffset(s.skills, PARAMS);
+          s = {
+            ...s,
+            player: {
+              ...s.player,
+              pos: { x, y: f.goalLineY + 0.05 - off },
+              facing: { x: 0, y: 1 },
+              vel: { x: 0, y: 0 },
+            },
+            ball: { ...s.ball, pos: { x, y: f.goalLineY - 0.05 } },
+          };
+          return step(s, STILL, params).outcome;
+        };
+        const r = PARAMS.keeper.reach;
+        // Entra nella portata 3 cm prima della linea: parata, anche se il piede finisce oltre.
+        expect(cross(Math.sqrt(r * r - 0.03 * 0.03))).toEqual({
+          kind: 'saved',
+          cause: 'carried_saved',
+        });
+        // Appena fuori dalla portata: la linea viene prima, gol.
+        expect(cross(r + 0.005)).toEqual({ kind: 'goal', cause: 'goal_carried' });
+        // Il portiere fa il suo passo prima del contatto, come per i tiri: 5 cm in un tick bastano.
+        expect(cross(r + 0.02, PARAMS)).toEqual({ kind: 'saved', cause: 'carried_saved' });
+      });
     });
 
     it('a ball on the line is still in', () => {

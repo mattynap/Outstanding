@@ -6,6 +6,7 @@ export const CAUSE_TEXT: Record<CauseCode, string> = {
   shot_wide_left: 'Fuori a sinistra: hai calciato troppo a sinistra.',
   shot_wide_right: 'Fuori a destra: hai calciato troppo a destra.',
   shot_post: 'Palo! Un pelo troppo largo.',
+  carried_saved: 'Bloccata: hai portato la palla a portata del portiere.',
   shot_saved: 'Parata: il portiere arrivava su quel tiro.',
   shot_too_weak: 'Tiro troppo debole: lo swipe era lento.',
   shot_blocked: "Respinto: c'era un difensore sulla traiettoria.",

@@ -8,6 +8,7 @@ export type TickInput = { move: Vec; shoot?: ShotInput; dribble?: true; pass?: t
 export const ALL_CAUSES = [
   'goal',
   'goal_carried',
+  'carried_saved',
   'shot_wide_left',
   'shot_wide_right',
   'shot_post',

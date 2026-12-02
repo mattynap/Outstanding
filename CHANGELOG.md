@@ -23,6 +23,8 @@ Tutte le modifiche rilevanti del progetto. Formato ispirato a
 - Pagina nascosta o senza focus: joystick e gesti aperti si azzerano.
 - Palla condotta oltre la linea fra i pali: gol, deciso dal punto di attraversamento come per i tiri.
 - Compagno fuori dallo schermo: indicatore sul bordo dal suo lato, toccabile per passargli la palla.
+- Il portiere blocca anche la palla condotta, con la portata che usa sui tiri, se ci arriva prima
+  della linea. Sull'indicatore del compagno il tocco breve passa, il trascinamento muove.
 
 ### App – Home a capitoli
 

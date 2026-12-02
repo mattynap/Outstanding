@@ -415,4 +415,74 @@ describe('mate touch point', () => {
     swipe(r, 2, [p.x - 60, p.y + 120], [p.x - 60, p.y + 60], [p.x - 60, p.y]);
     expect(r.takeTickInput().shoot).toBeDefined();
   });
+
+  describe('indicator in the joystick half', () => {
+    const p = mateTouchPoint({ x: -80, y: 300 }, W, INSET);
+    const hot = { ...HOT, mate: { x: p.x, y: p.y } };
+    const make = () => new PointerRouter(W, CAM, () => hot);
+
+    it('a short tap passes and never moves', () => {
+      const r = make();
+      r.down(1, p.x, p.y, 0);
+      expect(r.joystick()).toBeUndefined();
+      r.up(1, p.x + 3, p.y, 80);
+      expect(r.takeTickInput()).toEqual({ ...STILL, pass: true });
+    });
+
+    it('a drag becomes the joystick and does not pass on release', () => {
+      const r = make();
+      r.down(1, p.x, p.y, 0);
+      r.move(1, p.x + 40, p.y, 40);
+      const i = r.takeTickInput();
+      expect(i.move.x).toBeGreaterThan(0);
+      expect(r.joystick()!.origin).toEqual({ x: p.x, y: p.y });
+      // Torna sul punto di partenza e rilascia in fretta: resta un joystick, non un tocco.
+      r.move(1, p.x, p.y, 80);
+      r.up(1, p.x, p.y, 120);
+      const after = r.takeTickInput();
+      expect(after.pass).toBeUndefined();
+      expect(after.move).toEqual({ x: 0, y: 0 });
+    });
+
+    it('a finger held still too long neither passes nor moves', () => {
+      const r = make();
+      r.down(1, p.x, p.y, 0);
+      r.up(1, p.x, p.y, 600);
+      expect(r.takeTickInput()).toEqual(STILL);
+    });
+
+    it('an active joystick crossing the circle stays a joystick', () => {
+      const r = make();
+      r.down(1, p.x + 10, p.y + 200, 0);
+      r.move(1, p.x, p.y, 30);
+      expect(r.takeTickInput().move.y).toBeGreaterThan(0);
+      r.up(1, p.x, p.y, 60);
+      expect(r.takeTickInput()).toEqual(STILL);
+    });
+
+    it('with the joystick already held, a second finger on the circle still passes', () => {
+      const r = make();
+      r.down(1, 100, 700, 0);
+      r.move(1, 150, 700, 10);
+      r.down(2, p.x, p.y, 20);
+      r.move(2, p.x + 40, p.y, 40);
+      // Il secondo dito non ruba il joystick.
+      expect(r.joystick()!.origin).toEqual({ x: 100, y: 700 });
+      r.up(2, p.x + 40, p.y, 60);
+      expect(r.takeTickInput().pass).toBeUndefined();
+      r.down(3, p.x, p.y, 100);
+      r.up(3, p.x, p.y, 150);
+      expect(r.takeTickInput().pass).toBe(true);
+    });
+
+    it('in the swipe half a drag from the circle is neither joystick nor shot', () => {
+      const pr = mateTouchPoint({ x: W + 200, y: 410 }, W, INSET);
+      const r = new PointerRouter(W, CAM, () => ({ ...HOT, mate: { x: pr.x, y: pr.y } }));
+      r.down(1, pr.x, pr.y, 0);
+      r.move(1, pr.x - 60, pr.y, 40);
+      expect(r.joystick()).toBeUndefined();
+      r.up(1, pr.x - 60, pr.y, 80);
+      expect(r.takeTickInput()).toEqual(STILL);
+    });
+  });
 });

@@ -8,6 +8,7 @@ import {
   lineCrossingX,
   outOfField,
   pointAt,
+  segmentCircleEntry,
   shotDirection,
   shotOutcome,
   shotSpeed,
@@ -125,15 +126,27 @@ export function step(state: ActionState, input: TickInput, params: Params = PARA
   s.player.pos = add(s.player.pos, scale(s.player.vel, dt));
 
   if (s.ball.owner === 'player') {
-    // Palla al piede oltre una linea: l'azione finisce qui, anche a gesto del calcio iniziato.
+    // Palla al piede: portiere e linee chiudono l'azione, anche a gesto del calcio iniziato.
     const foot = add(s.player.pos, scale(s.player.facing, ballOffset(s.skills, params)));
+    const f = params.field;
+    const from = s.ball.pos;
+    const crossed = from.y <= f.goalLineY && foot.y > f.goalLineY;
+    const tLine = crossed ? (f.goalLineY - from.y) / (foot.y - from.y) : 1;
+    // Il portiere blocca la palla condotta con la stessa portata dei tiri: conta la palla, non
+    // il corpo, e vale solo se ci arriva prima che superi la linea.
+    // Come per i tiri, il portiere fa prima il suo passo di questo tick verso la palla.
+    const keeperPos = { x: keeperNextX(s.keeper.pos.x, from.x, params), y: s.keeper.pos.y };
+    const tKeeper = segmentCircleEntry(keeperPos, params.keeper.reach, from, foot);
+    if (tKeeper !== undefined && tKeeper <= tLine) {
+      s.ball.pos = pointAt(from, foot, tKeeper);
+      s.ball.vel = { x: 0, y: 0 };
+      s.outcome = { kind: 'saved', cause: 'carried_saved' };
+      s.events.push({ type: 'save' });
+      return s;
+    }
     if (outOfField(foot, params)) {
       // Oltre la linea di porta decide il punto di attraversamento, come per i tiri.
-      const f = params.field;
-      const from = s.ball.pos;
-      const crossed = from.y <= f.goalLineY && foot.y > f.goalLineY;
-      const t = crossed ? (f.goalLineY - from.y) / (foot.y - from.y) : 0;
-      const crossX = from.x + (foot.x - from.x) * t;
+      const crossX = from.x + (foot.x - from.x) * tLine;
       const inGoal = crossed && Math.abs(crossX) < f.goalHalfWidth;
       s.ball.pos = foot;
       s.ball.vel = { x: 0, y: 0 };
@@ -214,10 +227,16 @@ export function step(state: ActionState, input: TickInput, params: Params = PARA
   return s;
 }
 
+/** Dove arriva il portiere in un tick andando verso targetX, senza uscire dai pali. */
+function keeperNextX(x: number, targetX: number, params: Params): number {
+  const half = params.field.goalHalfWidth;
+  const maxStep = params.keeper.speed * params.dt;
+  return x + clamp(clamp(targetX, -half, half) - x, -maxStep, maxStep);
+}
+
 /** Prima del tiro il portiere segue la palla fra i pali; dopo il tiro reagisce e va sul punto d'arrivo. */
 function updateKeeper(s: ActionState, params: Params): void {
   const k = s.keeper;
-  const half = params.field.goalHalfWidth;
   let targetX: number;
   if (s.ball.shot) {
     if (k.reactTicks > 0) {
@@ -229,9 +248,7 @@ function updateKeeper(s: ActionState, params: Params): void {
   } else {
     targetX = s.ball.pos.x;
   }
-  targetX = clamp(targetX, -half, half);
-  const maxStep = params.keeper.speed * params.dt;
-  const dx = clamp(targetX - k.pos.x, -maxStep, maxStep);
+  const dx = keeperNextX(k.pos.x, targetX, params) - k.pos.x;
   k.vel = { x: dx / params.dt, y: 0 };
   k.pos = { x: k.pos.x + dx, y: params.field.goalLineY };
 }

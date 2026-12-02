@@ -1,6 +1,6 @@
 import type { ShotInput, TickInput } from '../sim/types';
 import { toField, type Camera } from '../view/projection';
-import { classifySwipe, type PointerSample } from './gesture';
+import { classifySwipe, GESTURE, type PointerSample } from './gesture';
 import { joystickVector } from './joystick';
 
 export interface Hotspots {
@@ -15,6 +15,7 @@ type Tracked = { role: Role; samples: PointerSample[] };
 /**
  * Smista i puntatori. Il ruolo si decide al down e resta fisso fino a up/cancel:
  * pulsante dribbling > compagno > joystick (metà sinistra) > swipe (metà destra).
+ * Unica eccezione: il tocco sul compagno che trascina nella metà sinistra passa a joystick.
  */
 export class PointerRouter {
   private pointers = new Map<number, Tracked>();
@@ -50,7 +51,21 @@ export class PointerRouter {
   }
 
   move(id: number, x: number, y: number, t: number): void {
-    this.pointers.get(id)?.samples.push({ x, y, t });
+    const p = this.pointers.get(id);
+    if (!p) return;
+    p.samples.push({ x, y, t });
+    // Nella metà del joystick un dito che parte dal compagno e trascina voleva muovere:
+    // diventa joystick e al rilascio non passa.
+    const a = p.samples[0]!;
+    if (
+      p.role === 'mate' &&
+      this.joystickId === undefined &&
+      a.x < this.screenWidth / 2 &&
+      Math.hypot(x - a.x, y - a.y) > GESTURE.tapMaxPx
+    ) {
+      p.role = 'joystick';
+      this.joystickId = id;
+    }
   }
 
   up(id: number, x: number, y: number, t: number): void {

@@ -24,12 +24,18 @@ Fisica della palla in `packages/proto-citta`, decisa con l'utente il 2026-12-02.
 - Stesso istante: precedenza a chi difende solo per parità esatta, mai estesa a contatti vicini.
 - Nessuna protezione temporanea per chi recupera la palla: perderla vicino al portiere o portarla
   oltre il fondo è una conseguenza leggibile. "Respinta fuori" resta una parata.
-- Contrasto come contesa (regola A, 2026-12-02): la palla parte nella direzione difensore → palla
-  (via dal portatore se il difensore è fermo proprio sulla palla), il difensore si ferma
-  `tackleRecoverTicks` (12, dedicato: non i 45 del dribbling). Chi era nell'urto non la riprende
-  finché la palla non esce dal suo raggio o si ferma; nessun timer, e il palo non azzera l'elenco.
-  Il contrasto sul compagno chiude ancora l'azione. Valori (`tackleKickMinSpeed` 6,
-  `tackleKickGain` 1,2, recupero 12) sono proposte mie, non ancora confermate.
+- Contrasto come contesa (regola A, 2026-12-02): la palla parte nella direzione con cui il difensore
+  è arrivato sulla palla (ricordata in `tackleDir`, vale anche quando è sopra la palla); il difensore
+  si ferma `tackleRecoverTicks` (12, dedicato: non i 45 del dribbling). Dopo un contrasto la palla si
+  prende solo quando sul campo va più piano di `control.looseTakeSpeed` (3 m/s, provvisorio): vale per
+  giocatore, compagno e difensori, non per il portiere, e resta dopo un palo. Il contrasto sul
+  compagno chiude ancora l'azione. Forza (`tackleKickMinSpeed` 6, `tackleKickGain` 1,2) e recupero 12
+  confermati come «invariati per ora».
+- Scartati con misure (2026-12-02): l'elenco «chi era nell'urto deve uscire dal raggio» (col controllo
+  alto bloccava il portatore 23 tick, col basso non proteggeva nulla); la velocità relativa a chi
+  prende (contrasto e ripresa nello stesso tick se il colpo va nel verso della corsa; chi corre sopra
+  una palla ferma la attraversa). Limite noto: chi reagisce riconquista nell'87–100% dei casi misurati,
+  da valutare giocando, non da compensare col recupero.
 
 **Why:** l'utente vuole azioni che continuano finché la palla è giocabile, leggibili e ripetibili.
 

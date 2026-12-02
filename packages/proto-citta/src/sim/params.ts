@@ -23,7 +23,14 @@ export const PARAMS = {
     },
     free: { accel: 26, brake: 32, turn: 26, faceRate: 14 },
   },
-  control: { ballOffsetAt0: 1.4, ballOffsetAt100: 0.6, ballFarThreshold: 1.0 },
+  control: {
+    // Palla libera dopo un contrasto: si prende solo quando sul campo va più piano di così (m/s).
+    // Prima taratura.
+    looseTakeSpeed: 3,
+    ballOffsetAt0: 1.4,
+    ballOffsetAt100: 0.6,
+    ballFarThreshold: 1.0,
+  },
   shot: {
     minSpeed: 8,
     maxSpeed: 26,

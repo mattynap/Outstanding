@@ -74,9 +74,6 @@ export type KickState = {
 
 export type BallOwner = 'player' | 'mate' | 'none';
 
-/** Chi può toccare la palla libera: il giocatore, il compagno o il difensore di quell'indice. */
-export type Toucher = 'player' | 'mate' | number;
-
 export interface Mover {
   pos: Vec;
   vel: Vec;
@@ -86,6 +83,11 @@ export interface DefenderState extends Mover {
   stunnedTicks: number;
   pressTicks: number;
   tackleTicks: number;
+  /**
+   * Mentre contrasta: l'ultima direzione difensore → palla che esisteva. Resta quella anche quando
+   * arriva proprio sopra la palla, così il colpo segue l'intervento.
+   */
+  tackleDir?: Vec;
 }
 
 /** Il portiere parte sempre a (0, field.goalLineY). */
@@ -112,14 +114,11 @@ export interface ActionState {
     /** Palla di nessuno dopo un urto: rotola, rallenta e la prende chi ci arriva per primo. */
     loose?: {
       from: 'post' | 'keeper' | 'tackle';
-      /** Dopo un contrasto: il motivo per cui la palla era contrastabile, se poi la prende chi difende. */
-      cause?: CauseCode;
       /**
-       * Chi era parte dell'urto (chi portava la palla, chi l'ha colpita, chi l'aveva già nel
-       * raggio): è lo stesso contatto, non una presa. Torna a contare quando la palla esce dal suo
-       * raggio o si ferma.
+       * Dopo un contrasto: il motivo per cui la palla era contrastabile, se poi la prende chi difende.
+       * Finché c'è, la palla si prende solo se è abbastanza lenta (control.looseTakeSpeed).
        */
-      touching?: Toucher[];
+      cause?: CauseCode;
     };
   };
   mate: Mover & { holdTicks: number };

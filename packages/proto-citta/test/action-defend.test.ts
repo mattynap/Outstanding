@@ -116,7 +116,7 @@ describe('defender pressing', () => {
     expect(s.outcome).toBeUndefined();
     expect(s.defenders[0]!.pos).toEqual(at);
     expect(s.defenders[0]!.stunnedTicks).toBe(0);
-    expect(run(s, 120).outcome?.kind).toBe('lost');
+    expect(tackled(untilTackle(s, 120))).toBe(true);
   });
 
   it('does not tackle while the ball is not at the player foot', () => {
@@ -211,8 +211,8 @@ describe('shielding with the body', () => {
 
   it('turning the back keeps the ball longer than standing still', () => {
     const ticksToLoss = (input: TickInput) => {
-      const s = run(start({ defenders: [{ x: 0, y: 19 }] }), 600, input);
-      expect(s.outcome?.kind).toBe('lost');
+      const s = untilTackle(start({ defenders: [{ x: 0, y: 19 }] }), 600, input);
+      expect(tackled(s)).toBe(true);
       return s.tick;
     };
     // Si gira verso la propria metà campo, quasi sul posto: il corpo resta fra il difensore e la palla.
@@ -356,8 +356,8 @@ describe('dribble', () => {
     });
     let s = step(start({ defenders: [ahead(5)], params: p }), DRIBBLE, p);
     expect(dribbleEvent(s)?.result).toBe('early');
-    s = run(s, 400, STILL, p);
-    expect(s.outcome).toEqual({ kind: 'lost', cause: 'dribble_early' });
+    s = untilTackle(s, 400, STILL, p);
+    expect(s.ball.loose?.cause).toBe('dribble_early');
   });
 
   it('after the blame window the tackle is judged on its own', () => {

@@ -36,6 +36,9 @@ Tutte le modifiche rilevanti del progetto. Formato ispirato a
 - La respinta smorza solo la parte di velocità che va verso il portiere: la palla sfiorata conserva
   quasi tutta la sua corsa, quella presa più di fronte schizza di lato. Restituzione provvisoria 0,60
   (era 0,35): più palloni restano giocabili dopo la respinta.
+- Dopo un contrasto la palla si prende solo quando ha rallentato sotto i 3 m/s sul campo, per tutti
+  i giocatori di movimento: sostituisce la regola per cui chi era nell'urto doveva prima uscirne. Il
+  colpo segue la direzione con cui il difensore è arrivato sulla palla, anche quando le è sopra.
 - Il contrasto sul giocatore non chiude più l'azione: il difensore colpisce la palla, che schizza via
   e resta in gioco. Può riprenderla il giocatore, prenderla il difensore (dopo una breve pausa tutta
   sua, più corta di quella del dribbling) oppure può finire fuori. Il contrasto sul compagno resta

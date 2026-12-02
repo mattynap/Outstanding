@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ballOffset, createAction, INITIAL_SKILLS, step } from '../src/sim/action';
 import { PARAMS, withParams, type Params } from '../src/sim/params';
+import { receiveRadius } from '../src/sim/pass';
 import type { ActionState, TickInput, Vec } from '../src/sim/types';
 import { dist, dot, len, norm, sub } from '../src/sim/vec';
 
@@ -103,25 +104,155 @@ describe('contrasto sul giocatore: la palla resta in gioco', () => {
     expect(running.speed).toBeGreaterThan(standing.speed);
   });
 
-  it('the contact that knocks the ball away is not a catch for those involved', () => {
-    const onBall = { x: PLAYER.x, y: PLAYER.y + OFFSET };
-    const s = step(aboutToTackle(PLAYER, onBall), STILL, FROZEN);
-    // La palla è ancora nel raggio di chi l'ha colpita, ma è lo stesso contatto.
-    expect(dist(s.ball.pos, s.defenders[0]!.pos)).toBeLessThan(D.blockRadius);
-    expect(s.ball.loose?.touching).toContain(0);
+  it('a fast ball is not taken, even within reach', () => {
+    // Controllo 100: la palla colpita resta nel raggio di presa di chi la portava, che non è fermo.
+    const skills = { ...INITIAL_SKILLS, control: 100 };
+    const s0 = createAction(
+      { player: PLAYER, mate: { x: -12, y: 5 }, defenders: [{ x: 0, y: PLAYER.y + 5 }] },
+      skills,
+      FROZEN,
+    );
+    const ready: ActionState = {
+      ...s0,
+      defenders: s0.defenders.map((d) => ({
+        ...d,
+        pos: { ...s0.ball.pos },
+        pressTicks: D.closeInAfterTicks + 1,
+        tackleTicks: D.tackleDelayTicks - 1,
+      })),
+    };
+    const s = step(ready, STILL, FROZEN);
+    expect(tackle(s)).toBeDefined();
+    expect(dist(s.ball.pos, s.player.pos)).toBeLessThan(receiveRadius(skills.passing, PARAMS));
+    expect(len(s.ball.vel)).toBeGreaterThan(PARAMS.control.looseTakeSpeed);
     expect(s.ball.owner).toBe('none');
-    expect(s.outcome).toBeUndefined();
+    // Con la soglia alzata la stessa palla si riprende subito: è la velocità a impedirlo.
+    const lax = withParams({
+      defender: { ...PARAMS.defender, speed: 0 },
+      control: { ...PARAMS.control, looseTakeSpeed: 99 },
+    });
+    expect(step(ready, STILL, lax).ball.owner).toBe('player');
   });
 
-  it('who was in the contact can take the ball again once it has left their radius', () => {
-    const onBall = { x: PLAYER.x, y: PLAYER.y + OFFSET };
-    let s = step(aboutToTackle(PLAYER, onBall), STILL, FROZEN);
-    for (let i = 0; i < 60 && dist(s.ball.pos, s.defenders[0]!.pos) <= D.blockRadius; i++)
-      s = step(s, STILL, FROZEN);
-    expect(s.ball.loose?.touching).not.toContain(0);
+  it('a defender who reaches the ball in one step kicks it the way he came', () => {
+    // Di lato, a 5 cm: al primo passo è già sopra la palla.
+    const ball = { x: PLAYER.x, y: PLAYER.y + OFFSET };
+    const s0 = createAction(
+      { player: PLAYER, mate: { x: -12, y: 5 }, defenders: [{ x: ball.x + 0.05, y: ball.y }] },
+      INITIAL_SKILLS,
+    );
+    let s: ActionState = {
+      ...s0,
+      defenders: s0.defenders.map((d) => ({ ...d, pressTicks: D.closeInAfterTicks + 1 })),
+    };
+    s = step(s, STILL);
+    expect(dist(s.defenders[0]!.pos, s.ball.pos)).toBe(0);
+    for (let i = 0; i < D.tackleDelayTicks && !tackle(s); i++) s = step(s, STILL);
+    expect(tackle(s)).toBeDefined();
+    expect(norm(s.ball.vel).x).toBeCloseTo(-1, 6);
   });
 
-  it('a bounce off the post does not turn the same contact into a catch', () => {
+  it('a kick along the run still knocks the ball off the foot', () => {
+    // Controllo 100: la palla è già nel raggio di presa. Il colpo va nel verso della corsa.
+    const skills = { ...INITIAL_SKILLS, control: 100 };
+    let s = createAction({ player: PLAYER, mate: { x: -12, y: 5 }, defenders: [] }, skills);
+    const RUN: TickInput = { move: { x: 0, y: 1 } };
+    for (let i = 0; i < 30; i++) s = step(s, RUN);
+    expect(len(s.player.vel)).toBeCloseTo(PARAMS.player.speed, 6);
+    s = {
+      ...s,
+      defenders: [
+        {
+          pos: { ...s.ball.pos },
+          vel: { x: 0, y: 0 },
+          stunnedTicks: 0,
+          pressTicks: D.closeInAfterTicks + 1,
+          tackleTicks: D.tackleDelayTicks - 1,
+          tackleDir: { x: 0, y: 1 },
+        },
+      ],
+    };
+    s = step(s, RUN, FROZEN);
+    expect(tackle(s)).toBeDefined();
+    expect(s.events).not.toContainEqual({ type: 'received', by: 'player' });
+    expect(s.ball.owner).toBe('none');
+  });
+
+  it('running over a ball that has stopped takes it', () => {
+    let s = createAction({ player: PLAYER, mate: { x: -12, y: 5 }, defenders: [] }, INITIAL_SKILLS);
+    const RUN: TickInput = { move: { x: 0, y: 1 } };
+    for (let i = 0; i < 30; i++) s = step(s, RUN);
+    s = {
+      ...s,
+      ball: {
+        ...s.ball,
+        owner: 'none',
+        pos: { x: s.player.pos.x, y: s.player.pos.y + 3 },
+        vel: { x: 0, y: 0 },
+        loose: { from: 'tackle', cause: 'tackled_ball_far' },
+      },
+    };
+    s = untilTaken(s, () => RUN, PARAMS);
+    expect(len(s.player.vel)).toBeGreaterThan(PARAMS.control.looseTakeSpeed);
+    expect(s.ball.owner).toBe('player');
+  });
+
+  it('running to meet the ball takes it only once the ball itself is slow enough', () => {
+    // Il colpo manda la palla verso chi la portava, che le corre incontro.
+    let s = aboutToTackle(PLAYER, { x: PLAYER.x, y: PLAYER.y + OFFSET + 0.5 }, PARAMS);
+    s = step(s, STILL);
+    expect(tackle(s)).toBeDefined();
+    expect(dot(s.ball.vel, sub(s.player.pos, s.ball.pos))).toBeGreaterThan(0);
+    const reach = receiveRadius(INITIAL_SKILLS.passing, PARAMS);
+    let withinReachButFast = 0;
+    let speedAtTake = Infinity;
+    for (let i = 0; i < 120 && s.ball.owner === 'none' && !s.outcome; i++) {
+      const before = len(s.ball.vel);
+      s = step(s, chase(s));
+      if (s.ball.owner === 'player') speedAtTake = before;
+      else if (dist(s.ball.pos, s.player.pos) < reach) withinReachButFast++;
+    }
+    expect(s.ball.owner).toBe('player');
+    expect(speedAtTake).toBeLessThanOrEqual(PARAMS.control.looseTakeSpeed);
+    expect(withinReachButFast).toBeGreaterThan(0);
+  });
+
+  it('a defender who was not in the tackle takes the ball if he gets there first', () => {
+    // Sulla traiettoria, dove la palla arriva già rallentata.
+    const other = { x: PLAYER.x + 1.4, y: PLAYER.y + OFFSET };
+    const s0 = createAction(
+      { player: PLAYER, mate: { x: -12, y: 5 }, defenders: [{ x: -0.6, y: side.y }, other] },
+      INITIAL_SKILLS,
+      FROZEN,
+    );
+    let s: ActionState = {
+      ...s0,
+      defenders: s0.defenders.map((d, i) => ({
+        ...d,
+        pressTicks: D.closeInAfterTicks + 1,
+        tackleTicks: i === 0 ? D.tackleDelayTicks - 1 : 0,
+      })),
+    };
+    s = step(s, STILL, FROZEN);
+    expect(tackle(s)).toBeDefined();
+    const cause = s.ball.loose?.cause;
+    s = untilTaken(s, () => STILL, FROZEN);
+    // Chi ha contrastato non ci arriva: la prende l'altro, appena la palla è abbastanza lenta.
+    expect(dist(s.ball.pos, s.defenders[0]!.pos)).toBeGreaterThan(D.blockRadius);
+    expect(dist(s.ball.pos, s.defenders[1]!.pos)).toBeLessThanOrEqual(D.blockRadius + 1e-9);
+    expect(s.outcome).toEqual({ kind: 'lost', cause });
+  });
+
+  it('a tackle that sends the ball into the goal is a goal', () => {
+    const player = { x: 1.5, y: PARAMS.field.goalLineY - OFFSET - 0.3 };
+    const onBall = { x: player.x, y: player.y + OFFSET };
+    let s = step(aboutToTackle(player, onBall), STILL, FROZEN);
+    expect(tackle(s)).toBeDefined();
+    s = untilTaken(s, () => STILL, FROZEN);
+    expect(s.outcome).toEqual({ kind: 'goal', cause: 'goal_tackled' });
+  });
+
+  it('a bounce off the post does not make a fast ball takeable', () => {
     // Compagno accanto al palo con la palla già nel suo raggio quando parte il contrasto.
     const s0 = createAction(
       {
@@ -141,7 +272,8 @@ describe('contrasto sul giocatore: la palla resta in gioco', () => {
     };
     s = step(s, STILL);
     expect(s.events.map((e) => e.type)).toEqual(['tackle', 'post']);
-    expect(s.ball.loose?.touching).toContain('mate');
+    // Dopo il palo resta la palla di un contrasto: ancora troppo veloce per chi le sta accanto.
+    expect(s.ball.loose).toEqual({ from: 'post', cause: 'tackled_ball_far' });
     s = step(s, STILL);
     expect(s.events).not.toContainEqual({ type: 'received', by: 'mate' });
   });

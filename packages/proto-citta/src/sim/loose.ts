@@ -8,9 +8,8 @@ import {
   segmentCircleEntry,
   sideExit,
 } from './shot';
-import { touchRadius } from './defender';
-import type { ActionState, Mover, Toucher, Vec } from './types';
-import { add, dist, dot, len, norm, scale, sub, ZERO } from './vec';
+import type { ActionState, Mover, Vec } from './types';
+import { add, dot, len, norm, scale, sub, ZERO } from './vec';
 
 type Hit = {
   t: number;
@@ -58,16 +57,16 @@ export function stepLooseBall(s: ActionState, params: Params): void {
   const loose = s.ball.loose;
   const fromKeeper = loose?.from === 'keeper';
   const fromTackle = loose?.from === 'tackle';
-  // Chi aveva la palla nel raggio all'urto non la prende per quello stesso contatto: deve prima
-  // uscirgli dal raggio, oppure fermarsi. Nessun tempo di protezione: decide solo dove sta la palla.
-  const touching = loose?.touching ?? [];
-  const sameContact = (who: Toucher): boolean => v0 > 0 && touching.includes(who);
+  // Dopo un contrasto la vicinanza non basta: finché la palla corre sul campo oltre la soglia non
+  // la prende nessun giocatore di movimento. Conta la palla, non chi ci arriva: correrle sopra da
+  // ferma la prende, e un colpo nel verso della corsa la stacca comunque. Il portiere resta com'è.
+  const tooFast = loose?.cause !== undefined && v0 > params.control.looseTakeSpeed;
   const from = s.ball.pos;
   const to = add(from, scale(dir, travel));
 
   const hits: Hit[] = [];
-  s.defenders.forEach((d, i) => {
-    if (d.stunnedTicks > 0 || sameContact(i)) return;
+  s.defenders.forEach((d) => {
+    if (d.stunnedTicks > 0 || tooFast) return;
     const t = sweptEntry(d, params.defender.blockRadius, from, to, params.dt);
     if (t !== undefined) hits.push({ t, who: 'defender' });
   });
@@ -82,7 +81,7 @@ export function stepLooseBall(s: ActionState, params: Params): void {
   // Stessa portata con cui si controlla un passaggio: è la stessa palla da addomesticare.
   const r = receiveRadius(s.skills.passing, params);
   for (const who of ['player', 'mate'] as const) {
-    if (sameContact(who)) continue;
+    if (tooFast) break;
     const t = sweptEntry(s[who], r, from, to, params.dt);
     if (t !== undefined) hits.push({ t, who });
   }
@@ -102,19 +101,13 @@ export function stepLooseBall(s: ActionState, params: Params): void {
   );
   if (!hit) {
     s.ball.pos = to;
-    if (loose && touching.length > 0) {
-      loose.touching = touching.filter((who) => {
-        const body = typeof who === 'number' ? s.defenders[who] : s[who];
-        return body !== undefined && dist(body.pos, to) <= touchRadius(who, s, params);
-      });
-    }
     return;
   }
   s.ball.pos = pointAt(from, to, hit.t);
   if (hit.who === 'post' && hit.post) {
     s.ball.vel = bounceOffPost(s.ball.vel, s.ball.pos, hit.post, params);
-    // Il rimbalzo non fa uscire la palla dal raggio di nessuno: chi era nel contatto ci resta.
-    s.ball.loose = touching.length > 0 ? { from: 'post', touching } : { from: 'post' };
+    // Dopo un contrasto il palo non cambia come si prende la palla: resta la regola della velocità.
+    s.ball.loose = loose?.cause ? { from: 'post', cause: loose.cause } : { from: 'post' };
     s.events.push({ type: 'post' });
     return;
   }

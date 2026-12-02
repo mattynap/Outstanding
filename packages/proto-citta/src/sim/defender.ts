@@ -1,6 +1,5 @@
 import type { Params } from './params';
-import { receiveRadius } from './pass';
-import type { ActionState, CauseCode, DefenderState, Toucher, Vec } from './types';
+import type { ActionState, CauseCode, DefenderState, Vec } from './types';
 import { add, dist, dot, len, lerp, norm, scale, sub } from './vec';
 
 /**
@@ -23,7 +22,8 @@ export function updateDefender(d: DefenderState, s: ActionState, params: Params)
   const p = params.defender;
   if (d.stunnedTicks > 0) {
     // Il conteggio scende a fine passo (recoverDefenders): chi è fermo qui non intercetta nemmeno.
-    return { ...d, vel: { x: 0, y: 0 }, pressTicks: 0, tackleTicks: 0 };
+    const { tackleDir: _dropped, ...rest } = d;
+    return { ...rest, vel: { x: 0, y: 0 }, pressTicks: 0, tackleTicks: 0 };
   }
   const ball = s.ball.pos;
   const pressing = dist(d.pos, ball) <= p.pressDistance + p.pressTolerance;
@@ -45,12 +45,17 @@ export function updateDefender(d: DefenderState, s: ActionState, params: Params)
   const exposed =
     s.ball.owner === 'mate' || (s.ball.owner === 'player' && !isShielded(pos, s, params));
   const canTackle = exposed && dist(pos, ball) <= p.tackleRange;
+  const { tackleDir: lastDir, ...rest } = d;
+  // Arrivato proprio sopra la palla, vale il verso dell'ultimo passo verso di lei.
+  const approach = dist(pos, ball) > 0 ? sub(ball, pos) : sub(ball, d.pos);
+  const tackleDir = !canTackle ? undefined : len(approach) > 0 ? norm(approach) : lastDir;
   return {
-    ...d,
+    ...rest,
     pos,
     vel: scale(sub(pos, d.pos), 1 / params.dt),
     pressTicks,
     tackleTicks: canTackle ? d.tackleTicks + 1 : 0,
+    ...(tackleDir ? { tackleDir } : {}),
   };
 }
 
@@ -100,15 +105,15 @@ export function resolveTackles(s: ActionState, params: Params): void {
     s.events.push({ type: 'tackle' });
     return;
   }
-  const d = s.defenders[index]!;
-  // Chi è già fermo sulla palla non ha una direzione propria: la spinge via da chi la porta.
-  const away = dist(d.pos, s.ball.pos) > 0 ? sub(s.ball.pos, d.pos) : sub(s.ball.pos, s.player.pos);
-  const dir = len(away) > 0 ? norm(away) : s.player.facing;
+  const { tackleDir, ...d } = s.defenders[index]!;
+  // Il colpo segue l'intervento: la direzione con cui è arrivato sulla palla. Solo se non ne ha mai
+  // avuta una (nato sopra la palla) la spinge via da chi la porta.
+  const dir = tackleDir ?? carrierToBall(s);
   const closing = Math.max(0, dot(sub(d.vel, s.player.vel), dir));
   const cause = tackleCause(s, params);
   s.ball.vel = scale(dir, Math.max(p.tackleKickMinSpeed, p.tackleKickGain * closing));
   s.ball.owner = 'none';
-  s.ball.loose = { from: 'tackle', cause, touching: touchingNow(s, index, params) };
+  s.ball.loose = { from: 'tackle', cause };
   s.defenders[index] = {
     ...d,
     vel: { x: 0, y: 0 },
@@ -127,6 +132,11 @@ function tackleCause(s: ActionState, params: Params): CauseCode {
   return far ? 'tackled_ball_far' : 'tackled_closed_down';
 }
 
+function carrierToBall(s: ActionState): Vec {
+  const away = sub(s.ball.pos, s.player.pos);
+  return len(away) > 0 ? norm(away) : s.player.facing;
+}
+
 /** Chi contrasta se sono in più: chi è sulla palla da più tempo, poi il più vicino, poi il primo. */
 function tacklerIndex(s: ActionState, delay: number): number {
   let best = -1;
@@ -142,24 +152,4 @@ function tacklerIndex(s: ActionState, delay: number): number {
     }
   });
   return best;
-}
-
-/** Raggio con cui ciascuno arriva sulla palla libera. */
-export function touchRadius(who: Toucher, s: ActionState, params: Params): number {
-  return typeof who === 'number'
-    ? params.defender.blockRadius
-    : receiveRadius(s.skills.passing, params);
-}
-
-/**
- * Chi è parte del contrasto: chi portava la palla, chi l'ha colpita e chiunque l'abbia già nel
- * proprio raggio. Per loro quel contatto non è una presa.
- */
-function touchingNow(s: ActionState, tackler: number, params: Params): Toucher[] {
-  const all: Toucher[] = ['player', 'mate', ...s.defenders.map((_, i) => i)];
-  return all.filter((who) => {
-    if (who === 'player' || who === tackler) return true;
-    const body = typeof who === 'number' ? s.defenders[who]! : s[who];
-    return dist(body.pos, s.ball.pos) <= touchRadius(who, s, params);
-  });
 }

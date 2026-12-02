@@ -128,9 +128,18 @@ export function step(state: ActionState, input: TickInput, params: Params = PARA
     // Palla al piede oltre una linea: l'azione finisce qui, anche a gesto del calcio iniziato.
     const foot = add(s.player.pos, scale(s.player.facing, ballOffset(s.skills, params)));
     if (outOfField(foot, params)) {
+      // Oltre la linea di porta decide il punto di attraversamento, come per i tiri.
+      const f = params.field;
+      const from = s.ball.pos;
+      const crossed = from.y <= f.goalLineY && foot.y > f.goalLineY;
+      const t = crossed ? (f.goalLineY - from.y) / (foot.y - from.y) : 0;
+      const crossX = from.x + (foot.x - from.x) * t;
+      const inGoal = crossed && Math.abs(crossX) < f.goalHalfWidth;
       s.ball.pos = foot;
       s.ball.vel = { x: 0, y: 0 };
-      s.outcome = { kind: 'lost', cause: 'carried_out' };
+      s.outcome = inGoal
+        ? { kind: 'goal', cause: 'goal_carried' }
+        : { kind: 'lost', cause: 'carried_out' };
       return s;
     }
   }

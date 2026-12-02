@@ -13,7 +13,7 @@ import { DEFENDER_KIT, HOME_KIT, KEEPER_KIT, MATE_KIT, type Kit } from '../sprit
 import { addKitTexture } from '../sprites/texture';
 import { initAnim, stepAnim, type AnimState, type KickView } from '../view/animator';
 import { ballTrail, impactPuff, kickOrigin } from '../view/kickFx';
-import { followX, toScreen, type Camera } from '../view/projection';
+import { followX, mateTouchPoint, toScreen, type Camera } from '../view/projection';
 import {
   COLORS,
   drawBall,
@@ -92,6 +92,8 @@ export class ActionScene extends Phaser.Scene {
   private lateKick: KickView | undefined;
   private lateKickOf: ActionState | undefined;
   private matePx = { x: 0, y: 0 };
+  /** Compagno fuori dallo schermo: il punto di tocco è un indicatore sul bordo. */
+  private mateOffscreen = false;
   private shadows!: Phaser.GameObjects.Graphics;
   private goalFrame!: Phaser.GameObjects.Graphics;
   private ballG!: Phaser.GameObjects.Graphics;
@@ -417,7 +419,9 @@ export class ActionScene extends Phaser.Scene {
     const { player, mate } = at;
     const ball = lerpVec(a.ball.pos, b.ball.pos, alpha);
     const m = toScreen(mate, cam);
-    this.matePx = { x: m.x, y: m.y - cam.scale };
+    const touch = mateTouchPoint({ x: m.x, y: m.y - cam.scale }, w, MATE_HIT_RADIUS + 8);
+    this.matePx = { x: touch.x, y: touch.y };
+    this.mateOffscreen = touch.offscreen;
 
     // Profondità: più vicino alla telecamera (y di campo minore) = disegnato sopra.
     const depthOf = (y: number) => 2 + (100 - y) / 200;
@@ -478,8 +482,20 @@ export class ActionScene extends Phaser.Scene {
     }
 
     // Area di tocco del compagno.
-    h.lineStyle(2, COLORS.ui, 0.35);
-    h.strokeCircle(this.matePx.x, this.matePx.y, MATE_HIT_RADIUS);
+    const mp = this.matePx;
+    if (this.mateOffscreen) {
+      // Indicatore pieno con freccia verso il compagno: si distingue dall'area dello swipe.
+      const dir = mp.x < this.scale.width / 2 ? -1 : 1;
+      h.fillStyle(COLORS.outline, 0.85);
+      h.fillCircle(mp.x, mp.y, MATE_HIT_RADIUS);
+      h.lineStyle(3, COLORS.ui, 0.9);
+      h.strokeCircle(mp.x, mp.y, MATE_HIT_RADIUS);
+      h.fillStyle(COLORS.ui, 0.95);
+      h.fillTriangle(mp.x + dir * 20, mp.y, mp.x - dir * 8, mp.y - 16, mp.x - dir * 8, mp.y + 16);
+    } else {
+      h.lineStyle(2, COLORS.ui, 0.35);
+      h.strokeCircle(mp.x, mp.y, MATE_HIT_RADIUS);
+    }
 
     // Fantasma del joystick dove poggia il pollice.
     const j = this.router.joystick();

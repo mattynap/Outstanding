@@ -4,7 +4,14 @@ import { joystickVector } from '../src/input/joystick';
 import { PointerRouter, type Hotspots } from '../src/input/router';
 import { shotDirection } from '../src/sim/shot';
 import { advanceClock } from '../src/sim/clock';
-import { CAMERA, followX, toField, toScreen, type Camera } from '../src/view/projection';
+import {
+  CAMERA,
+  followX,
+  mateTouchPoint,
+  toField,
+  toScreen,
+  type Camera,
+} from '../src/view/projection';
 
 const CAM: Camera = { originX: 195, originY: 700, scale: 12, vScale: 0.72 };
 const HOT: Hotspots = {
@@ -361,5 +368,51 @@ describe('camera follow', () => {
     const far = follow(0, 20);
     expect(follow(far, 0)).toBeCloseTo(vis - CAMERA.edgeMargin, 9);
     expect(Math.abs(follow(follow(far, 0), -20))).toBeGreaterThan(0);
+  });
+});
+
+describe('mate touch point', () => {
+  const W = 390;
+  const INSET = 48;
+
+  it('on screen it is the mate himself', () => {
+    expect(mateTouchPoint({ x: 120, y: 300 }, W, INSET)).toEqual({
+      x: 120,
+      y: 300,
+      offscreen: false,
+    });
+    expect(mateTouchPoint({ x: 0, y: 300 }, W, INSET).offscreen).toBe(false);
+    expect(mateTouchPoint({ x: W, y: 300 }, W, INSET).offscreen).toBe(false);
+  });
+
+  it('off screen it moves to the edge on his side, at his height, fully visible', () => {
+    expect(mateTouchPoint({ x: -80, y: 300 }, W, INSET)).toEqual({
+      x: INSET,
+      y: 300,
+      offscreen: true,
+    });
+    expect(mateTouchPoint({ x: W + 200, y: 410 }, W, INSET)).toEqual({
+      x: W - INSET,
+      y: 410,
+      offscreen: true,
+    });
+  });
+
+  it('a tap on the edge indicator passes; a swipe starting on it never shoots', () => {
+    const p = mateTouchPoint({ x: W + 200, y: 410 }, W, INSET);
+    const hot = { ...HOT, mate: { x: p.x, y: p.y } };
+    const r = new PointerRouter(W, CAM, () => hot);
+    r.down(3, p.x, p.y, 0);
+    r.up(3, p.x, p.y, 60);
+    expect(r.takeTickInput().pass).toBe(true);
+    r.down(2, p.x, p.y, 100);
+    r.move(2, p.x, p.y - 60, 120);
+    r.up(2, p.x, p.y - 120, 140);
+    const i = r.takeTickInput();
+    expect(i.shoot).toBeUndefined();
+    expect(i.pass).toBeUndefined();
+    // Appena fuori dal cerchio, nella metà destra, lo swipe tira come sempre.
+    swipe(r, 2, [p.x - 60, p.y + 120], [p.x - 60, p.y + 60], [p.x - 60, p.y]);
+    expect(r.takeTickInput().shoot).toBeDefined();
   });
 });

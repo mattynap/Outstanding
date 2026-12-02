@@ -21,6 +21,8 @@ Tutte le modifiche rilevanti del progetto. Formato ispirato a
 - Cause distinte per palla libera presa dal difensore, tiro all'indietro, passaggio uscito e ritorno
   del compagno intercettato o non raggiunto. Fra portiere e palo decide il primo contatto.
 - Pagina nascosta o senza focus: joystick e gesti aperti si azzerano.
+- Palla condotta oltre la linea fra i pali: gol, deciso dal punto di attraversamento come per i tiri.
+- Compagno fuori dallo schermo: indicatore sul bordo dal suo lato, toccabile per passargli la palla.
 
 ### App – Home a capitoli
 

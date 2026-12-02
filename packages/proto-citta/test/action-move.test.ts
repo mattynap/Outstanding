@@ -165,7 +165,6 @@ describe('action movement', () => {
       ['right touchline', { x: f.halfWidth - 3, y: 15 }, RIGHT],
       ['left touchline', { x: -f.halfWidth + 3, y: 15 }, LEFT],
       ['goal line', { x: 8, y: f.goalLineY - 3 }, UP],
-      ['goal line between the posts', { x: 0, y: f.goalLineY - 3 }, UP],
       ['own end', { x: 0, y: 3 }, DOWN],
     ] as const)('%s', (_name, player, input) => {
       let s = from(player);
@@ -180,6 +179,62 @@ describe('action movement', () => {
         Math.abs(p.x) <= f.halfWidth && p.y >= 0 && p.y <= f.goalLineY;
       expect(inside(prev.ball.pos)).toBe(true);
       expect(inside(s.ball.pos)).toBe(false);
+    });
+
+    it.each([
+      ['in the middle', 1.2, 'goal_carried'],
+      ['just inside the post', f.goalHalfWidth - 0.1, 'goal_carried'],
+      ['just outside the post', f.goalHalfWidth + 0.1, 'carried_out'],
+    ] as const)('carried over the goal line %s', (_name, x, cause) => {
+      // Il portiere è spostato: non contende la palla al piede, ma qui non deve nemmeno entrarci.
+      let s = from({ x, y: f.goalLineY - 3 });
+      s = { ...s, keeper: { ...s.keeper, pos: { x: -f.goalHalfWidth, y: f.goalLineY } } };
+      for (let i = 0; i < 300 && !s.outcome; i++) {
+        s = step(s, UP);
+        // Sulla linea non è ancora gol: deve superarla.
+        if (!s.outcome) expect(s.ball.pos.y).toBeLessThanOrEqual(f.goalLineY);
+      }
+      expect(s.outcome).toEqual({
+        kind: cause === 'goal_carried' ? 'goal' : 'lost',
+        cause,
+      });
+      expect(s.ball.pos.y).toBeGreaterThan(f.goalLineY);
+    });
+
+    it('carried in diagonally: the crossing point decides, not where the ball ends', () => {
+      // Tagli in diagonale vicino al palo: si cercano i casi in cui attraversamento e punto
+      // finale stanno ai due lati del palo, nei due versi.
+      const run = (x0: number, dx: number) => {
+        let s = from({ x: x0, y: f.goalLineY - 2.5 });
+        s = { ...s, keeper: { ...s.keeper, pos: { x: -f.goalHalfWidth, y: f.goalLineY } } };
+        const diag: TickInput = { move: { x: dx * Math.SQRT1_2, y: Math.SQRT1_2 } };
+        let prev = s;
+        for (let i = 0; i < 300 && !s.outcome; i++) {
+          prev = s;
+          s = step(s, diag);
+        }
+        const t = (f.goalLineY - prev.ball.pos.y) / (s.ball.pos.y - prev.ball.pos.y);
+        const crossX = prev.ball.pos.x + (s.ball.pos.x - prev.ball.pos.x) * t;
+        return { crossX, endX: s.ball.pos.x, outcome: s.outcome };
+      };
+      const seen = { inThenOut: 0, outThenIn: 0 };
+      for (const dx of [1, -1]) {
+        for (let x0 = -1; x0 <= 6; x0 += 0.005) {
+          const r = run(x0, dx);
+          const crossIn = Math.abs(r.crossX) < f.goalHalfWidth;
+          const endIn = Math.abs(r.endX) < f.goalHalfWidth;
+          if (crossIn === endIn) continue;
+          if (crossIn) seen.inThenOut++;
+          else seen.outThenIn++;
+          expect(r.outcome).toEqual(
+            crossIn
+              ? { kind: 'goal', cause: 'goal_carried' }
+              : { kind: 'lost', cause: 'carried_out' },
+          );
+        }
+      }
+      expect(seen.inThenOut).toBeGreaterThan(0);
+      expect(seen.outThenIn).toBeGreaterThan(0);
     });
 
     it('a ball on the line is still in', () => {

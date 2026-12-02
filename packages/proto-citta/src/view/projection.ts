@@ -40,6 +40,19 @@ export function followX(
   return Math.min(Math.max(wanted, -limit), limit);
 }
 
+/**
+ * Dove si tocca per passare al compagno: su di lui se è in schermo, altrimenti sul bordo dal suo
+ * lato, alla sua altezza, rientrato di `inset` perché il cerchio resti tutto visibile.
+ */
+export function mateTouchPoint(
+  px: { x: number; y: number },
+  screenWidth: number,
+  inset: number,
+): { x: number; y: number; offscreen: boolean } {
+  if (px.x >= 0 && px.x <= screenWidth) return { x: px.x, y: px.y, offscreen: false };
+  return { x: px.x < 0 ? inset : screenWidth - inset, y: px.y, offscreen: true };
+}
+
 /** Il campo cresce in y verso l'alto dello schermo (si attacca verso l'alto). */
 export function toScreen(p: Vec, cam: Camera): { x: number; y: number } {
   return { x: cam.originX + p.x * cam.scale, y: cam.originY - p.y * cam.scale * cam.vScale };

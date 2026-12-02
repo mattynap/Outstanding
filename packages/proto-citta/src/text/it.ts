@@ -2,6 +2,7 @@ import type { CauseCode, DribbleResult } from '../sim/types';
 
 export const CAUSE_TEXT: Record<CauseCode, string> = {
   goal: 'Gol! Tiro pulito.',
+  goal_carried: "Gol! L'hai portata in porta.",
   shot_wide_left: 'Fuori a sinistra: hai calciato troppo a sinistra.',
   shot_wide_right: 'Fuori a destra: hai calciato troppo a destra.',
   shot_post: 'Palo! Un pelo troppo largo.',

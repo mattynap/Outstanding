@@ -39,8 +39,10 @@ export function updateDefender(d: DefenderState, s: ActionState, params: Params)
   // Il corpo del giocatore è un ostacolo: il difensore gli gira attorno, sul bordo, dal lato più corto.
   if (dist(pos, s.player.pos) < p.bodyRadius)
     pos = aroundBody(d.pos, target, s.player.pos, p.bodyRadius, maxStep);
-  const canTackle =
-    s.ball.owner === 'player' && dist(pos, ball) <= p.tackleRange && !isShielded(pos, s, params);
+  // Il compagno che tiene palla si contrasta come il giocatore, ma non la copre col corpo.
+  const exposed =
+    s.ball.owner === 'mate' || (s.ball.owner === 'player' && !isShielded(pos, s, params));
+  const canTackle = exposed && dist(pos, ball) <= p.tackleRange;
   return {
     ...d,
     pos,
@@ -81,9 +83,10 @@ function aroundBody(from: Vec, target: Vec, body: Vec, bodyRadius: number, maxSt
 
 /** Palla persa se un difensore è rimasto sulla palla per tackleDelayTicks passi di fila. */
 export function resolveTackles(s: ActionState, params: Params): void {
-  if (s.outcome || s.ball.owner !== 'player') return;
+  const owner = s.ball.owner;
+  if (s.outcome || (owner !== 'player' && owner !== 'mate')) return;
   if (!s.defenders.some((d) => d.tackleTicks >= params.defender.tackleDelayTicks)) return;
-  s.outcome = { kind: 'lost', cause: tackleCause(s, params) };
+  s.outcome = { kind: 'lost', cause: owner === 'mate' ? 'mate_tackled' : tackleCause(s, params) };
   s.ball.vel = { x: 0, y: 0 };
   s.events.push({ type: 'tackle' });
 }

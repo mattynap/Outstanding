@@ -15,6 +15,7 @@ export const CAUSE_TEXT: Record<CauseCode, string> = {
   pass_lane_blocked: 'Intercettato: il difensore era già sulla linea del passaggio.',
   pass_slow: 'Intercettato: il passaggio era troppo lento.',
   return_missed: "Palla persa: il compagno l'ha ridata dove eri, ma ti eri spostato.",
+  mate_tackled: "Palla persa: il compagno non aveva una linea libera e gliel'hanno tolta.",
   time_up: 'Tempo scaduto.',
 };
 

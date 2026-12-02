@@ -20,6 +20,7 @@ export const ALL_CAUSES = [
   'pass_lane_blocked',
   'pass_slow',
   'return_missed',
+  'mate_tackled',
   'time_up',
 ] as const;
 export type CauseCode = (typeof ALL_CAUSES)[number];

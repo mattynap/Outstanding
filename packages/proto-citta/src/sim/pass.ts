@@ -59,10 +59,14 @@ function meetTime(d: Vec, v: Vec, speed: number): number | undefined {
  * Il compagno tiene la palla dal lato del giocatore, poi la ridà sulla corsa: la destinazione
  * si fissa quando calcia, da posizione e velocità del giocatore in quel tick.
  */
-export function stepMateHold(s: ActionState, params: Params): void {
+/** La palla tenuta dal compagno sta dal lato del giocatore. */
+export function placeMateBall(s: ActionState, params: Params): void {
   const toPlayer = norm(sub(s.player.pos, s.mate.pos));
   s.ball.pos = add(s.mate.pos, scale(toPlayer, params.pass.mateBallOffset));
   s.ball.vel = { x: 0, y: 0 };
+}
+
+export function stepMateHold(s: ActionState, params: Params): void {
   s.mate.holdTicks = Math.max(0, s.mate.holdTicks - 1);
   if (s.mate.holdTicks > 0) return;
   const speed = passSpeed(s.skills.passing, params);

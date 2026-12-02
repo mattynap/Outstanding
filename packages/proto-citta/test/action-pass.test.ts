@@ -9,7 +9,7 @@ import {
   receiveRadius,
 } from '../src/sim/pass';
 import type { ActionState, Skills, TickInput, Vec } from '../src/sim/types';
-import { dist, norm } from '../src/sim/vec';
+import { add, dist, norm, scale, sub } from '../src/sim/vec';
 
 const STILL: TickInput = { move: { x: 0, y: 0 } };
 const PASS: TickInput = { ...STILL, pass: true };
@@ -590,5 +590,107 @@ describe('the mate chooses when to give it back', () => {
     const mid = { x: (kick.ball.pos.x + t.x) / 2, y: (kick.ball.pos.y + t.y) / 2 };
     const s = until({ ...kick, defenders: [still(mid)] }, 'intercepted', STILL, FROZEN);
     expect(s.outcome?.kind).toBe('intercepted');
+  });
+});
+
+describe('the mate can be tackled while he holds the ball', () => {
+  const frozen = (pass: Partial<Params['pass']> = {}) =>
+    withParams({
+      defender: { ...PARAMS.defender, speed: 0 },
+      pass: { ...PARAMS.pass, ...pass },
+    });
+  const still = (pos: Vec) => ({
+    pos,
+    vel: { x: 0, y: 0 },
+    stunnedTicks: 0,
+    pressTicks: 0,
+    tackleTicks: 0,
+  });
+  /** Il compagno ha appena ricevuto; `place` mette un difensore fermo rispetto alla palla tenuta. */
+  function mateHasIt(p: Params, place?: (ball: Vec, toPlayer: Vec) => Vec): ActionState {
+    const s = until(step(start({ params: p }), PASS, p), 'received', STILL, p);
+    expect(s.ball.owner).toBe('mate');
+    if (!place) return s;
+    const toPlayer = norm(sub(s.player.pos, s.mate.pos));
+    const ball = add(s.mate.pos, scale(toPlayer, p.pass.mateBallOffset));
+    return { ...s, defenders: [still(place(ball, toPlayer))] };
+  }
+  const behind = (d: number) => (ball: Vec, toPlayer: Vec) => add(ball, scale(toPlayer, -d));
+
+  it('a defender on the ball for tackleDelayTicks takes it: the action is lost', () => {
+    const p = frozen();
+    const got = mateHasIt(p, (ball) => ball);
+    const s = until(got, 'never', STILL, p);
+    expect(s.outcome).toEqual({ kind: 'lost', cause: 'mate_tackled' });
+    expect(has(s, 'tackle')).toBe(true);
+    expect(has(s, 'pass')).toBe(false);
+    expect(s.tick - got.tick).toBe(PARAMS.defender.tackleDelayTicks);
+    expect(s.ball.owner).toBe('mate');
+  });
+
+  it('just outside the tackle range nobody takes it', () => {
+    const p = frozen({ mateHoldTicks: 600 });
+    let s = mateHasIt(p, behind(PARAMS.defender.tackleRange + 0.05));
+    for (let i = 0; i < 300; i++) s = step(s, STILL, p);
+    expect(s.outcome).toBeUndefined();
+    expect(s.ball.owner).toBe('mate');
+    expect(s.defenders[0]!.tackleTicks).toBe(0);
+  });
+
+  it('a pass that leaves before the tackle completes is safe', () => {
+    // A portata della palla ma fuori dalla linea: il compagno calcia prima dei tick del contrasto.
+    const hold = PARAMS.defender.tackleDelayTicks - 4;
+    const p = frozen({ mateHoldTicks: hold });
+    const got = mateHasIt(p, behind(PARAMS.defender.tackleRange - 0.05));
+    const kick = until(got, 'pass', STILL, p);
+    expect(kick.ball.pass?.from).toBe('mate');
+    expect(kick.tick - got.tick).toBe(hold);
+    const end = until(kick, 'received', STILL, p);
+    expect(end.ball.owner).toBe('player');
+    expect(end.outcome).toBeUndefined();
+    expect(end.defenders[0]!.tackleTicks).toBe(0);
+  });
+
+  it('the range is measured on the ball of this tick, while the player moves around', () => {
+    const p = frozen({ mateHoldTicks: 600 });
+    let s = mateHasIt(p, behind(PARAMS.defender.tackleRange - 0.02));
+    const side: TickInput = { move: norm({ x: 1, y: 1 }) };
+    let counted = 0;
+    for (let i = 0; i < 120 && !s.outcome; i++) {
+      s = step(s, side, p);
+      const d = s.defenders[0]!;
+      const inRange = dist(d.pos, s.ball.pos) <= PARAMS.defender.tackleRange;
+      expect(d.tackleTicks > 0).toBe(inRange);
+      if (inRange) counted++;
+    }
+    expect(counted).toBeGreaterThan(0);
+  });
+
+  it('a stunned defender on the ball does not tackle', () => {
+    const p = frozen({ mateHoldTicks: 600 });
+    const got = mateHasIt(p, (ball) => ball);
+    let s: ActionState = {
+      ...got,
+      defenders: got.defenders.map((d) => ({ ...d, stunnedTicks: 100000 })),
+    };
+    for (let i = 0; i < 60; i++) s = step(s, STILL, p);
+    expect(s.outcome).toBeUndefined();
+  });
+
+  it('with the real defender, a mate who waits too long loses the ball', () => {
+    // Attesa lunghissima al posto di una linea chiusa: il difensore pressa, affonda e contrasta.
+    const p = withParams({ pass: { ...PARAMS.pass, mateHoldTicks: 600 } });
+    const s0 = createAction(
+      { player: { x: 0, y: 12 }, mate: { x: -7, y: 17 }, defenders: [{ x: 0, y: 17 }] },
+      INITIAL_SKILLS,
+      p,
+    );
+    const got = until(step(s0, PASS, p), 'received', STILL, p);
+    expect(got.ball.owner).toBe('mate');
+    const s = until(got, 'never', STILL, p, 900);
+    expect(s.outcome).toEqual({ kind: 'lost', cause: 'mate_tackled' });
+    const waited = s.tick - got.tick;
+    expect(waited).toBeGreaterThan(PARAMS.pass.mateHoldTicks + PARAMS.defender.tackleDelayTicks);
+    expect(waited).toBeLessThan(180);
   });
 });

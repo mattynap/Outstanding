@@ -11,7 +11,14 @@ import {
   shotOutcome,
   shotSpeed,
 } from './shot';
-import { passLaneBlocked, passSpeed, passWindupTicks, stepMateHold, stepPassBall } from './pass';
+import {
+  passLaneBlocked,
+  passSpeed,
+  passWindupTicks,
+  placeMateBall,
+  stepMateHold,
+  stepPassBall,
+} from './pass';
 import type { ActionSetup, ActionState, Skills, TickInput } from './types';
 import { add, clamp, lerp, norm, scale, sub } from './vec';
 
@@ -152,6 +159,8 @@ export function step(state: ActionState, input: TickInput, params: Params = PARA
   if (s.ball.owner === 'player') {
     s.ball.vel = { ...s.player.vel };
     s.ball.pos = add(s.player.pos, scale(s.player.facing, ballOffset(s.skills, params)));
+  } else if (s.ball.owner === 'mate') {
+    placeMateBall(s, params);
   }
   // I difensori si muovono sulla palla di questo tick e prima del suo volo: chi entra
   // sulla linea adesso intercetta già in questo passo.

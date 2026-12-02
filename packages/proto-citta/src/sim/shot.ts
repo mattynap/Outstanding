@@ -79,12 +79,17 @@ export function firstBallContact(
 }
 
 function sideExit(from: Vec, to: Vec, halfWidth: number): number | undefined {
-  if (Math.abs(to.x) <= halfWidth && to.y >= 0) return undefined;
+  // In un angolo il segmento supera due bordi: vale quello attraversato per primo.
+  let t: number | undefined;
   if (Math.abs(to.x) > halfWidth) {
     const edge = to.x > 0 ? halfWidth : -halfWidth;
-    return clamp((edge - from.x) / (to.x - from.x), 0, 1);
+    t = clamp((edge - from.x) / (to.x - from.x), 0, 1);
   }
-  return clamp(from.y / (from.y - to.y), 0, 1);
+  if (to.y < 0) {
+    const tBack = clamp(from.y / (from.y - to.y), 0, 1);
+    t = t === undefined ? tBack : Math.min(t, tBack);
+  }
+  return t;
 }
 
 export function pointAt(from: Vec, to: Vec, t: number): Vec {

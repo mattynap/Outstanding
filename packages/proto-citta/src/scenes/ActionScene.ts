@@ -180,6 +180,7 @@ export class ActionScene extends Phaser.Scene {
     this.cur = createAction(SETUP, skills);
     this.prev = this.cur;
     this.acc = 0;
+    this.router.dropPending();
     this.trails.clear();
     this.lastShot = undefined;
     this.dribbleNoteUntil = 0;

@@ -93,6 +93,11 @@ export class PointerRouter {
     return out;
   }
 
+  /** Scarta i comandi non ancora letti: un'azione nuova non eredita lo swipe di quella finita. */
+  dropPending(): void {
+    this.pending = {};
+  }
+
   joystick(): { origin: { x: number; y: number }; current: { x: number; y: number } } | undefined {
     if (this.joystickId === undefined) return undefined;
     const s = this.pointers.get(this.joystickId)!.samples;

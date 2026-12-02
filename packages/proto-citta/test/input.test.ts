@@ -209,4 +209,17 @@ describe('pointer router', () => {
     expect(r.takeTickInput().shoot).toBeDefined();
     expect(r.takeTickInput().shoot).toBeUndefined();
   });
+
+  it('dropping pending commands keeps the joystick', () => {
+    const r = router();
+    r.down(1, 100, 700, 0);
+    r.move(1, 100, 640, 16);
+    swipe(r, 2, [300, 600], [300, 540], [300, 480]);
+    r.down(3, HOT.dribbleButton.x, HOT.dribbleButton.y, 100);
+    r.dropPending();
+    const input = r.takeTickInput();
+    expect(input.shoot).toBeUndefined();
+    expect(input.dribble).toBeUndefined();
+    expect(input.move.y).toBeGreaterThan(0);
+  });
 });

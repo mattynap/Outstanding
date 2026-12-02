@@ -5,6 +5,18 @@ Tutte le modifiche rilevanti del progetto. Formato ispirato a
 
 ## [Non rilasciato]
 
+### Prototipo città, tappa 1
+
+- Pacchetto `packages/proto-citta` (Vite + Phaser 4): una singola azione d'attacco giocabile sul
+  telefono in verticale, con joystick a sinistra, swipe per tirare, pulsante dribbling e tocco sul
+  compagno. Simulazione a passi fissi, deterministica, separata dal disegno.
+- Giocatore, compagno, un difensore che pressa e contrasta, portiere; uno-due con ritorno sulla
+  corsa, palla del passaggio mancato che frena e si rincorre.
+- Ogni esito mostra la sua causa: gol, parata, fuori, palo, tiro debole o respinto, palla persa,
+  passaggio intercettato, tempo scaduto.
+- Verifica nel browser a 390×844 di sei esiti con il banner giusto:
+  `reports/proto-citta/tappa1-browser.png`. Tarature provvisorie, prova sul telefono in corso.
+
 ### App – Home a capitoli
 
 - La home segue il ciclo a capitoli: "Vai al prossimo stop" fa scorrere le settimane e si ferma per

@@ -105,6 +105,17 @@ describe('shot', () => {
     expect(c?.index).toBe(1);
   });
 
+  it('ball leaving through a corner stops at the first edge it crosses', () => {
+    const s = createAction(
+      { player: { x: 0, y: 18 }, mate: { x: -8, y: 14 }, defenders: [] },
+      INITIAL_SKILLS,
+    );
+    // Il segmento supera prima y = 0 (t = 1/6) e poi il bordo laterale (t = 1/2).
+    const c = firstBallContact(s, { x: 19.9, y: 0.05 }, { x: 20.1, y: -0.25 }, PARAMS);
+    expect(c?.kind).toBe('side');
+    expect(c?.t).toBeCloseTo(1 / 6, 9);
+  });
+
   describe('windup and recovery', () => {
     const UP = { move: { x: 0, y: 1 } };
     const AIM = { dir: { x: 0, y: 1 }, power: 1, curve: 0 };

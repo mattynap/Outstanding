@@ -48,7 +48,7 @@ export type SimEvent =
   | { type: 'shot' }
   | { type: 'save' }
   | { type: 'post' }
-  | { type: 'parry' }
+  | { type: 'parry'; speed: number }
   | { type: 'tackle' }
   | { type: 'pass' }
   | { type: 'received'; by: 'mate' | 'player' }

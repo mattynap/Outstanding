@@ -27,7 +27,7 @@ import {
   stepPassBall,
 } from './pass';
 import type { ActionSetup, ActionState, Skills, TickInput } from './types';
-import { add, clamp, lerp, norm, scale, sub } from './vec';
+import { add, clamp, len, lerp, norm, scale, sub } from './vec';
 
 export const INITIAL_SKILLS: Skills = { shooting: 40, dribbling: 40, passing: 40, control: 40 };
 
@@ -229,10 +229,10 @@ export function step(state: ActionState, input: TickInput, params: Params = PARA
         s.events.push({ type: 'post' });
       } else if (kind === 'keeper' && !keeperHolds(s.ball.vel, at, s.keeper.pos, params)) {
         // Respinta: la palla resta in gioco, come dopo il palo.
+        s.events.push({ type: 'parry', speed: len(s.ball.vel) });
         s.ball.vel = parryOffKeeper(s.ball.vel, at, s.keeper, params);
         delete s.ball.shot;
         s.ball.loose = { from: 'keeper' };
-        s.events.push({ type: 'parry' });
       } else {
         s.outcome = shotOutcome(kind, at, s.ball.vel, params);
         s.ball.vel = { x: 0, y: 0 };

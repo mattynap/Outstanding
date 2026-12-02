@@ -42,7 +42,7 @@ export const PARAMS = {
     reach: 0.9,
     reactionTicks: 8,
     // Trattiene il tiro che gli passa entro holdRadius dal centro o che non supera holdSpeed;
-    // gli altri li respinge, con la palla che riparte smorzata di parryRestitution.
+    // gli altri li respinge: la parte di velocità che va verso di lui torna ridotta a parryRestitution.
     holdRadius: 0.45,
     holdSpeed: 14,
     parryRestitution: 0.35,

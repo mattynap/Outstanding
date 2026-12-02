@@ -67,13 +67,29 @@ describe('keeper: hold or parry', () => {
     expect(len(sub(s.ball.pos, KEEPER))).toBeCloseTo(k.reach, 6);
   });
 
-  it('the parry is the mirror of the impact on his reach, damped', () => {
+  it('the parry damps only the part of the speed that goes into him', () => {
     const s = run(shotPast(k.reach * 0.7, STRONG), 60, parried);
     const n = norm(sub(s.ball.pos, KEEPER));
     const v = { x: 0, y: STRONG };
-    const expected = scale(sub(v, scale(n, 2 * dot(v, n))), k.parryRestitution);
+    const expected = sub(v, scale(n, (1 + k.parryRestitution) * dot(v, n)));
     expect(s.ball.vel.x).toBeCloseTo(expected.x, 6);
     expect(s.ball.vel.y).toBeCloseTo(expected.y, 6);
+  });
+
+  it('a ball barely touched keeps more speed than one parried almost head-on', () => {
+    const grazed = run(shotPast(k.reach * 0.98, STRONG), 60, parried);
+    const frontal = run(shotPast(k.holdRadius + 0.02, STRONG), 60, parried);
+    expect(len(grazed.ball.vel)).toBeGreaterThan(STRONG * 0.9);
+    expect(len(frontal.ball.vel)).toBeLessThan(STRONG * 0.65);
+    expect(len(grazed.ball.vel)).toBeGreaterThan(len(frontal.ball.vel));
+  });
+
+  it('the parry event carries the impact speed, even when shot and parry share a tick', () => {
+    const s = shotPast(k.holdRadius + 0.1, STRONG);
+    // Palla già sul bordo del suo raggio: il contatto arriva nel primo passo.
+    const close = { ...s, ball: { ...s.ball, pos: { x: s.ball.pos.x, y: f.goalLineY - k.reach } } };
+    const after = step(close, STILL);
+    expect(after.events).toContainEqual({ type: 'parry', speed: STRONG });
   });
 
   it('same impact, same parry', () => {
@@ -82,11 +98,13 @@ describe('keeper: hold or parry', () => {
     expect(a.ball).toEqual(b.ball);
   });
 
-  it('a parry closer to the centre comes back into the field, a wider one goes sideways', () => {
+  it('a parry closer to the centre sends the ball sideways, a wider one lets it run on', () => {
     const near = run(shotPast(k.holdRadius + 0.05, STRONG), 60, parried);
     const wide = run(shotPast(k.reach * 0.95, STRONG), 60, parried);
-    expect(near.ball.vel.y).toBeLessThan(0);
-    expect(wide.ball.vel.y).toBeGreaterThan(0);
+    // Sempre via dal portiere, dalla parte in cui la palla lo ha passato.
+    expect(near.ball.vel.x).toBeGreaterThan(Math.abs(near.ball.vel.y));
+    expect(wide.ball.vel.y).toBeGreaterThan(Math.abs(wide.ball.vel.x));
+    expect(wide.ball.vel.x).toBeGreaterThan(0);
   });
 
   it('a keeper on the move parries away from his own hands: the ball leaves him', () => {

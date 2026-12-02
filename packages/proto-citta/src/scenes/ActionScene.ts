@@ -60,6 +60,7 @@ const FONT = 'ui-monospace, Menlo, monospace';
 type Rect = { x: number; y: number; w: number; h: number };
 type Trail = { pts: { x: number; y: number; t: number }[]; endedAt?: number };
 
+const speedOf = (s: ActionState): number => Math.hypot(s.ball.vel.x, s.ball.vel.y);
 const lerpVec = (a: Vec, b: Vec, t: number): Vec => ({
   x: lerp(a.x, b.x, t),
   y: lerp(a.y, b.y, t),
@@ -172,8 +173,10 @@ export class ActionScene extends Phaser.Scene {
       // A esito deciso step restituisce lo stesso stato: i suoi eventi sono già stati visti.
       for (const e of this.cur === this.prev ? [] : this.cur.events) {
         if (e.type === 'shot') this.noteShot(this.cur);
-        if (e.type === 'post') this.noteBounce(this.cur, PARAMS.rebound.postRestitution);
-        if (e.type === 'parry') this.noteBounce(this.cur, PARAMS.keeper.parryRestitution);
+        if (e.type === 'post') {
+          this.noteBounce(this.cur, speedOf(this.cur) / PARAMS.rebound.postRestitution);
+        }
+        if (e.type === 'parry') this.noteBounce(this.cur, e.speed);
         if (e.type !== 'dribble') continue;
         this.dribbleNote
           .setText(DRIBBLE_TEXT[e.result])
@@ -258,8 +261,7 @@ export class ActionScene extends Phaser.Scene {
    * Sbuffo nel punto dell'urto (palo o respinta del portiere), grande quanto la velocità d'impatto.
    * Nel tick dell'evento la palla è ferma su quel punto con la velocità già riflessa.
    */
-  private noteBounce(s: ActionState, restitution: number): void {
-    const hitSpeed = Math.hypot(s.ball.vel.x, s.ball.vel.y) / restitution;
+  private noteBounce(s: ActionState, hitSpeed: number): void {
     this.lastPost = {
       origin: { ...s.ball.pos },
       power: hitSpeed / PARAMS.shot.maxSpeed,

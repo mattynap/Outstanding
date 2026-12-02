@@ -15,8 +15,14 @@ Fisica della palla in `packages/proto-citta`, decisa con l'utente il 2026-12-02.
 - Portiere: trattiene se il tiro gli passa entro `holdRadius` dal centro o non supera `holdSpeed`;
   altrimenti respinge e la palla resta libera. Criterio scelto dall'utente ("centralità + velocità").
 - Valori provvisori, confermati solo come tali: velocità costante prima dell'urto, restituzione del
-  palo 0,6, frenata 16, "palo e fuori" per l'uscita laterale. Miei, non ancora visti dall'utente:
-  `holdRadius` 0,45, `holdSpeed` 14, `parryRestitution` 0,35.
+  palo 0,6, frenata 16, "palo e fuori" per l'uscita laterale; per il portiere `holdRadius` 0,45,
+  `holdSpeed` 14, `parryRestitution` 0,35 ("prima taratura").
+- Respinta: si smorza solo la componente verso il portiere (la palla sfiorata conserva velocità).
+  L'urto si calcola nel riferimento del portiere in movimento e si torna alle coordinate del campo;
+  nessun bonus aggiunto per impedirgli di riprendere la palla.
+- Stesso istante: precedenza a chi difende solo per parità esatta, mai estesa a contatti vicini.
+- Nessuna protezione temporanea per chi recupera la palla: perderla vicino al portiere o portarla
+  oltre il fondo è una conseguenza leggibile. "Respinta fuori" resta una parata.
 
 **Why:** l'utente vuole azioni che continuano finché la palla è giocabile, leggibili e ripetibili.
 

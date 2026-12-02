@@ -11,7 +11,7 @@ export const CAUSE_TEXT: Record<CauseCode, string> = {
   carried_saved: 'Bloccata: hai portato la palla a portata del portiere.',
   shot_saved: 'Parata: il portiere arrivava su quel tiro.',
   rebound_saved: 'Sulla palla libera è arrivato prima il portiere.',
-  parried_out: 'Respinta fuori: il portiere ci è arrivato di lato.',
+  parried_out: 'Respinta del portiere: palla fuori.',
   shot_too_weak: 'Tiro troppo debole: lo swipe era lento.',
   shot_blocked: "Respinto: c'era un difensore sulla traiettoria.",
   shot_backward: 'Fuori: hai calciato lontano dalla porta.',

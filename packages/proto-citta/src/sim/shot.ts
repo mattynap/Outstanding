@@ -31,9 +31,7 @@ export function bounceOffPost(vel: Vec, at: Vec, post: Vec, params: Params): Vec
 
 function bounceOff(vel: Vec, at: Vec, centre: Vec, restitution: number): Vec {
   const n = norm(sub(at, centre));
-  const towards = dot(vel, n);
-  // Chi si sta già allontanando dall'ostacolo non viene rimandato contro: perde solo velocità.
-  return scale(towards < 0 ? sub(vel, scale(n, 2 * towards)) : vel, restitution);
+  return scale(sub(vel, scale(n, 2 * dot(vel, n))), restitution);
 }
 
 /**
@@ -50,13 +48,19 @@ export function keeperHolds(vel: Vec, at: Vec, keeper: Vec, params: Params): boo
 }
 
 /**
- * Velocità dopo la respinta in `at`: riflessa sul raggio d'azione del portiere e smorzata.
- * L'urto si calcola rispetto al portiere che si muove, come contro una parete mobile: così la
- * palla si stacca sempre dalle sue mani e la sua corsa la spinge dalla parte in cui sta andando.
+ * Velocità dopo la respinta in `at`, sul raggio d'azione del portiere. Si smorza solo la parte
+ * della velocità che va verso di lui: la palla sfiorata conserva quasi tutta la sua corsa, quella
+ * presa di fronte torna piano. L'urto si calcola nel riferimento del portiere in movimento, come
+ * contro una parete mobile, e poi si torna alle coordinate del campo.
  */
 export function parryOffKeeper(vel: Vec, at: Vec, keeper: Mover, params: Params): Vec {
-  const relative = bounceOff(sub(vel, keeper.vel), at, keeper.pos, params.keeper.parryRestitution);
-  return add(keeper.vel, relative);
+  const n = norm(sub(at, keeper.pos));
+  const relative = sub(vel, keeper.vel);
+  const towards = dot(relative, n);
+  // Chi si sta già allontanando da lui non viene toccato.
+  if (towards >= 0) return vel;
+  const bounced = sub(relative, scale(n, (1 + params.keeper.parryRestitution) * towards));
+  return add(keeper.vel, bounced);
 }
 
 /** Lo scarto dipende dalla curvatura dello swipe; l'abilità lo riduce, non allarga la porta. */

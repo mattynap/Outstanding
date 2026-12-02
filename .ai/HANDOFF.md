@@ -23,8 +23,7 @@ palo, respinta del portiere e contrasto lasciano continuare l'azione.
   (visto nella scena). Nelle sonde chi reagisce riconquista nell'87–100% dei casi. Da giudicare giocando,
   non da compensare col recupero del difensore.
 - Valori provvisori mai provati dall'utente: elenco nella memoria citata sopra e in `src/sim/params.ts`.
-- Non confermati da prima: freno della palla, tiro, dribbling, fuga, scartare il portiere. Tempi dei gesti: non
-  toccarli senza l'utente.
+- Non confermati: freno palla, tiro, dribbling, fuga, scartare il portiere. Tempi dei gesti: solo con l'utente.
 - I 7 test rossi da `progression.json`: chi ha fatto la modifica e se va tenuta.
 - Non committare: iOS, `progression.json`, report e research_notes esterni, `docs/superpowers/*ios*`, .DS_Store,
   `founder-*`, `.impeccable/`, `.superpowers/`. `CHANGELOG.md`: in stage solo il proprio hunk. `dev` intoccato.

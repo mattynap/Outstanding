@@ -155,8 +155,9 @@ describe('pass', () => {
     expect(receiveRadius(0)).toBeLessThan(1);
     expect(receiveRadius(100)).toBeGreaterThan(1);
     const low = run(0);
-    expect(low.ball.owner).not.toBe('mate');
-    expect(low.outcome).toEqual({ kind: 'lost', cause: 'pass_slow' });
+    // Mancata: resta libera in campo, l'azione non finisce.
+    expect(low.ball.owner).toBe('none');
+    expect(low.outcome).toBeUndefined();
     expect(run(100).ball.owner).toBe('mate');
   });
 
@@ -203,11 +204,12 @@ describe('pass', () => {
     expect(s.outcome).toBeUndefined();
   });
 
-  it('turning back after the mate kicks loses the ball: return missed', () => {
+  it('turning back after the mate kicks misses the ball, which stays loose', () => {
     let s = until(step(start(), PASS), 'received');
     s = until(s, 'pass', { move: { x: 0, y: 1 } });
-    s = until(s, 'never', { move: { x: 0, y: -1 } });
-    expect(s.outcome).toEqual({ kind: 'lost', cause: 'return_missed' });
+    s = until(s, 'received', { move: { x: 0, y: -1 } });
+    expect(s.ball.owner).toBe('none');
+    expect(s.outcome).toBeUndefined();
   });
 
   it('a loose return ball is picked up by getting close to it', () => {
@@ -400,5 +402,119 @@ describe('return pass onto the run', () => {
   it('a ball slower than the runner falls back to his feet', () => {
     const player = { pos: { x: 0, y: 15 }, vel: { x: 0, y: 6 } };
     expect(leadTarget({ x: 0, y: 5 }, player, 5, PARAMS)).toEqual(player.pos);
+  });
+});
+
+describe('a missed pass slows down and can be chased', () => {
+  const UP: TickInput = { move: { x: 0, y: 1 } };
+  const speedOf = (s: ActionState) => Math.hypot(s.ball.vel.x, s.ball.vel.y);
+  const past = (s: ActionState) =>
+    (s.ball.pass!.target.x - s.ball.pos.x) * s.ball.vel.x +
+      (s.ball.pass!.target.y - s.ball.pos.y) * s.ball.vel.y <=
+    0;
+
+  /** Ritorno del compagno calciato sulla corsa in avanti: lo stato del tick del calcio. */
+  function returnKick(opts: Parameters<typeof start>[0] = {}): ActionState {
+    let s = until(step(start(opts), PASS), 'received');
+    s = until(s, 'pass', UP);
+    expect(s.ball.pass?.from).toBe('mate');
+    return s;
+  }
+
+  /** Giocatore fermo dopo il calcio: la palla supera il punto e resta libera fino a fermarsi. */
+  function missAndStop(): ActionState {
+    let s = returnKick();
+    for (let i = 0; i < 400 && !s.outcome && speedOf(s) > 0; i++) s = step(s, STILL);
+    return s;
+  }
+
+  it('full speed up to the target, then it loses looseDecel every second', () => {
+    let s = returnKick();
+    const full = passSpeed(INITIAL_SKILLS.passing);
+    const dir = norm(s.ball.vel);
+    let slowed = 0;
+    for (let i = 0; i < 200 && speedOf(s) > 0; i++) {
+      const wasPast = past(s);
+      const before = speedOf(s);
+      s = step(s, STILL);
+      if (!wasPast) {
+        expect(speedOf(s)).toBeCloseTo(full, 9);
+        continue;
+      }
+      slowed++;
+      expect(speedOf(s)).toBeCloseTo(Math.max(0, before - PARAMS.pass.looseDecel * PARAMS.dt), 9);
+      if (speedOf(s) > 0) {
+        expect(norm(s.ball.vel).x).toBeCloseTo(dir.x, 9);
+        expect(norm(s.ball.vel).y).toBeCloseTo(dir.y, 9);
+      }
+    }
+    expect(slowed).toBe(Math.ceil(full / (PARAMS.pass.looseDecel * PARAMS.dt)));
+  });
+
+  it('it stops on the pitch and the action stays open', () => {
+    let s = missAndStop();
+    const target = s.ball.pass!.target;
+    const full = passSpeed(INITIAL_SKILLS.passing);
+    expect(s.outcome).toBeUndefined();
+    expect(s.ball.owner).toBe('none');
+    // Spazio di frenata: v² / 2a, a meno di un passo.
+    expect(dist(s.ball.pos, target)).toBeCloseTo((full * full) / (2 * PARAMS.pass.looseDecel), 0);
+    const at = { ...s.ball.pos };
+    for (let i = 0; i < 120; i++) s = step(s, STILL);
+    expect(s.ball.pos).toEqual(at);
+    expect(s.outcome).toBeUndefined();
+  });
+
+  it('the player who missed it runs after it and gets it back, with the same reception radius', () => {
+    let s = returnKick();
+    let closest = Infinity;
+    for (let i = 0; i < 600 && !s.outcome && s.ball.owner !== 'player'; i++) {
+      const chase = past(s)
+        ? norm({ x: s.ball.pos.x - s.player.pos.x, y: s.ball.pos.y - s.player.pos.y })
+        : { x: 0, y: 0 };
+      s = step(s, { move: chase });
+      if (s.ball.pass) closest = Math.min(closest, dist(s.ball.pos, s.player.pos));
+    }
+    expect(s.events).toContainEqual({ type: 'received', by: 'player' });
+    expect(s.outcome).toBeUndefined();
+    expect(closest).toBeGreaterThan(receiveRadius(INITIAL_SKILLS.passing));
+  });
+
+  it("the player's own missed pass slows down too and he can pick it up", () => {
+    let s = until(step(start(), PASS), 'pass');
+    s = { ...s, mate: { ...s.mate, pos: { x: 15, y: 2 } } };
+    for (let i = 0; i < 400 && !s.outcome && speedOf(s) > 0; i++) s = step(s, STILL);
+    expect(s.outcome).toBeUndefined();
+    expect(speedOf(s)).toBe(0);
+    for (let i = 0; i < 600 && s.ball.owner !== 'player'; i++) {
+      s = step(s, {
+        move: norm({ x: s.ball.pos.x - s.player.pos.x, y: s.ball.pos.y - s.player.pos.y }),
+      });
+    }
+    expect(s.events).toContainEqual({ type: 'received', by: 'player' });
+  });
+
+  it('a defender who gets to the stopped ball first wins it', () => {
+    const stopped = missAndStop();
+    const near = { x: stopped.ball.pos.x + 3, y: stopped.ball.pos.y };
+    let s: ActionState = {
+      ...stopped,
+      defenders: [
+        { pos: near, vel: { x: 0, y: 0 }, stunnedTicks: 0, pressTicks: 0, tackleTicks: 0 },
+      ],
+    };
+    s = until(s, 'intercepted');
+    expect(s.outcome?.kind).toBe('intercepted');
+  });
+
+  it('a ball that reaches the line before stopping is still lost', () => {
+    let s = returnKick();
+    // Già oltre la destinazione, a mezzo metro dalla linea laterale e ancora veloce.
+    const x = PARAMS.field.halfWidth - 0.5;
+    s = { ...s, ball: { ...s.ball, pos: { x, y: 20 }, vel: { x: 8, y: 0 } } };
+    expect(past(s)).toBe(true);
+    s = until(s, 'never', STILL);
+    expect(s.outcome).toEqual({ kind: 'lost', cause: 'return_missed' });
+    expect(s.ball.pos.x).toBeCloseTo(PARAMS.field.halfWidth, 9);
   });
 });

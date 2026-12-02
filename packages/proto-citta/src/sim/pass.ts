@@ -1,7 +1,7 @@
 import { PARAMS, type Params } from './params';
 import { pointAt, segmentCircleEntry } from './shot';
 import type { ActionState, Mover, Vec } from './types';
-import { add, clamp, distPointSegment, dot, lerp, norm, scale, sub } from './vec';
+import { add, clamp, distPointSegment, dot, len, lerp, norm, scale, sub } from './vec';
 
 const skillT = (passing: number): number => clamp(passing / 100, 0, 1);
 
@@ -95,6 +95,11 @@ function fieldExit(from: Vec, to: Vec, params: Params): number | undefined {
 export function stepPassBall(s: ActionState, params: Params): void {
   const pass = s.ball.pass;
   if (!pass) return;
+  // Oltre la destinazione nessuno l'ha presa: rallenta fino a fermarsi, così si può rincorrere.
+  if (dot(sub(pass.target, s.ball.pos), s.ball.vel) <= 0) {
+    const speed = Math.max(0, len(s.ball.vel) - params.pass.looseDecel * params.dt);
+    s.ball.vel = scale(norm(s.ball.vel), speed);
+  }
   const from = s.ball.pos;
   const to = add(from, scale(s.ball.vel, params.dt));
   type Hit = { t: number; who: 'defender' | 'mate' | 'player' | 'out' };

@@ -61,6 +61,8 @@ export const PARAMS = {
     receiveRadiusAt100: 1.2,
     mateHoldTicks: 60,
     mateBallOffset: 0.6,
+    // Frenata in m/s² della palla che ha superato la destinazione senza essere ricevuta.
+    looseDecel: 16,
     // Tempi del gesto in tick: più breve del tiro, la gamba carica meno.
     windupTicksAt0: 8,
     windupTicksAt100: 4,

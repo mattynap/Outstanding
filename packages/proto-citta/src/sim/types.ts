@@ -8,11 +8,13 @@ export type TickInput = { move: Vec; shoot?: ShotInput; dribble?: true; pass?: t
 export const ALL_CAUSES = [
   'goal',
   'goal_carried',
+  'goal_post',
   'carried_saved',
   'shot_wide_left',
   'shot_wide_right',
   'shot_post',
   'shot_saved',
+  'rebound_saved',
   'shot_too_weak',
   'shot_blocked',
   'shot_backward',
@@ -43,6 +45,7 @@ export type SimEvent =
   | { type: 'windup' }
   | { type: 'shot' }
   | { type: 'save' }
+  | { type: 'post' }
   | { type: 'tackle' }
   | { type: 'pass' }
   | { type: 'received'; by: 'mate' | 'player' }
@@ -97,6 +100,8 @@ export interface ActionState {
     owner: BallOwner;
     shot?: { speed: number };
     pass?: { from: 'player' | 'mate'; target: Vec; laneBlockedAtStart: boolean };
+    /** Palla di nessuno dopo un urto: rotola, rallenta e la prende chi ci arriva per primo. */
+    loose?: { from: 'post' };
   };
   mate: Mover & { holdTicks: number };
   keeper: Mover & { reactTicks: number };

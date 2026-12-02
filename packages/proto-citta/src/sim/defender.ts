@@ -28,8 +28,9 @@ export function updateDefender(d: DefenderState, s: ActionState, params: Params)
   const pressing = dist(d.pos, ball) <= p.pressDistance + p.pressTolerance;
   const pressTicks = pressing ? d.pressTicks + 1 : 0;
   const goal = { x: 0, y: params.field.goalLineY };
+  // Sulla palla di nessuno non c'è un avversario da temporeggiare: ci va diretto.
   const target =
-    pressTicks > p.closeInAfterTicks
+    pressTicks > p.closeInAfterTicks || s.ball.loose
       ? ball
       : add(ball, scale(norm(sub(goal, ball)), p.pressDistance));
 

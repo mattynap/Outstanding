@@ -25,6 +25,9 @@ Tutte le modifiche rilevanti del progetto. Formato ispirato a
 - Compagno fuori dallo schermo: indicatore sul bordo dal suo lato, toccabile per passargli la palla.
 - Il portiere blocca anche la palla condotta, con la portata che usa sui tiri, se ci arriva prima
   della linea. Sull'indicatore del compagno il tocco breve passa, il trascinamento muove.
+- Il palo non chiude più l'azione: la palla rimbalza secondo angolo e velocità d'impatto, rallenta
+  sull'erba ed è di chi ci arriva per primo. Può entrare (palo e dentro), uscire, finire al portiere
+  o al difensore, oppure tornare al giocatore per un secondo tiro. Stesso impatto, stesso rimbalzo.
 
 ### App – Home a capitoli
 

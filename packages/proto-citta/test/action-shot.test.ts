@@ -10,7 +10,13 @@ const STILL = { move: { x: 0, y: 0 } };
 /** Tira dalla posizione della palla verso target e lascia correre fino all'esito. */
 function shootAt(
   target: Vec,
-  opts: { skills?: Partial<Skills>; power?: number; defenders?: Vec[]; params?: Params } = {},
+  opts: {
+    skills?: Partial<Skills>;
+    power?: number;
+    defenders?: Vec[];
+    params?: Params;
+    stopAt?: (s: ActionState) => boolean;
+  } = {},
 ): ActionState {
   const params = opts.params ?? PARAMS;
   const skills = { ...INITIAL_SKILLS, ...opts.skills };
@@ -24,7 +30,7 @@ function shootAt(
   s.player.facing = dir;
   s.ball.pos = add(s.player.pos, scale(dir, ballOffset(skills, params)));
   s = step(s, { move: { x: 0, y: 0 }, shoot: { dir, power: opts.power ?? 1, curve: 0 } }, params);
-  for (let i = 0; i < 300 && !s.outcome; i++) s = step(s, STILL, params);
+  for (let i = 0; i < 300 && !s.outcome && !opts.stopAt?.(s); i++) s = step(s, STILL, params);
   return s;
 }
 
@@ -41,15 +47,19 @@ describe('shot', () => {
     expect(s.outcome).toEqual({ kind: 'wide', cause: 'shot_wide_right' });
   });
 
-  it('post is a post', () => {
-    expect(shootAt({ x: 2.5, y: 30 }).outcome).toEqual({ kind: 'wide', cause: 'shot_post' });
+  it('post is a post: the ball bounces and the action goes on', () => {
+    const hitPost = (s: ActionState) => s.events.some((e) => e.type === 'post');
     const long = withParams({ dt: 1 / 10 });
-    expect(shootAt({ x: 2.5, y: 30 }, { params: long }).outcome).toEqual({
-      kind: 'wide',
-      cause: 'shot_post',
-    });
-    // Palla che entra appena nel raggio del palo dal lato interno: palo, non gol.
-    expect(shootAt({ x: 2.42, y: 30 }, { params: long }).outcome?.cause).toBe('shot_post');
+    // 2.42: palla che entra appena nel raggio del palo dal lato interno, palo e non gol diretto.
+    for (const [x, params] of [
+      [2.5, PARAMS],
+      [2.5, long],
+      [2.42, long],
+    ] as const) {
+      const s = shootAt({ x, y: 30 }, { params, stopAt: hitPost });
+      expect(hitPost(s)).toBe(true);
+      expect(s.outcome).toBeUndefined();
+    }
   });
 
   it('skill reduces scatter', () => {
@@ -114,6 +124,16 @@ describe('shot', () => {
     const c = firstBallContact(s, { x: 19.9, y: 0.05 }, { x: 20.1, y: -0.25 }, PARAMS);
     expect(c?.kind).toBe('side');
     expect(c?.t).toBeCloseTo(1 / 6, 9);
+  });
+
+  it('a shot leaving from the goal line next to the post crosses the line at once', () => {
+    const s = createAction(
+      { player: { x: 0, y: 18 }, mate: { x: -8, y: 14 }, defenders: [] },
+      INITIAL_SKILLS,
+    );
+    const from = { x: PARAMS.field.goalHalfWidth - 0.1, y: PARAMS.field.goalLineY };
+    const c = firstBallContact(s, from, add(from, { x: -0.3, y: 0.3 }), PARAMS);
+    expect(c).toEqual({ kind: 'line', t: 0 });
   });
 
   describe('keeper and post: the first contact along the path decides', () => {

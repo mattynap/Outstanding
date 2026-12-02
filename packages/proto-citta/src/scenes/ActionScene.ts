@@ -89,6 +89,7 @@ export class ActionScene extends Phaser.Scene {
   private trails = new Map<number, Trail>();
   /** Ultimo tiro: punto del contatto, potenza e istante, per sbuffo e scia. */
   private lastShot: { origin: Vec; power: number; at: number } | undefined;
+  private lastPost: { origin: Vec; power: number; at: number } | undefined;
   private lateKick: KickView | undefined;
   private lateKickOf: ActionState | undefined;
   private matePx = { x: 0, y: 0 };
@@ -171,6 +172,7 @@ export class ActionScene extends Phaser.Scene {
       // A esito deciso step restituisce lo stesso stato: i suoi eventi sono già stati visti.
       for (const e of this.cur === this.prev ? [] : this.cur.events) {
         if (e.type === 'shot') this.noteShot(this.cur);
+        if (e.type === 'post') this.notePost(this.cur);
         if (e.type !== 'dribble') continue;
         this.dribbleNote
           .setText(DRIBBLE_TEXT[e.result])
@@ -192,6 +194,7 @@ export class ActionScene extends Phaser.Scene {
     this.router.dropPending();
     this.trails.clear();
     this.lastShot = undefined;
+    this.lastPost = undefined;
     this.dribbleNoteUntil = 0;
     for (const body of BODIES) this.poses[body] = this.animStep(initAnim(), body);
   }
@@ -246,6 +249,16 @@ export class ActionScene extends Phaser.Scene {
     this.lastShot = {
       origin: kickOrigin(s),
       power: k?.kind === 'shot' ? k.shot.power : 0,
+      at: performance.now(),
+    };
+  }
+
+  /** Nel tick dell'evento la palla è ferma sul punto dell'urto con la velocità già riflessa. */
+  private notePost(s: ActionState): void {
+    const hitSpeed = Math.hypot(s.ball.vel.x, s.ball.vel.y) / PARAMS.rebound.postRestitution;
+    this.lastPost = {
+      origin: { ...s.ball.pos },
+      power: hitSpeed / PARAMS.shot.maxSpeed,
       at: performance.now(),
     };
   }
@@ -436,6 +449,11 @@ export class ActionScene extends Phaser.Scene {
       const trail =
         b.ball.shot && !b.outcome ? ballTrail(shot.origin, ball, shot.power) : undefined;
       if (trail) drawBallTrail(this.ballG, cam, trail.tail, ball, trail.width);
+    }
+    const post = this.lastPost;
+    const postPuff = post && impactPuff(post.power, performance.now() - post.at);
+    if (post && postPuff) {
+      drawImpactPuff(this.ballG, cam, post.origin, postPuff.radius, postPuff.alpha);
     }
     drawBall(this.ballG, cam, ball);
 

@@ -35,6 +35,8 @@ export const PARAMS = {
     windupTicksAt100: 7,
     recoverTicks: 16,
   },
+  // Palla libera dopo un urto: quota di velocità che il palo restituisce, frenata sull'erba in m/s².
+  rebound: { postRestitution: 0.6, decel: 16 },
   keeper: { speed: 3, reach: 0.9, reactionTicks: 8 },
   defender: {
     speed: 5.2,

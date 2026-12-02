@@ -1,0 +1,97 @@
+import type { Params } from './params';
+import { receiveRadius } from './pass';
+import {
+  bounceOffPost,
+  pointAt,
+  postCentres,
+  postEntry,
+  segmentCircleEntry,
+  sideExit,
+} from './shot';
+import type { ActionState, Vec } from './types';
+import { add, len, norm, scale } from './vec';
+
+type Hit = {
+  t: number;
+  who: 'defender' | 'keeper' | 'post' | 'player' | 'mate' | 'goal' | 'out';
+  post?: Vec;
+};
+
+/**
+ * Un passo della palla libera dopo un urto: rallenta sull'erba e vince il primo contatto lungo
+ * il segmento percorso. Nessun dado: stessa posizione e stessa velocità, stesso seguito.
+ */
+export function stepLooseBall(s: ActionState, params: Params): void {
+  const f = params.field;
+  const { decel } = params.rebound;
+  const v0 = len(s.ball.vel);
+  const dir = norm(s.ball.vel);
+  const speed = Math.max(0, v0 - decel * params.dt);
+  // Spazio esatto della frenata nel passo: chi si ferma a metà passo percorre v²/2a, non zero.
+  const travel = speed > 0 ? (v0 + speed) * 0.5 * params.dt : (v0 * v0) / (2 * decel);
+  s.ball.vel = scale(dir, speed);
+  const from = s.ball.pos;
+  const to = add(from, scale(dir, travel));
+
+  const hits: Hit[] = [];
+  for (const d of s.defenders) {
+    if (d.stunnedTicks > 0) continue;
+    const t = segmentCircleEntry(d.pos, params.defender.blockRadius, from, to);
+    if (t !== undefined) hits.push({ t, who: 'defender' });
+  }
+  const tk = segmentCircleEntry(s.keeper.pos, params.keeper.reach, from, to);
+  if (tk !== undefined) hits.push({ t: tk, who: 'keeper' });
+  for (const post of postCentres(params)) {
+    const t = postEntry(post, from, to, params);
+    if (t !== undefined) hits.push({ t, who: 'post', post });
+  }
+  // Stessa portata con cui si controlla un passaggio: è la stessa palla da addomesticare.
+  const r = receiveRadius(s.skills.passing, params);
+  for (const who of ['player', 'mate'] as const) {
+    const t = segmentCircleEntry(s[who].pos, r, from, to);
+    if (t !== undefined) hits.push({ t, who });
+  }
+  // Sulla linea è ancora in campo: conta il passo che la supera, anche partendo da lì.
+  if (from.y <= f.goalLineY && to.y > f.goalLineY) {
+    const t = (f.goalLineY - from.y) / (to.y - from.y);
+    const inGoal = Math.abs(pointAt(from, to, t).x) < f.goalHalfWidth;
+    hits.push({ t, who: inGoal ? 'goal' : 'out' });
+  }
+  const tSide = sideExit(from, to, f.halfWidth);
+  if (tSide !== undefined) hits.push({ t: tSide, who: 'out' });
+  // A parità di t vale l'ordine di inserimento: difensore, portiere, palo, recupero, linee.
+  const hit = hits.reduce<Hit | undefined>((b, h) => (!b || h.t < b.t ? h : b), undefined);
+  if (!hit) {
+    s.ball.pos = to;
+    return;
+  }
+  s.ball.pos = pointAt(from, to, hit.t);
+  if (hit.who === 'post' && hit.post) {
+    s.ball.vel = bounceOffPost(s.ball.vel, s.ball.pos, hit.post, params);
+    s.events.push({ type: 'post' });
+    return;
+  }
+  s.ball.vel = { x: 0, y: 0 };
+  switch (hit.who) {
+    case 'player':
+    case 'mate':
+      delete s.ball.loose;
+      s.ball.owner = hit.who;
+      if (hit.who === 'mate') s.mate.holdTicks = params.pass.mateHoldTicks;
+      s.events.push({ type: 'received', by: hit.who });
+      return;
+    case 'defender':
+      s.outcome = { kind: 'lost', cause: 'loose_ball_lost' };
+      s.events.push({ type: 'intercepted' });
+      return;
+    case 'keeper':
+      s.outcome = { kind: 'saved', cause: 'rebound_saved' };
+      s.events.push({ type: 'save' });
+      return;
+    case 'goal':
+      s.outcome = { kind: 'goal', cause: 'goal_post' };
+      return;
+    default:
+      s.outcome = { kind: 'wide', cause: 'shot_post' };
+  }
+}

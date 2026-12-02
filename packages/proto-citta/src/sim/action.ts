@@ -1,13 +1,16 @@
 import { recoverDefenders, resolveTackles, updateDefender } from './defender';
 import { startDribble } from './dribble';
+import { stepLooseBall } from './loose';
 import { bodyRates, steerVelocity, turnFacing } from './movement';
 import { PARAMS, type Params } from './params';
 import {
+  bounceOffPost,
   firstBallContact,
   kickWindupTicks,
   lineCrossingX,
   outOfField,
   pointAt,
+  postCentres,
   segmentCircleEntry,
   shotDirection,
   shotOutcome,
@@ -214,12 +217,24 @@ export function step(state: ActionState, input: TickInput, params: Params = PARA
     if (contact) {
       const at = pointAt(from, to, contact.t);
       s.ball.pos = at;
-      s.outcome = shotOutcome(contact, at, s.ball.vel, params);
-      s.ball.vel = { x: 0, y: 0 };
-      if (contact.kind === 'keeper') s.events.push({ type: 'save' });
+      const kind = contact.kind;
+      if (kind === 'post') {
+        // Il palo non chiude l'azione: da qui la palla è di chi ci arriva.
+        const post = postCentres(params)[contact.index ?? 0]!;
+        s.ball.vel = bounceOffPost(s.ball.vel, at, post, params);
+        delete s.ball.shot;
+        s.ball.loose = { from: 'post' };
+        s.events.push({ type: 'post' });
+      } else {
+        s.outcome = shotOutcome(kind, at, s.ball.vel, params);
+        s.ball.vel = { x: 0, y: 0 };
+        if (kind === 'keeper') s.events.push({ type: 'save' });
+      }
     } else {
       s.ball.pos = to;
     }
+  } else if (s.ball.loose) {
+    stepLooseBall(s, params);
   }
 
   recoverDefenders(s);

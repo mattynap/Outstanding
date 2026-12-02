@@ -1,12 +1,32 @@
 import { PARAMS, type Params } from './params';
 import type { ActionState, Outcome, ShotInput, Vec } from './types';
-import { add, clamp, dot, lerp, rotate, scale, sub } from './vec';
+import { add, clamp, dot, lerp, norm, rotate, scale, sub } from './vec';
 
-export type BallContact = {
-  kind: 'defender' | 'keeper' | 'post' | 'line' | 'side';
-  t: number;
-  index?: number;
-};
+export type ContactKind = 'defender' | 'keeper' | 'post' | 'line' | 'side';
+/** `index`: quale difensore o quale palo (vedi postCentres). */
+export type BallContact = { kind: ContactKind; t: number; index?: number };
+
+export function postCentres(params: Params): Vec[] {
+  const f = params.field;
+  return [-f.goalHalfWidth, f.goalHalfWidth].map((x) => ({ x, y: f.goalLineY }));
+}
+
+/**
+ * Parametro 0..1 in cui la palla urta il palo andandogli incontro, o undefined.
+ * Una palla che parte dalla superficie e si allontana (subito dopo un rimbalzo) non lo urta di nuovo.
+ */
+export function postEntry(post: Vec, from: Vec, to: Vec, params: Params): number | undefined {
+  const t = segmentCircleEntry(post, params.field.postRadius, from, to);
+  if (t === undefined) return undefined;
+  return dot(sub(to, from), sub(pointAt(from, to, t), post)) < 0 ? t : undefined;
+}
+
+/** Velocità dopo l'urto in `at`: riflessa rispetto alla normale del palo e ridotta della restituzione. */
+export function bounceOffPost(vel: Vec, at: Vec, post: Vec, params: Params): Vec {
+  const n = norm(sub(at, post));
+  const reflected = sub(vel, scale(n, 2 * dot(vel, n)));
+  return scale(reflected, params.rebound.postRestitution);
+}
 
 /** Lo scarto dipende dalla curvatura dello swipe; l'abilità lo riduce, non allarga la porta. */
 export function shotDirection(
@@ -62,11 +82,13 @@ export function firstBallContact(
   });
   const tk = segmentCircleEntry(s.keeper.pos, params.keeper.reach, from, to);
   if (tk !== undefined) hits.push({ kind: 'keeper', t: tk });
-  for (const px of [-f.goalHalfWidth, f.goalHalfWidth]) {
-    const t = segmentCircleEntry({ x: px, y: f.goalLineY }, f.postRadius, from, to);
-    if (t !== undefined) hits.push({ kind: 'post', t });
-  }
-  if (from.y < f.goalLineY && to.y >= f.goalLineY) {
+  postCentres(params).forEach((post, index) => {
+    const t = postEntry(post, from, to, params);
+    if (t !== undefined) hits.push({ kind: 'post', t, index });
+  });
+  // Sulla linea è ancora in campo: chi parte da lì e la supera la attraversa in questo passo.
+  const onLine = from.y === f.goalLineY && to.y > f.goalLineY;
+  if ((from.y < f.goalLineY && to.y >= f.goalLineY) || onLine) {
     hits.push({ kind: 'line', t: (f.goalLineY - from.y) / (to.y - from.y) });
   }
   const tSide = sideExit(from, to, f.halfWidth);
@@ -78,7 +100,8 @@ export function firstBallContact(
   );
 }
 
-function sideExit(from: Vec, to: Vec, halfWidth: number): number | undefined {
+/** Parametro 0..1 in cui il segmento esce da un lato o dal fondo (non dalla linea di porta). */
+export function sideExit(from: Vec, to: Vec, halfWidth: number): number | undefined {
   // In un angolo il segmento supera due bordi: vale quello attraversato per primo.
   let t: number | undefined;
   if (Math.abs(to.x) > halfWidth) {
@@ -102,11 +125,19 @@ export function outOfField(p: Vec, params: Params): boolean {
   return Math.abs(p.x) > f.halfWidth || p.y < 0 || p.y > f.goalLineY;
 }
 
-/** Esito di un tiro che tocca qualcosa: `at` è il punto di contatto, `vel` la velocità in volo. */
-export function shotOutcome(c: BallContact, at: Vec, vel: Vec, params: Params): Outcome {
+/**
+ * Esito di un tiro che tocca qualcosa: `at` è il punto di contatto, `vel` la velocità in volo.
+ * Il palo non chiude l'azione: la palla rimbalza (bounceOffPost).
+ */
+export function shotOutcome(
+  kind: Exclude<ContactKind, 'post'>,
+  at: Vec,
+  vel: Vec,
+  params: Params,
+): Outcome {
   const side = at.x < 0 ? 'shot_wide_left' : 'shot_wide_right';
   const speed = Math.hypot(vel.x, vel.y);
-  switch (c.kind) {
+  switch (kind) {
     case 'defender':
       return { kind: 'lost', cause: 'shot_blocked' };
     case 'keeper':
@@ -114,8 +145,6 @@ export function shotOutcome(c: BallContact, at: Vec, vel: Vec, params: Params): 
         kind: 'saved',
         cause: speed < params.shot.weakSpeed ? 'shot_too_weak' : 'shot_saved',
       };
-    case 'post':
-      return { kind: 'wide', cause: 'shot_post' };
     case 'line':
       return Math.abs(at.x) < params.field.goalHalfWidth
         ? { kind: 'goal', cause: 'goal' }

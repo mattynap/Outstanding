@@ -28,6 +28,9 @@ Tutte le modifiche rilevanti del progetto. Formato ispirato a
 - Il palo non chiude più l'azione: la palla rimbalza secondo angolo e velocità d'impatto, rallenta
   sull'erba ed è di chi ci arriva per primo. Può entrare (palo e dentro), uscire, finire al portiere
   o al difensore, oppure tornare al giocatore per un secondo tiro. Stesso impatto, stesso rimbalzo.
+- Palla libera: se più giocatori la raggiungono nello stesso passo la prende chi la tocca prima
+  lungo il movimento, non chi viene prima nel codice. Solo allo stesso istante esatto vale una
+  regola fissa: prima chi difende.
 
 ### App – Home a capitoli
 

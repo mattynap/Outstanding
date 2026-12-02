@@ -8,14 +8,26 @@ import {
   segmentCircleEntry,
   sideExit,
 } from './shot';
-import type { ActionState, Vec } from './types';
-import { add, len, norm, scale } from './vec';
+import type { ActionState, Mover, Vec } from './types';
+import { add, len, norm, scale, sub, ZERO } from './vec';
 
 type Hit = {
   t: number;
   who: 'defender' | 'keeper' | 'post' | 'player' | 'mate' | 'goal' | 'out';
   post?: Vec;
 };
+
+/** Sotto questa differenza di istante due contatti sono lo stesso istante. */
+const SAME_INSTANT = 1e-9;
+
+/**
+ * Istante 0..1 del passo in cui la palla entra nel raggio di chi si muove: si confrontano i due
+ * movimenti del tick (da dove era a dove è), non la sola posizione finale.
+ */
+function sweptEntry(body: Mover, r: number, from: Vec, to: Vec, dt: number): number | undefined {
+  const bodyFrom = sub(body.pos, scale(body.vel, dt));
+  return segmentCircleEntry(ZERO, r, sub(from, bodyFrom), sub(to, body.pos));
+}
 
 /**
  * Un passo della palla libera dopo un urto: rallenta sull'erba e vince il primo contatto lungo
@@ -36,10 +48,10 @@ export function stepLooseBall(s: ActionState, params: Params): void {
   const hits: Hit[] = [];
   for (const d of s.defenders) {
     if (d.stunnedTicks > 0) continue;
-    const t = segmentCircleEntry(d.pos, params.defender.blockRadius, from, to);
+    const t = sweptEntry(d, params.defender.blockRadius, from, to, params.dt);
     if (t !== undefined) hits.push({ t, who: 'defender' });
   }
-  const tk = segmentCircleEntry(s.keeper.pos, params.keeper.reach, from, to);
+  const tk = sweptEntry(s.keeper, params.keeper.reach, from, to, params.dt);
   if (tk !== undefined) hits.push({ t: tk, who: 'keeper' });
   for (const post of postCentres(params)) {
     const t = postEntry(post, from, to, params);
@@ -48,7 +60,7 @@ export function stepLooseBall(s: ActionState, params: Params): void {
   // Stessa portata con cui si controlla un passaggio: è la stessa palla da addomesticare.
   const r = receiveRadius(s.skills.passing, params);
   for (const who of ['player', 'mate'] as const) {
-    const t = segmentCircleEntry(s[who].pos, r, from, to);
+    const t = sweptEntry(s[who], r, from, to, params.dt);
     if (t !== undefined) hits.push({ t, who });
   }
   // Sulla linea è ancora in campo: conta il passo che la supera, anche partendo da lì.
@@ -59,8 +71,12 @@ export function stepLooseBall(s: ActionState, params: Params): void {
   }
   const tSide = sideExit(from, to, f.halfWidth);
   if (tSide !== undefined) hits.push({ t: tSide, who: 'out' });
-  // A parità di t vale l'ordine di inserimento: difensore, portiere, palo, recupero, linee.
-  const hit = hits.reduce<Hit | undefined>((b, h) => (!b || h.t < b.t ? h : b), undefined);
+  // Vince chi tocca prima nel passo. Solo allo stesso istante esatto c'è una regola, non il caso:
+  // prima chi difende (difensore, portiere), poi il palo, poi chi attacca, poi le linee.
+  const hit = hits.reduce<Hit | undefined>(
+    (b, h) => (!b || h.t < b.t - SAME_INSTANT ? h : b),
+    undefined,
+  );
   if (!hit) {
     s.ball.pos = to;
     return;

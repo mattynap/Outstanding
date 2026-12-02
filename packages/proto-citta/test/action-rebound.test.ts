@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ballOffset, createAction, INITIAL_SKILLS, step } from '../src/sim/action';
 import { PARAMS } from '../src/sim/params';
+import { receiveRadius } from '../src/sim/pass';
 import type { ActionSetup, ActionState, Vec } from '../src/sim/types';
 import { add, len, norm, scale, sub } from '../src/sim/vec';
 
@@ -125,6 +126,69 @@ describe('loose ball after a rebound', () => {
     expect(s.events).toContainEqual({ type: 'received', by: 'player' });
     s = step(s, { ...forward, shoot: { dir: { x: 0, y: 1 }, power: 1, curve: 0 } });
     expect(s.player.kick?.kind).toBe('shot');
+  });
+
+  describe('two players reach it in the same tick: the first touch along the movement wins', () => {
+    const r = receiveRadius(INITIAL_SKILLS.passing);
+    const block = PARAMS.defender.blockRadius;
+    const playerStep = PARAMS.player.speed * PARAMS.dt;
+    const defenderStep = PARAMS.defender.speed * PARAMS.dt;
+    /** Ognuno parte a `gap` metri dal proprio raggio di contatto e ci entra durante il tick. */
+    const race = (playerGap: number, defenderGap: number): ActionState => {
+      const s = looseBall(
+        { x: 0, y: 15 },
+        { x: 0, y: 0 },
+        {
+          player: { x: 0, y: 15 - r - playerGap },
+          defenders: [{ x: 0, y: 15 + block + defenderGap }],
+        },
+      );
+      s.player.vel = { x: 0, y: PARAMS.player.speed };
+      return step(s, { move: { x: 0, y: 1 } });
+    };
+
+    it('the player who enters earlier in the tick takes it, whatever the order in the code', () => {
+      const s = race(playerStep * 0.2, defenderStep * 0.9);
+      expect(s.outcome).toBeUndefined();
+      expect(s.ball.owner).toBe('player');
+    });
+
+    it('the defender who enters earlier in the tick takes it', () => {
+      const s = race(playerStep * 0.9, defenderStep * 0.2);
+      expect(s.outcome).toEqual({ kind: 'lost', cause: 'loose_ball_lost' });
+    });
+
+    it('a rolling ball goes to the player running onto it before it reaches a still defender', () => {
+      const speed = 6;
+      const travel = (speed - (PARAMS.rebound.decel * PARAMS.dt) / 2) * PARAMS.dt;
+      const s = looseBall(
+        { x: 0, y: 15 },
+        { x: speed, y: 0 },
+        {
+          player: { x: 0, y: 15 - r - playerStep * 0.2 },
+          defenders: [{ x: block + travel * 0.9, y: 15 }],
+        },
+      );
+      s.player.vel = { x: 0, y: PARAMS.player.speed };
+      const after = step(s, { move: { x: 0, y: 1 } });
+      expect(after.outcome).toBeUndefined();
+      expect(after.ball.owner).toBe('player');
+    });
+
+    it('the mate already on the ball keeps it from the player arriving in the same tick', () => {
+      const s = looseBall(
+        { x: 0, y: 15 },
+        { x: 0, y: 0 },
+        { player: { x: 0, y: 15 - r - playerStep * 0.2 }, mate: { x: r * 0.9, y: 15 } },
+      );
+      s.player.vel = { x: 0, y: PARAMS.player.speed };
+      expect(step(s, { move: { x: 0, y: 1 } }).ball.owner).toBe('mate');
+    });
+
+    it('at exactly the same instant the defending side wins', () => {
+      const s = race(playerStep * 0.5, defenderStep * 0.5);
+      expect(s.outcome).toEqual({ kind: 'lost', cause: 'loose_ball_lost' });
+    });
   });
 
   it('the mate can collect it too', () => {

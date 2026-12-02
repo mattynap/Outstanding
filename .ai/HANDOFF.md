@@ -1,30 +1,31 @@
 # Handoff
 
 ## Stato
-Prototipo città, tappa 1, ramo locale `proto-citta` (nessun push). Azione completa giocabile (Task 7 del piano).
-- Piano: `docs/superpowers/plans/2026-12-01-prototipo-citta-tappa1-azione.md`. Commit della sessione: `270ed1c`,
-  `f3f844f`, `6faf37f`, `892c8a5`. Dettaglio nel `CHANGELOG.md`.
-- Modifiche ferme per decisione dell'utente: si aspetta la sua prova sull'iPhone. Tarature non toccate.
-- Prototipo verde: `proto-citta` 212/212 (`npx vitest run` nel pacchetto: non c'è script `test`), tsc, eslint e
-  prettier puliti, scena provata a 390x844.
-  Suite completa non verde e non rieseguita: 7 test esterni da `progression.json` (fuori perimetro).
+Prototipo città, tappa 1, ramo locale `proto-citta` (nessun push). Fisica della palla deterministica completa:
+palo, respinta del portiere e contrasto lasciano continuare l'azione.
+- Commit della sessione: `7b9a77d`, `00f24ef`, `439e25a`, `1eb9454`, `2574dc7`, `d938a88`, `55b2fca`.
+  Dettaglio in `CHANGELOG.md`, regole e misure in `.claude/memory/proto-citta-fisica-palla.md`.
+- Verde: `proto-citta` 267/267 (`npx vitest run` nel pacchetto), tsc, eslint e prettier puliti, scena a 390x844.
+  Suite completa non rieseguita: 7 test esterni rossi da `progression.json` (fuori perimetro).
+- Le scelte di design della sessione le ha prese la sessione interattiva di Codex (pannello tmux
+  `Outstanding:1.1`), su istruzione dell'utente. Tutte provvisorie finché l'utente non gioca.
 
 ## Prossimo passo
-1. Raccogliere i riscontri dell'utente dall'iPhone (`pnpm --filter @outstanding/proto-citta dev --host`, porta 5173)
-   sui quattro criteri: movimento e swipe insieme; il dribbling non tira mai; il compagno si raggiunge mentre ci
-   si muove; rilasciare il joystick ferma soltanto.
-2. Scrivere `reports/proto-citta/tappa1-prova.md` solo con ciò che l'utente riporta. Nessun esito dedotto.
-3. Se chiede una taratura: due opzioni con i numeri misurati, un valore per volta, poi test, codice, browser,
-   review Codex, commit.
+1. Prova dell'utente sull'iPhone (`pnpm --filter @outstanding/proto-citta dev --host`, porta 5173), senza nuove
+   meccaniche né tarature. Quattro criteri della tappa 1 più tre domande: contesa (dopo il contrasto c'è una
+   scelta o si riprende in automatico?), leggibilità (si capisce quando la palla è libera e perché viene
+   recuperata?), ritmo (seconde occasioni e passaggi divertenti entro 15 secondi?).
+2. `reports/proto-citta/tappa1-prova.md` solo con ciò che l'utente riporta. Nessun esito dedotto.
+3. Se la prova funziona: chiudere la tappa 1 e progettare il giro casa → campetto → sfida → proposta.
+   Se emerge un fastidio: correggere solo quello, due opzioni con numeri misurati, un valore per volta.
 
 ## Blocchi e domande aperte
-- Scartare il portiere con la palla al piede è facile col pollice? Nel browser riesce con uno script preciso
-  (20 su 20: corsa laterale lungo la linea, taglio a 75° vicino al palo); andando dritti è parata (24 su 24).
-  Sonda senza difensori: 528 gol, 936 parate, 336 fuori su 1800. Da giudicare sul telefono, non confermato.
-- Confermato dall'utente: il ritorno laterale va bene così. Non confermati: freno della palla, tiro, dribbling,
-  fuga, recupero.
-- Non osservati nel browser, coperti solo dai test: ritorno del compagno uscito dal campo (`return_missed`);
-  `mate_tackled` con un solo difensore.
+- Il contrasto si può ignorare? Da fermo, frontale, la palla torna incontro e la si riprende 12 tick dopo
+  (visto nella scena). Nelle sonde chi reagisce riconquista nell'87–100% dei casi. Da giudicare giocando,
+  non da compensare col recupero del difensore.
+- Valori provvisori mai provati dall'utente: `looseTakeSpeed` 3, `tackleRecoverTicks` 12, `tackleKickMinSpeed` 6,
+  `tackleKickGain` 1,2, `parryRestitution` 0,60, soglie del portiere 0,45 m e 14 m/s, `postRestitution` 0,6.
+- Non confermati dalla sessione precedente: freno della palla, tiro, dribbling, fuga, scartare il portiere.
 - Tempi dei gesti (tiro 14→7, recupero 16; passaggio 8→4, recupero 10): non toccarli senza l'utente.
 - I 7 test rossi da `packages/config/data/progression.json`: chi ha fatto la modifica e se va tenuta.
 - Non committare: modifiche iOS, `progression.json`, report e research_notes esterni, `docs/superpowers/*ios*`,
@@ -32,12 +33,13 @@ Prototipo città, tappa 1, ramo locale `proto-citta` (nessun push). Azione compl
   in stage solo il proprio. `dev` intoccato.
 
 ## File toccati
-- `packages/proto-citta/src/sim/` (action, shot, pass, clock, types), `src/input/router.ts`,
-  `src/view/projection.ts`, `src/scenes/ActionScene.ts`, `src/text/it.ts`
-- `packages/proto-citta/test/` (action-move, action-shot, action-pass, input), `CHANGELOG.md`
+- `packages/proto-citta/src/sim/` (defender, loose, params, types, action, shot), `src/text/it.ts`,
+  `src/scenes/ActionScene.ts`
+- `packages/proto-citta/test/` (action-tackle nuovo, action-defend e gli altri della palla libera)
+- `CHANGELOG.md`, `.claude/memory/proto-citta-fisica-palla.md`
 
 ## Skill consigliate
-- `game-playtest` (Playwright a 390x844), `test-driven-development`, `game-feel`, `phaser-core`.
+- `game-playtest` (Playwright a 390x844), `test-driven-development`, `game-feel`, `brainstorming` per il giro.
 
 ## Firma
-Claude Code, Fable 5.2, 2026-12-02 14:55. Deleghe Codex oggi: 13 (7 giorni: standard 34, leggero 4, forte 1).
+Claude Code, Fable 5.2, 2026-12-02 18:34. Deleghe Codex oggi: 19 (7 giorni: 45; standard 40, leggero 4, forte 1).

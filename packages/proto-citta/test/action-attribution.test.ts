@@ -176,9 +176,10 @@ describe('who shot and who scored', () => {
 });
 
 describe('served by me', () => {
+  // Compagno fuori dalla distanza di tiro: restituisce senza bisogno del richiamo.
   const PASS_SETUP: ActionSetup = {
-    player: { x: 0, y: 15 },
-    mate: { x: -6, y: 18 },
+    player: { x: 0, y: 9 },
+    mate: { x: -6, y: 12 },
     defenders: [],
   };
   const received = (by: 'mate' | 'player') => (x: ActionState) =>

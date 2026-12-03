@@ -172,7 +172,7 @@ export class ActionScene extends Phaser.Scene {
       this.cur = step(this.cur, this.router.takeTickInput());
       // A esito deciso step restituisce lo stesso stato: i suoi eventi sono già stati visti.
       for (const e of this.cur === this.prev ? [] : this.cur.events) {
-        if (e.type === 'shot') this.noteShot(this.cur);
+        if (e.type === 'shot' && e.by === 'player') this.noteShot(this.cur);
         if (e.type === 'post') {
           this.noteBounce(this.cur, speedOf(this.cur) / PARAMS.rebound.postRestitution);
         }

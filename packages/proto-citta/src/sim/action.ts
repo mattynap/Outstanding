@@ -20,7 +20,7 @@ import {
   shotSpeed,
 } from './shot';
 import { passLaneBlocked, passSpeed, passWindupTicks, stepPassBall } from './pass';
-import { placeMateBall, stepMateHold } from './mate';
+import { placeMateBall, stepMateHold, stepMateKick } from './mate';
 import type { ActionSetup, ActionState, Skills, TickInput } from './types';
 import { add, clamp, len, lerp, norm, scale, sub } from './vec';
 
@@ -33,6 +33,7 @@ export function createAction(
 ): ActionState {
   const facing = { x: 0, y: 1 };
   const player = { pos: { ...setup.player }, vel: { x: 0, y: 0 } };
+  const toPlayer = sub(setup.player, setup.mate);
   return {
     tick: 0,
     skills: { ...skills },
@@ -43,7 +44,13 @@ export function createAction(
       owner: 'player',
       lastBy: 'player',
     },
-    mate: { pos: { ...setup.mate }, vel: { x: 0, y: 0 }, holdTicks: 0, recalled: false },
+    mate: {
+      pos: { ...setup.mate },
+      vel: { x: 0, y: 0 },
+      holdTicks: 0,
+      recalled: false,
+      facing: len(toPlayer) > 0 ? norm(toPlayer) : { x: 0, y: -1 },
+    },
     keeper: { pos: { x: 0, y: params.field.goalLineY }, vel: { x: 0, y: 0 }, reactTicks: 0 },
     defenders: setup.defenders.map((p) => ({
       pos: { ...p },
@@ -196,6 +203,8 @@ export function step(state: ActionState, input: TickInput, params: Params = PARA
     }
   }
 
+  // Il compagno calcia prima del portiere, come il giocatore: il tiro vola già in questo passo.
+  stepMateKick(s, params);
   updateKeeper(s, params);
 
   if (s.ball.owner === 'player') {

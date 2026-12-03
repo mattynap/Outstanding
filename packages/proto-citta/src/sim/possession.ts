@@ -14,6 +14,7 @@ export function takeBall(s: ActionState, who: Kicker, params: Params): void {
   delete s.ball.shotBy;
   if (who === 'mate') {
     s.mate.holdTicks = params.pass.mateHoldTicks;
+    delete s.mate.kick;
     // Se riprende una sua ribattuta la palla resta «servita da me».
     if (fromMyPass) s.ball.served = true;
   } else {

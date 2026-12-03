@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createAction, INITIAL_SKILLS, step } from '../src/sim/action';
-import { PARAMS, withParams, type Params } from '../src/sim/params';
+import { createAction, INITIAL_SKILLS, step as simStep } from '../src/sim/action';
+import { PARAMS as DEFAULTS, type Params } from '../src/sim/params';
 import {
   leadTarget,
   passLaneBlocked,
@@ -10,6 +10,13 @@ import {
 } from '../src/sim/pass';
 import type { ActionState, Skills, TickInput, Vec } from '../src/sim/types';
 import { add, dist, norm, scale, sub } from '../src/sim/vec';
+
+// Questi test misurano il passaggio e il suo ritorno: il compagno qui non tira mai.
+// La scelta fra tiro e ritorno è coperta in action-mate.test.ts.
+const PARAMS: Params = { ...DEFAULTS, mate: { ...DEFAULTS.mate, shootRange: 0 } };
+const withParams = (over: Partial<Params>): Params => ({ ...PARAMS, ...over });
+const step = (s: ActionState, input: TickInput, params: Params = PARAMS): ActionState =>
+  simStep(s, input, params);
 
 const STILL: TickInput = { move: { x: 0, y: 0 } };
 const PASS: TickInput = { ...STILL, pass: true };
@@ -434,7 +441,7 @@ describe('a missed pass slows down and can be chased', () => {
 
   it('full speed up to the target, then it loses looseDecel every second', () => {
     let s = returnKick();
-    const full = passSpeed(INITIAL_SKILLS.passing);
+    const full = passSpeed(PARAMS.mate.passing);
     const dir = norm(s.ball.vel);
     let slowed = 0;
     for (let i = 0; i < 200 && speedOf(s) > 0; i++) {
@@ -458,7 +465,7 @@ describe('a missed pass slows down and can be chased', () => {
   it('it stops on the pitch and the action stays open', () => {
     let s = missAndStop();
     const target = s.ball.pass!.target;
-    const full = passSpeed(INITIAL_SKILLS.passing);
+    const full = passSpeed(PARAMS.mate.passing);
     expect(s.outcome).toBeUndefined();
     expect(s.ball.owner).toBe('none');
     // Spazio di frenata: v² / 2a, a meno di un passo.
@@ -578,7 +585,7 @@ describe('the mate chooses when to give it back', () => {
     // Al calcio la linea è appena fuori dal raggio d'intercetto; un tick prima era dentro.
     const lane = (st: ActionState) => {
       const from = st.ball.owner === 'mate' ? st.ball.pos : prev.ball.pos;
-      const to = leadTarget(from, st.player, passSpeed(INITIAL_SKILLS.passing), FROZEN);
+      const to = leadTarget(from, st.player, passSpeed(PARAMS.mate.passing), FROZEN);
       return passLaneBlocked({ ...st, defenders: [still(d)] }, from, to, FROZEN);
     };
     expect(lane(prev)).toBe(true);

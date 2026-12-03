@@ -92,6 +92,19 @@ export const PARAMS = {
     windupTicksAt100: 4,
     recoverTicks: 10,
   },
+  // Il compagno con la palla: prime proposte, da provare giocando.
+  mate: {
+    // Abilità con cui restituisce la palla.
+    passing: 40,
+    // Metri dal centro della porta entro cui prova il tiro.
+    shootRange: 15,
+    // Metri dal palo verso l'interno a cui mira.
+    aimMargin: 0.5,
+    // Potenza 0..1, come lo swipe del giocatore.
+    shotPower: 0.7,
+    // Tick di preparazione del tiro, dopo il controllo.
+    windupTicks: 18,
+  },
 };
 
 export type Params = typeof PARAMS;

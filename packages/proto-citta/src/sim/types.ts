@@ -122,6 +122,15 @@ export interface ActionSetup {
   defenders: Vec[];
 }
 
+/** Tiro del compagno: mira e potenza sono fissate all'inizio della preparazione. */
+export type MateKick = {
+  phase: 'windup' | 'recover';
+  ticksLeft: number;
+  total: number;
+  aim: Vec;
+  power: number;
+};
+
 export interface ActionState {
   tick: number;
   skills: Skills;
@@ -156,6 +165,8 @@ export interface ActionState {
     holdTicks: number;
     /** «Ridammela»: chiesto col tocco sul compagno, vale finché lascia la palla o la riprendo io. */
     recalled: boolean;
+    facing: Vec;
+    kick?: MateKick;
   };
   keeper: Mover & { reactTicks: number };
   defenders: DefenderState[];

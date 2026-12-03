@@ -1,6 +1,6 @@
 import { ballOffset } from '../sim/action';
 import { PARAMS, type Params } from '../sim/params';
-import type { ActionState, Vec } from '../sim/types';
+import type { ActionState, Kicker, Vec } from '../sim/types';
 import { add, clamp, dist, lerp, norm, scale, sub } from '../sim/vec';
 import { KICK_CONTACT, KICK_FRAMES } from '../sprites/atlas';
 
@@ -65,6 +65,7 @@ export function impactPuff(
  * Punto del contatto nel tick dell'evento `shot`: la palla parte dal piede di quel tick,
  * anche quando nello stesso passo ha già volato o è stata fermata.
  */
-export function kickOrigin(s: ActionState, params: Params = PARAMS): Vec {
+export function kickOrigin(s: ActionState, params: Params = PARAMS, by: Kicker = 'player'): Vec {
+  if (by === 'mate') return add(s.mate.pos, scale(s.mate.facing, params.pass.mateBallOffset));
   return add(s.player.pos, scale(s.player.facing, ballOffset(s.skills, params)));
 }

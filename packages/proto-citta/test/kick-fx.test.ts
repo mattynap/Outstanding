@@ -119,6 +119,27 @@ describe('kick origin', () => {
     expect(o.y).toBeCloseTo(s.ball.pos.y - s.ball.vel.y * PARAMS.dt);
   });
 
+  it('the mate shot starts from his foot, one flight step behind the ball', () => {
+    let s = createAction(
+      { player: { x: 0, y: 12 }, mate: { x: -4, y: 20 }, defenders: [] },
+      INITIAL_SKILLS,
+    );
+    s = step(s, { ...STILL, pass: true });
+    const isMateShot = (x: ActionState) =>
+      x.events.some((e) => e.type === 'shot' && e.by === 'mate');
+    let before = s;
+    for (let i = 0; i < 300 && !s.outcome && !isMateShot(s); i++) {
+      before = s;
+      s = step(s, STILL);
+    }
+    expect(isMateShot(s)).toBe(true);
+    const o = kickOrigin(s, PARAMS, 'mate');
+    expect(o.x).toBeCloseTo(s.ball.pos.x - s.ball.vel.x * PARAMS.dt);
+    expect(o.y).toBeCloseTo(s.ball.pos.y - s.ball.vel.y * PARAMS.dt);
+    // È dove stava la palla al piede un tick prima.
+    expect(dist(o, before.ball.pos)).toBeLessThan(1e-9);
+  });
+
   it('stays at the foot when the shot is stopped on the same tick', () => {
     // Difensore fermo sulla palla, senza contrasto: il tiro gli sbatte addosso appena parte.
     const p = { ...PARAMS, defender: { ...PARAMS.defender, speed: 0, tackleRange: 0 } };

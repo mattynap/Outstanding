@@ -1,4 +1,4 @@
-import type { CauseCode, DribbleResult } from '../sim/types';
+import type { CauseCode, DribbleResult, Outcome } from '../sim/types';
 
 export const CAUSE_TEXT: Record<CauseCode, string> = {
   goal: 'Gol! Tiro pulito.',
@@ -32,6 +32,37 @@ export const CAUSE_TEXT: Record<CauseCode, string> = {
   mate_tackled: 'Palla persa: il difensore ha contrastato il compagno.',
   time_up: 'Tempo scaduto.',
 };
+
+/** Fine di un tiro del compagno. Sui gol è il dettaglio dopo il titolo. */
+export const MATE_SHOT_TEXT: Partial<Record<CauseCode, string>> = {
+  goal: 'Tiro pulito.',
+  goal_post: 'Palo e dentro.',
+  goal_parried: 'Il portiere la tocca, ma non basta.',
+  shot_wide_left: 'Fuori a sinistra: il tiro del compagno è uscito.',
+  shot_wide_right: 'Fuori a destra: il tiro del compagno è uscito.',
+  shot_post: 'Palo e fuori: il tiro del compagno era un pelo largo.',
+  shot_saved: 'Parata: il portiere arrivava sul tiro del compagno.',
+  rebound_saved: 'Tiro del compagno respinto: sulla palla libera è arrivato prima il portiere.',
+  parried_out: 'Il portiere respinge il tiro del compagno: palla fuori.',
+  shot_too_weak: 'Tiro del compagno troppo debole.',
+  shot_blocked: "Respinto: c'era un difensore sul tiro del compagno.",
+  shot_backward: 'Fuori: il compagno ha calciato lontano dalla porta.',
+};
+
+export const MATE_GOAL_TEXT = {
+  assist: 'Gol del compagno su tuo assist!',
+  plain: 'Gol del compagno.',
+};
+
+/** Riga di esito: per i tiri e i gol del compagno usa un testo suo, mai «hai calciato». */
+export function outcomeText(o: Outcome): string {
+  const mateShot = o.shotBy === 'mate' ? MATE_SHOT_TEXT[o.cause] : undefined;
+  if (o.kind === 'goal' && o.scorer === 'mate') {
+    const title = o.assist ? MATE_GOAL_TEXT.assist : MATE_GOAL_TEXT.plain;
+    return mateShot ? `${title} ${mateShot}` : title;
+  }
+  return mateShot ?? CAUSE_TEXT[o.cause];
+}
 
 export const DRIBBLE_TEXT: Record<DribbleResult, string> = {
   beaten: 'Saltato!',

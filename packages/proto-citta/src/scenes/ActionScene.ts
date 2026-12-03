@@ -4,15 +4,16 @@ import { createAction, step } from '../sim/action';
 import { advanceClock } from '../sim/clock';
 import { PARAMS } from '../sim/params';
 import { passLaneBlocked } from '../sim/pass';
-import type { ActionSetup, ActionState, Mover, Skills, Vec } from '../sim/types';
+import type { ActionSetup, ActionState, Kicker, Mover, Skills, Vec } from '../sim/types';
 import { lerp } from '../sim/vec';
-import { CAUSE_TEXT, DRIBBLE_TEXT, UI_TEXT } from '../text/it';
+import { DRIBBLE_TEXT, outcomeText, UI_TEXT } from '../text/it';
 import { buildAtlas, frameName, type Atlas } from '../sprites/atlas';
 import { ANCHOR_X, ANCHOR_Y, FRAME_H, FRAME_W, RUN_CYCLE_PX, type Gait } from '../sprites/figure';
 import { DEFENDER_KIT, HOME_KIT, KEEPER_KIT, MATE_KIT, type Kit } from '../sprites/palette';
 import { addKitTexture } from '../sprites/texture';
 import { initAnim, stepAnim, type AnimState, type KickView } from '../view/animator';
 import { ballTrail, impactPuff, kickOrigin } from '../view/kickFx';
+import { mateCue } from '../view/mateCue';
 import { followX, mateTouchPoint, toScreen, type Camera } from '../view/projection';
 import {
   COLORS,
@@ -53,6 +54,9 @@ const JOYSTICK_RADIUS = 60;
 const MATE_HIT_RADIUS = 40;
 const DRIBBLE_RADIUS = 48;
 const TRAIL_FADE_MS = 300;
+/** Segnale sul compagno: spessori dell'anello e misura dei segni, in pixel di schermo. */
+const CUE = { hold: 4, windup: 7, tick: 9, arrow: 9 };
+const TOP = -Math.PI / 2;
 /** Un fotogramma più lungo di così (scheda in pausa) conta come questo, in ms. */
 const MAX_FRAME_MS = 250;
 const FONT = 'ui-monospace, Menlo, monospace';
@@ -91,8 +95,9 @@ export class ActionScene extends Phaser.Scene {
   /** Ultimo tiro: punto del contatto, potenza e istante, per sbuffo e scia. */
   private lastShot: { origin: Vec; power: number; at: number } | undefined;
   private lastPost: { origin: Vec; power: number; at: number } | undefined;
-  private lateKick: KickView | undefined;
-  private lateKickOf: ActionState | undefined;
+  /** Recupero del calcio che prosegue a esito deciso, per chi stava calciando. */
+  private lateKick: Partial<Record<Kicker, KickView>> = {};
+  private lateKickOf: Partial<Record<Kicker, ActionState>> = {};
   private matePx = { x: 0, y: 0 };
   /** Compagno fuori dallo schermo: il punto di tocco è un indicatore sul bordo. */
   private mateOffscreen = false;
@@ -172,7 +177,7 @@ export class ActionScene extends Phaser.Scene {
       this.cur = step(this.cur, this.router.takeTickInput());
       // A esito deciso step restituisce lo stesso stato: i suoi eventi sono già stati visti.
       for (const e of this.cur === this.prev ? [] : this.cur.events) {
-        if (e.type === 'shot' && e.by === 'player') this.noteShot(this.cur);
+        if (e.type === 'shot') this.noteShot(this.cur, e.by);
         if (e.type === 'post') {
           this.noteBounce(this.cur, speedOf(this.cur) / PARAMS.rebound.postRestitution);
         }
@@ -200,6 +205,8 @@ export class ActionScene extends Phaser.Scene {
     this.trails.clear();
     this.lastShot = undefined;
     this.lastPost = undefined;
+    this.lateKick = {};
+    this.lateKickOf = {};
     this.dribbleNoteUntil = 0;
     for (const body of BODIES) this.poses[body] = this.animStep(initAnim(), body);
   }
@@ -209,7 +216,7 @@ export class ActionScene extends Phaser.Scene {
     return Math.max(1, Math.round(this.cam.scale / 16));
   }
 
-  /** Verso di chi non ne ha uno nella simulazione: il portiere guarda il campo, il compagno il giocatore, il difensore la palla. */
+  /** Verso da fermi: giocatore e compagno hanno il loro, il portiere guarda il campo, il difensore la palla. */
   private restFacing(body: BodyKey, s: ActionState): Vec {
     if (body === 'player') return s.player.facing;
     if (body === 'keeper') return { x: 0, y: -1 };
@@ -217,43 +224,55 @@ export class ActionScene extends Phaser.Scene {
       const d = moverOf(s, body).pos;
       return { x: s.ball.pos.x - d.x, y: s.ball.pos.y - d.y };
     }
-    return { x: s.player.pos.x - s.mate.pos.x, y: s.player.pos.y - s.mate.pos.y };
+    return s.mate.facing;
+  }
+
+  /** Il gesto in corso nella simulazione, nella forma che l'animazione sa leggere. */
+  private liveKick(s: ActionState, by: Kicker): KickView | undefined {
+    if (by === 'player') {
+      const k = s.player.kick;
+      return (
+        k && {
+          phase: k.phase,
+          ticksLeft: k.ticksLeft,
+          total: k.total,
+          ...(k.kind === 'shot' ? { shot: { power: k.shot.power } } : {}),
+        }
+      );
+    }
+    const k = s.mate.kick;
+    return (
+      k && { phase: k.phase, ticksLeft: k.ticksLeft, total: k.total, shot: { power: k.power } }
+    );
   }
 
   /**
    * A esito deciso la simulazione si ferma: il recupero del calcio prosegue qui,
    * così il contatto si vede anche quando il tiro viene fermato subito.
    */
-  private kickView(s: ActionState): KickView | undefined {
+  private kickView(s: ActionState, by: Kicker): KickView | undefined {
     if (!s.outcome) {
-      this.lateKickOf = undefined;
-      return s.player.kick;
+      delete this.lateKickOf[by];
+      return this.liveKick(s, by);
     }
-    if (this.lateKickOf !== s) {
-      this.lateKickOf = s;
-      const k = s.player.kick;
-      this.lateKick =
-        k?.phase === 'recover'
-          ? {
-              phase: k.phase,
-              ticksLeft: k.ticksLeft,
-              total: k.total,
-              ...(k.kind === 'shot' ? { shot: { power: k.shot.power } } : {}),
-            }
-          : undefined;
-    } else if (this.lateKick) {
-      this.lateKick.ticksLeft -= 1;
-      if (this.lateKick.ticksLeft <= 0) this.lateKick = undefined;
+    const late = this.lateKick[by];
+    if (this.lateKickOf[by] !== s) {
+      this.lateKickOf[by] = s;
+      const k = this.liveKick(s, by);
+      if (k?.phase === 'recover') this.lateKick[by] = k;
+      else delete this.lateKick[by];
+    } else if (late) {
+      late.ticksLeft -= 1;
+      if (late.ticksLeft <= 0) delete this.lateKick[by];
     }
-    return this.lateKick;
+    return this.lateKick[by];
   }
 
   /** Nel tick del tiro la palla ha già volato o è già stata fermata: il contatto è al piede. */
-  private noteShot(s: ActionState): void {
-    const k = s.player.kick;
+  private noteShot(s: ActionState, by: Kicker): void {
     this.lastShot = {
-      origin: kickOrigin(s),
-      power: k?.kind === 'shot' ? k.shot.power : 0,
+      origin: kickOrigin(s, PARAMS, by),
+      power: this.liveKick(s, by)?.shot?.power ?? 0,
       at: performance.now(),
     };
   }
@@ -282,7 +301,7 @@ export class ActionScene extends Phaser.Scene {
     const m = this.pixelScale() / this.cam.scale;
     const cycle: Record<Gait, number> = { jog: RUN_CYCLE_PX.jog * m, run: RUN_CYCLE_PX.run * m };
     // Il gesto del calcio si legge dalla simulazione, così il contatto cade nel tick giusto.
-    const kick = body === 'player' ? this.kickView(s) : undefined;
+    const kick = body === 'player' || body === 'mate' ? this.kickView(s, body) : undefined;
     return stepAnim(a, kick ? { vel, facing, kick } : { vel, facing }, PARAMS.dt, cycle);
   }
 
@@ -491,6 +510,52 @@ export class ActionScene extends Phaser.Scene {
     this.renderHud();
   }
 
+  /**
+   * Segnale sul cerchio di tocco del compagno, uguale in campo e sull'indicatore al bordo.
+   * Giallo appena richiamato; arco che si chiude nel controllo; tacche ferme se aspetta una linea;
+   * arco spesso con freccia verso la porta mentre prepara il tiro.
+   */
+  private drawMateCue(x: number, y: number): void {
+    const cue = mateCue(this.cur);
+    if (!cue) return;
+    const h = this.hud;
+    const r = MATE_HIT_RADIUS;
+    const color = cue.kind !== 'windup' && cue.recalled ? COLORS.accent : COLORS.ui;
+    const arc = (width: number, progress: number) => {
+      h.lineStyle(width, color, 0.95);
+      h.beginPath();
+      h.arc(x, y, r, TOP, TOP + Math.PI * 2 * Math.min(1, Math.max(progress, 0.02)));
+      h.strokePath();
+    };
+    if (cue.kind === 'incoming') {
+      if (!cue.recalled) return;
+      h.lineStyle(CUE.hold, color, 0.95);
+      h.strokeCircle(x, y, r);
+    } else if (cue.kind === 'hold') {
+      arc(CUE.hold, cue.progress);
+    } else if (cue.kind === 'wait') {
+      h.lineStyle(CUE.hold, color, 0.95);
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ] as const) {
+        h.lineBetween(
+          x + dx * (r - CUE.tick),
+          y + dy * (r - CUE.tick),
+          x + dx * (r + CUE.tick),
+          y + dy * (r + CUE.tick),
+        );
+      }
+    } else {
+      arc(CUE.windup, cue.progress);
+      const top = y - r - CUE.windup;
+      h.fillStyle(color, 0.95);
+      h.fillTriangle(x, top - CUE.arrow * 1.4, x - CUE.arrow, top, x + CUE.arrow, top);
+    }
+  }
+
   private renderHud(): void {
     const h = this.hud;
     h.clear();
@@ -521,6 +586,7 @@ export class ActionScene extends Phaser.Scene {
       h.lineStyle(2, COLORS.ui, 0.35);
       h.strokeCircle(mp.x, mp.y, MATE_HIT_RADIUS);
     }
+    this.drawMateCue(mp.x, mp.y);
 
     // Fantasma del joystick dove poggia il pollice.
     const j = this.router.joystick();
@@ -582,7 +648,7 @@ export class ActionScene extends Phaser.Scene {
       const by = this.banner.y;
       h.fillStyle(COLORS.outline, 0.85);
       h.fillRoundedRect(20, by - 56, w - 40, 176, 12);
-      this.banner.setText(CAUSE_TEXT[o.cause]);
+      this.banner.setText(outcomeText(o));
       this.banner.setColor(o.kind === 'goal' ? '#ffd23f' : '#ffffff');
       const r = this.retryRect;
       h.fillStyle(COLORS.accent, 1);

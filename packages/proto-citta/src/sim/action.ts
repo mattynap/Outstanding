@@ -19,14 +19,8 @@ import {
   shotOutcome,
   shotSpeed,
 } from './shot';
-import {
-  passLaneBlocked,
-  passSpeed,
-  passWindupTicks,
-  placeMateBall,
-  stepMateHold,
-  stepPassBall,
-} from './pass';
+import { passLaneBlocked, passSpeed, passWindupTicks, stepPassBall } from './pass';
+import { placeMateBall, stepMateHold } from './mate';
 import type { ActionSetup, ActionState, Skills, TickInput } from './types';
 import { add, clamp, len, lerp, norm, scale, sub } from './vec';
 

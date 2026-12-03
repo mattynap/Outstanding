@@ -44,7 +44,8 @@ La 2a **modifica l'azione esistente**; `challenge.ts` invece non tocca `action.t
 ### 4.1 Comando
 
 Nessun comando nuovo: il tocco sul compagno (`pass`) vale «passa» quando ho palla io e «ridammela»
-quando ce l'ha lui o sta per riceverla.
+quando ce l'ha lui. Vale anche con il mio passaggio ancora in volo verso di lui: il richiamo resta
+memorizzato fino alla ricezione e si cancella se il passaggio non arriva.
 
 ### 4.2 Stati del compagno
 
@@ -58,8 +59,8 @@ quando ce l'ha lui o sta per riceverla.
 3. **Preparazione del tiro** (`mate.windupTicks`): il compagno si gira verso la porta e la palla passa
    dal lato del giocatore al lato della porta. Mira e potenza si fissano all'inizio della preparazione.
 4. **Richiamo:** resta possibile fino a quando la palla parte, quindi anche durante la
-   preparazione (il tiro si annulla e si passa alla restituzione). Il richiamo non si ritira; si azzera
-   quando il compagno non ha più palla.
+   preparazione (il tiro si annulla e si passa alla restituzione). Il richiamo non si ritira; si cancella
+   quando il compagno calcia, restituisce o perde palla.
 
 - Il contrasto subito dal compagno in controllo, attesa o preparazione chiude l'azione come oggi
   (`mate_tackled`).
@@ -95,10 +96,13 @@ Tiro libero non vuol dire gol: il portiere resta un ostacolo come per ogni tiro.
   nuova presa o tiro.
 - `Outcome` guadagna due campi facoltativi: `scorer` (solo sui gol) e `shotBy` (solo quando la causa è
   un tiro). Timeout, contrasti e intercetti non li hanno.
-- **Assist:** è assist ogni gol del compagno arrivato da un mio passaggio,
-  anche dopo palo o respinta ribattuta da lui. Se la palla torna a me e segno io, è gol personale.
-  Caso limite: il compagno segna su una palla libera senza che io gliel'abbia passata (possibile solo
-  se in futuro si muoverà; oggi è fermo e non raccoglie palle lontane).
+- **Assist:** è assist ogni gol del compagno arrivato da un mio passaggio, anche dopo palo o respinta
+  ribattuta da lui. La palla porta il segno «servita da me» dal momento in cui il compagno riceve il mio
+  passaggio; il segno resta attraverso palo, respinta e ribattuta del compagno e si cancella appena la
+  tocco io o la prende un avversario. Se la palla torna a me e segno io, è gol personale.
+- **Gol del compagno senza assist:** il compagno può raccogliere una palla libera che gli passa nel
+  raggio anche da fermo (per esempio la respinta di un mio tiro). Se segna così vale il punto, ma nel
+  riepilogo è «gol del compagno», non assist.
 
 ### 4.6 Leggibilità
 
@@ -128,16 +132,16 @@ giudizio è dell'utente giocando; ogni correzione, un valore per volta.
   Sono un punto di partenza: vanno verificate con le sonde e a 390×844 (compagno visibile e
   raggiungibile col pollice all'inizio dell'azione).
 
-  | #   | Scenario          | Giocatore | Compagno | Difensore | Compagno–porta | Idea                                                         |
-  | --- | ----------------- | --------- | -------- | --------- | -------------- | ------------------------------------------------------------ |
-  | 1   | Contropiede       | (0, 4)    | (8, 14)  | (0, 16)   | 17,9 m         | campo aperto; il compagno è fuori tiro: sponda per l'uno-due |
-  | 2   | Fascia            | (-15, 16) | (-2, 24) | (-11, 20) | 6,3 m          | defilato, il compagno è davanti alla porta                   |
-  | 3   | Tra le linee      | (0, 12)   | (-7, 17) | (0, 17)   | 14,8 m         | la situazione della tappa 1                                  |
-  | 4   | Tiro da fuori     | (3, 9)    | (-9, 20) | (2, 19)   | 13,5 m         | spazio per calciare, difensore che copre                     |
-  | 5   | Occasione in area | (4, 21)   | (-4, 23) | (2, 25)   | 8,1 m          | poco tempo, portiere vicino                                  |
+  | #   | Scenario          | Giocatore | Compagno | Difensore | Compagno–porta | Idea                                                 |
+  | --- | ----------------- | --------- | -------- | --------- | -------------- | ---------------------------------------------------- |
+  | 1   | Contropiede       | (0, 4)    | (6, 18)  | (0, 16)   | 13,4 m         | campo aperto, un solo difensore fra me e il compagno |
+  | 2   | Fascia            | (-15, 16) | (-2, 24) | (-11, 20) | 6,3 m          | defilato, il compagno è davanti alla porta           |
+  | 3   | Tra le linee      | (0, 12)   | (-7, 17) | (0, 17)   | 14,8 m         | la situazione della tappa 1                          |
+  | 4   | Tiro da fuori     | (3, 9)    | (-9, 20) | (2, 19)   | 13,5 m         | spazio per calciare, difensore che copre             |
+  | 5   | Occasione in area | (4, 21)   | (-4, 23) | (2, 25)   | 8,1 m          | poco tempo, portiere vicino                          |
 
-  Con `shootRange` 15 l'assist esiste in quattro scenari su cinque; nel contropiede il compagno può solo
-  restituire. Lo scenario cambia **solo le posizioni**, non le regole. Ogni scenario ha un titolo.
+  Con `shootRange` 15 il compagno è a distanza di tiro in tutti e cinque gli scenari: solitaria, uno-due
+  e assist restano sempre possibili (da confermare con le sonde). Lo scenario cambia **solo le posizioni**, non le regole. Ogni scenario ha un titolo.
 
 - **Abilità:** 40 in tutto, uguali nelle cinque azioni e nelle due sfide. Il selettore di prova delle
   abilità resta disponibile solo nella schermata di presentazione.

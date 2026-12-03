@@ -152,7 +152,11 @@ export interface ActionState {
       cause?: CauseCode;
     };
   };
-  mate: Mover & { holdTicks: number };
+  mate: Mover & {
+    holdTicks: number;
+    /** «Ridammela»: chiesto col tocco sul compagno, vale finché lascia la palla o la riprendo io. */
+    recalled: boolean;
+  };
   keeper: Mover & { reactTicks: number };
   defenders: DefenderState[];
   /** Solo gli eventi dell'ultimo passo. */

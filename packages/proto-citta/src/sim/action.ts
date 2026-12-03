@@ -49,7 +49,7 @@ export function createAction(
       owner: 'player',
       lastBy: 'player',
     },
-    mate: { pos: { ...setup.mate }, vel: { x: 0, y: 0 }, holdTicks: 0 },
+    mate: { pos: { ...setup.mate }, vel: { x: 0, y: 0 }, holdTicks: 0, recalled: false },
     keeper: { pos: { x: 0, y: params.field.goalLineY }, vel: { x: 0, y: 0 }, reactTicks: 0 },
     defenders: setup.defenders.map((p) => ({
       pos: { ...p },
@@ -73,6 +73,12 @@ export function step(state: ActionState, input: TickInput, params: Params = PARA
   const s: ActionState = structuredClone(state);
   s.tick += 1;
   s.events = [];
+
+  // Richiamo: vale con la palla al compagno o col mio passaggio già in volo. L'input si legge prima
+  // di ogni calcio di questo passo: durante la mia preparazione la palla non è partita, non conta.
+  if (input.pass && (s.ball.owner === 'mate' || s.ball.pass?.from === 'player')) {
+    s.mate.recalled = true;
+  }
 
   const rates = bodyRates(s, params);
   const pending = s.player.kick;

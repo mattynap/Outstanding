@@ -18,6 +18,7 @@ export function takeBall(s: ActionState, who: Kicker, params: Params): void {
     if (fromMyPass) s.ball.served = true;
   } else {
     delete s.ball.served;
+    s.mate.recalled = false;
   }
 }
 
@@ -30,4 +31,5 @@ export function closeAction(s: ActionState, kind: Outcome['kind'], cause: CauseC
   }
   if (SHOT_CAUSES.has(cause) && s.ball.shotBy) outcome.shotBy = s.ball.shotBy;
   s.outcome = outcome;
+  s.mate.recalled = false;
 }

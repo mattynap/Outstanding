@@ -75,6 +75,7 @@ export function stepMateHold(s: ActionState, params: Params): void {
   // Linea occupata: tiene palla e riprova al tick dopo, senza scadenza che lo obblighi a calciare.
   if (passLaneBlocked(s, s.ball.pos, target, params)) return;
   s.ball.owner = 'none';
+  s.mate.recalled = false;
   s.ball.vel = scale(norm(sub(target, s.ball.pos)), speed);
   s.ball.pass = {
     from: 'mate',

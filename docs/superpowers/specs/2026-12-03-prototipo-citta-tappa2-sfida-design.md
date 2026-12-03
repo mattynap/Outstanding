@@ -1,6 +1,6 @@
 # Prototipo città, tappa 2: sfida col rivale, assist e proposta
 
-Data: 2026-12-03. Stato: **bozza, in attesa di approvazione dell'utente**. Ramo: `proto-citta` (solo locale).
+Data: 2026-12-03. Stato: **approvato dall'utente il 2026-12-03**. Ramo: `proto-citta` (solo locale).
 Estende `2026-12-01-prototipo-citta-design.md` (§6.3 e §6.4); dove i due testi divergono vale questo.
 
 ## 1. Punto di partenza
@@ -71,7 +71,7 @@ Verifica geometrica al tick in cui inizierebbe la preparazione:
 
 - distanza compagno → centro porta ≤ `mate.shootRange` (prima proposta: 15 m);
 - sul segmento punto di partenza della palla → punto mirato nessun difensore non stordito entro
-  `control.blockRadius`.
+  `defender.blockRadius`.
 
 Tiro libero non vuol dire gol: il portiere resta un ostacolo come per ogni tiro.
 
@@ -79,7 +79,7 @@ Tiro libero non vuol dire gol: il portiere resta un ostacolo come per ogni tiro.
 
 - Stessa fisica del tiro del giocatore: portiere, pali, respinte e palla libera identici, nessun dado.
 - **Mira:** il punto dello specchio più lontano dal portiere, a `mate.aimMargin` dal palo verso
-  l'interno (margine maggiore del raggio del palo più quello della palla). Portiere centrato: palo
+  l'interno (margine maggiore del raggio del palo: la palla nella simulazione è un punto). Portiere centrato: palo
   lontano rispetto al compagno. Potenza fissa `mate.shotPower`.
 - **La mira è esatta:** nel codice lo scarto del tiro nasce dall'irregolarità dello
   swipe; il compagno non fa swipe, quindi calcia esattamente dove mira. Non si aggiunge dispersione

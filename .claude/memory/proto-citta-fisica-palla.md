@@ -41,3 +41,32 @@ Fisica della palla in `packages/proto-citta`, decisa con l'utente il 2026-12-02.
 
 **How to apply:** le percentuali delle sonde descrivono quei tentativi: non sono obiettivi né
 probabilità del gioco. Ogni taratura: un valore per volta, due opzioni con numeri misurati.
+
+## Tappa 2a: il compagno che conclude (2026-12-04)
+
+Regole decise con l'utente il 2026-12-03 (spec `docs/superpowers/specs/2026-12-03-prototipo-citta-tappa2-sfida-design.md` §4):
+
+- Il tocco sul compagno vale «passa» se ho palla io e «ridammela» se ce l'ha lui o se il mio passaggio
+  è in volo. Il richiamo vale fino a quando il suo tiro parte e non si ritira.
+- Dopo il controllo (`pass.mateHoldTicks` 30) il compagno, nell'ordine: restituisce se richiamato;
+  tira se è entro `shootRange` e nessun difensore in piedi è sulla linea di tiro; restituisce se la
+  linea di ritorno è libera; altrimenti aspetta e rivaluta a ogni tick.
+- Il suo tiro usa la stessa fisica del mio, con mira esatta (nessuna dispersione nascosta) sul lato
+  lontano dal portiere. Compagno fermo: il movimento senza palla è fuori perimetro.
+- Assist: ogni gol del compagno nato da un mio passaggio, anche dopo palo o respinta ribattuta da lui.
+  Il segno si cancella appena tocco io la palla o la prende un avversario.
+- Valori provvisori, mai provati sul telefono: `PARAMS.mate` = `passing` 40, `shootRange` 15,
+  `aimMargin` 0,5, `shotPower` 0,7, `windupTicks` 18. Finestra per richiamare: 48 tick (0,8 s).
+
+Cosa dicono le sonde (`reports/proto-citta/tappa2a-sonde.md`, copioni rigidi, abilità 40):
+
+- L'assist segna stando fermi in 2 scenari su 5 (contropiede, tiro da fuori).
+- In nessuna delle 15 corse il difensore arriva entro il raggio di contrasto dalla palla del compagno.
+- Fascia: il passaggio al tick 0 trova la linea chiusa; più tardi passa.
+- Occasione in area: il compagno non ha lo specchio e restituisce; fermo con la palla vengo
+  contrastato ogni 70 tick e la riprendo sempre, fino al tempo scaduto.
+- Con i valori attuali il compagno non riprende mai in gioco una sua ribattuta (presa 0,84 m da fermo):
+  il caso è coperto solo da un test con presa allargata.
+
+**How to apply:** nessuna correzione automatica perché un copione segna. Il giudizio è dell'utente
+giocando; poi un valore per volta, due opzioni con numeri misurati.

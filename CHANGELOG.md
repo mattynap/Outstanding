@@ -5,6 +5,22 @@ Tutte le modifiche rilevanti del progetto. Formato ispirato a
 
 ## [Non rilasciato]
 
+### Prototipo città, tappa 2a
+
+- Il compagno conclude: dopo il controllo tira se ha lo specchio libero ed è entro `mate.shootRange`,
+  altrimenti restituisce la palla o aspetta una linea libera. Stessa fisica del tiro del giocatore,
+  mira esatta sul lato lontano dal portiere, nessun dado.
+- Richiamo: un secondo tocco sul compagno vale «ridammela», anche con il passaggio in volo e fino a
+  quando il suo tiro parte.
+- Ogni esito dice chi ha tirato e chi ha segnato. È assist ogni gol del compagno nato da un mio
+  passaggio, anche dopo palo o respinta ribattuta da lui.
+- Scena: anello sul compagno che si chiude nel controllo, giallo se richiamato, tacche ferme se
+  aspetta, freccia mentre prepara il tiro; gesto ed effetti del suo tiro; testi propri per i suoi
+  tiri e i suoi gol. Verifica a 390×844 in `reports/proto-citta/tappa2a/`.
+- Sonde di solitaria, uno-due e assist sui cinque scenari della sfida:
+  `reports/proto-citta/tappa2a-sonde.md`. Valori di `PARAMS.mate` provvisori, non ancora provati
+  sul telefono.
+
 ### Prototipo città, tappa 1
 
 - Pacchetto `packages/proto-citta` (Vite + Phaser 4): una singola azione d'attacco giocabile sul

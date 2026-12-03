@@ -2,12 +2,13 @@
 
 ## In corso
 <!-- max 3 -->
-- [ ] Prototipo città tappa 1: prova dell'utente sull'iPhone (quattro criteri più contesa, leggibilità, ritmo), poi `reports/proto-citta/tappa1-prova.md` con i soli riscontri riportati (2026-12-02)
+- [ ] Prototipo città: prova dell'utente sull'iPhone di tappa 1 (quattro criteri, contesa, leggibilità, ritmo) e tappa 2a (richiamo, segnale sul compagno, uno-due cambiato); riscontri solo riportati in `reports/proto-citta/` (2026-12-04)
 - [ ] Eseguire il piano settimana leggibile con subagenti, dal Task 0 (2026-11-20)
 
 ## Prossimi
 <!-- l'ordine è la priorità -->
-- [ ] Dopo la prova: chiudere la tappa 1 e progettare il giro casa → campetto → sfida → proposta (2026-12-02)
+- [ ] Dopo la prova: decidere `mate.shootRange` (15 o 12 m) e le altre domande aperte dell'handoff, un valore per volta (2026-12-04)
+- [ ] Prototipo città: piani 2b e 2c della spec tappa 2 (sfida e proposta), dopo il via dell'utente (2026-12-04)
 - [ ] Chiarire i 7 test rossi da progression.json (modifica non committata) (2026-12-01)
 - [ ] Prova su iPhone del nuovo ritmo e della home (rimandata dall'utente) (2026-11-19)
 - [ ] Home: timbro Raggiunto a capitolo aperto, bilancio del foglio, Simula, Partita predefinita (serate coperte dal piano settimana) (2026-11-20)
@@ -38,6 +39,8 @@
 
 ## Fatti
 <!-- ultimi 10; i più vecchi restano in git -->
+- [x] Prototipo città tappa 2a: compagno che tira, richiamo, attribuzione di gol e assist, segnale nella scena, sonde sui cinque scenari (2026-12-04)
+- [x] Prototipo città: spec della tappa 2 (sfida con assist e proposta) e piano della 2a (2026-12-03)
 - [x] Prototipo città: fisica della palla deterministica, palo, respinta del portiere e contrasto che lasciano continuare l'azione (2026-12-02)
 - [x] Prototipo città: azione completa giocabile, bordi con causa, telecamera che segue, gol portato, portiere sulla palla condotta, indicatore del compagno fuori schermo (2026-12-02)
 - [x] Prototipo città: contrasto a 14 tick, riscontro del tiro, ritorno sulla corsa, palla mancata che frena, compagno che sceglie il momento ed è contrastabile (2026-12-02)
@@ -46,5 +49,3 @@
 - [x] Prototipo città: design, piano tappa 1, movimento, tiro, comandi, scena, calciatore pixel art, fine azione, corsa laterale e frenata (2026-12-01)
 - [x] Settimana leggibile: sonda delle falle, spec approvata, pareri, piano (2026-11-20)
 - [x] Push di ciro-dev fino a eccba0f (2026-11-20)
-- [x] Home in tre strati, prima pagina a foglio, Bacheca degli obiettivi (2026-11-20)
-- [x] Skill di sviluppo giochi (10) e zzfx installati e committati; report unico su skill e tecnologie (2026-11-20)

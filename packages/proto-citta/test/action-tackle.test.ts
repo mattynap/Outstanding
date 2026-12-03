@@ -249,7 +249,7 @@ describe('contrasto sul giocatore: la palla resta in gioco', () => {
     let s = step(aboutToTackle(player, onBall), STILL, FROZEN);
     expect(tackle(s)).toBeDefined();
     s = untilTaken(s, () => STILL, FROZEN);
-    expect(s.outcome).toEqual({ kind: 'goal', cause: 'goal_tackled' });
+    expect(s.outcome).toEqual({ kind: 'goal', cause: 'goal_tackled', scorer: 'player' });
   });
 
   it('a bounce off the post does not make a fast ball takeable', () => {

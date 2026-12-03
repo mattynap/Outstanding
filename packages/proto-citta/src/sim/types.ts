@@ -38,16 +38,41 @@ export const ALL_CAUSES = [
 ] as const;
 export type CauseCode = (typeof ALL_CAUSES)[number];
 
+/** Chi può calciare la palla: il protagonista o il compagno. */
+export type Kicker = 'player' | 'mate';
+
 export type Outcome = {
   kind: 'goal' | 'saved' | 'wide' | 'lost' | 'intercepted' | 'timeout';
   cause: CauseCode;
+  /** Solo sui gol: l'ultimo dei due che ha controllato o calciato la palla. */
+  scorer?: Kicker;
+  /** Solo quando la causa è la fine di un tiro (SHOT_CAUSES). */
+  shotBy?: Kicker;
+  /** Gol del compagno su una palla che gli ho passato io. */
+  assist?: true;
 };
+
+/** Cause che descrivono la fine di un tiro. */
+export const SHOT_CAUSES: ReadonlySet<CauseCode> = new Set<CauseCode>([
+  'goal',
+  'goal_post',
+  'goal_parried',
+  'shot_wide_left',
+  'shot_wide_right',
+  'shot_post',
+  'shot_saved',
+  'rebound_saved',
+  'parried_out',
+  'shot_too_weak',
+  'shot_blocked',
+  'shot_backward',
+]);
 
 export type DribbleResult = 'beaten' | 'early' | 'late';
 
 export type SimEvent =
-  | { type: 'windup' }
-  | { type: 'shot' }
+  | { type: 'windup'; by: Kicker }
+  | { type: 'shot'; by: Kicker }
   | { type: 'save' }
   | { type: 'post' }
   | { type: 'parry'; speed: number }
@@ -109,6 +134,12 @@ export interface ActionState {
   };
   ball: Mover & {
     owner: BallOwner;
+    /** Ultimo dei due che l'ha controllata o calciata. */
+    lastBy: Kicker;
+    /** Chi ha tirato: resta attraverso palo e respinta, cade a ogni presa. */
+    shotBy?: Kicker;
+    /** «Servita da me»: il compagno l'ha ricevuta da un mio passaggio. */
+    served?: true;
     shot?: { speed: number };
     pass?: { from: 'player' | 'mate'; target: Vec; laneBlockedAtStart: boolean };
     /** Palla di nessuno dopo un urto: rotola, rallenta e la prende chi ci arriva per primo. */

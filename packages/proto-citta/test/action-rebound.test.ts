@@ -12,7 +12,7 @@ const FAR: ActionSetup = { player: { x: -15, y: 5 }, mate: { x: -15, y: 2 }, def
 /** Palla libera in `pos` con velocità `vel`; giocatore e compagno lontani se non indicati. */
 function looseBall(pos: Vec, vel: Vec, over: Partial<ActionSetup> = {}): ActionState {
   const s = createAction({ ...FAR, ...over }, INITIAL_SKILLS);
-  return { ...s, ball: { pos, vel, owner: 'none', loose: { from: 'post' } } };
+  return { ...s, ball: { pos, vel, owner: 'none', lastBy: 'player', loose: { from: 'post' } } };
 }
 
 function run(s: ActionState, ticks: number, stop?: (s: ActionState) => boolean): ActionState {
@@ -52,7 +52,16 @@ describe('post rebound', () => {
   it('a glancing hit at 45° turns the ball by a right angle', () => {
     const x = f.goalHalfWidth - f.postRadius * Math.SQRT1_2;
     let s = looseBall({ x, y: 29.5 }, { x: 0, y: 10 });
-    s = { ...s, ball: { pos: s.ball.pos, vel: s.ball.vel, owner: 'none', shot: { speed: 10 } } };
+    s = {
+      ...s,
+      ball: {
+        pos: s.ball.pos,
+        vel: s.ball.vel,
+        owner: 'none',
+        lastBy: 'player',
+        shot: { speed: 10 },
+      },
+    };
     s = run(s, 30, hitPost);
     expect(hitPost(s)).toBe(true);
     expect(s.ball.vel.x).toBeCloseTo(-10 * PARAMS.rebound.postRestitution, 6);
@@ -81,18 +90,18 @@ describe('loose ball after a rebound', () => {
 
   it('crossing the line between the posts is a goal off the post', () => {
     const s = run(keeperAway(looseBall({ x: 2.2, y: 29.9 }, { x: -1, y: 3 })), 30);
-    expect(s.outcome).toEqual({ kind: 'goal', cause: 'goal_post' });
+    expect(s.outcome).toEqual({ kind: 'goal', cause: 'goal_post', scorer: 'player' });
   });
 
   it('a ball resting on the goal line still goes in when it moves past it', () => {
     const s = run(keeperAway(looseBall({ x: 2.3, y: f.goalLineY }, { x: -1, y: 3 })), 30);
-    expect(s.outcome).toEqual({ kind: 'goal', cause: 'goal_post' });
+    expect(s.outcome).toEqual({ kind: 'goal', cause: 'goal_post', scorer: 'player' });
   });
 
   it('a slow ball whose stopping distance reaches past the line still goes in', () => {
     // Spazio d'arresto 0,2² / (2·16) = 1,25 mm, la linea è a 1 mm.
     const s = run(keeperAway(looseBall({ x: 2, y: f.goalLineY - 0.001 }, { x: 0, y: 0.2 })), 5);
-    expect(s.outcome).toEqual({ kind: 'goal', cause: 'goal_post' });
+    expect(s.outcome).toEqual({ kind: 'goal', cause: 'goal_post', scorer: 'player' });
   });
 
   it('crossing the line outside the posts is a post and out', () => {

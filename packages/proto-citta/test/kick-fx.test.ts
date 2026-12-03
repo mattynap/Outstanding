@@ -113,7 +113,7 @@ describe('kick origin', () => {
         shoot,
       ),
     );
-    expect(s.events).toContainEqual({ type: 'shot' });
+    expect(s.events).toContainEqual({ type: 'shot', by: 'player' });
     const o = kickOrigin(s);
     expect(o.x).toBeCloseTo(s.ball.pos.x - s.ball.vel.x * PARAMS.dt);
     expect(o.y).toBeCloseTo(s.ball.pos.y - s.ball.vel.y * PARAMS.dt);
@@ -130,7 +130,7 @@ describe('kick origin', () => {
     );
     s = step(s, shoot, p);
     for (let i = 0; i < 60 && !s.outcome; i++) s = step(s, STILL, p);
-    expect(s.events).toContainEqual({ type: 'shot' });
+    expect(s.events).toContainEqual({ type: 'shot', by: 'player' });
     expect(s.outcome?.cause).toBe('shot_blocked');
     const o = kickOrigin(s, p);
     expect(o.x).toBeCloseTo(0);

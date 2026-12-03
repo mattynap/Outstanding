@@ -197,10 +197,11 @@ describe('action movement', () => {
         // Sulla linea non è ancora gol: deve superarla.
         if (!s.outcome) expect(s.ball.pos.y).toBeLessThanOrEqual(f.goalLineY);
       }
-      expect(s.outcome).toEqual({
-        kind: cause === 'goal_carried' ? 'goal' : 'lost',
-        cause,
-      });
+      expect(s.outcome).toEqual(
+        cause === 'goal_carried'
+          ? { kind: 'goal', cause, scorer: 'player' }
+          : { kind: 'lost', cause },
+      );
       expect(s.ball.pos.y).toBeGreaterThan(f.goalLineY);
     });
 
@@ -231,7 +232,7 @@ describe('action movement', () => {
           else seen.outThenIn++;
           expect(r.outcome).toEqual(
             crossIn
-              ? { kind: 'goal', cause: 'goal_carried' }
+              ? { kind: 'goal', cause: 'goal_carried', scorer: 'player' }
               : { kind: 'lost', cause: 'carried_out' },
           );
         }
@@ -288,7 +289,7 @@ describe('action movement', () => {
         const frozen = withParams({ keeper: { ...PARAMS.keeper, speed: 0 } });
         let s = keeperAt(from({ x: 1.8, y: f.goalLineY - 3 }), -1.8);
         for (let i = 0; i < 300 && !s.outcome; i++) s = step(s, UP, frozen);
-        expect(s.outcome).toEqual({ kind: 'goal', cause: 'goal_carried' });
+        expect(s.outcome).toEqual({ kind: 'goal', cause: 'goal_carried', scorer: 'player' });
       });
 
       it('same tick: keeper circle and goal line, the earlier contact wins', () => {
@@ -316,7 +317,7 @@ describe('action movement', () => {
           cause: 'carried_saved',
         });
         // Appena fuori dalla portata: la linea viene prima, gol.
-        expect(cross(r + 0.005)).toEqual({ kind: 'goal', cause: 'goal_carried' });
+        expect(cross(r + 0.005)).toEqual({ kind: 'goal', cause: 'goal_carried', scorer: 'player' });
         // Il portiere fa il suo passo prima del contatto, come per i tiri: 5 cm in un tick bastano.
         expect(cross(r + 0.02, PARAMS)).toEqual({ kind: 'saved', cause: 'carried_saved' });
       });

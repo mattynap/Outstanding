@@ -38,13 +38,18 @@ describe('shot', () => {
   it('clean shot is always a goal', () => {
     for (const shooting of [0, 100]) {
       const s = shootAt({ x: 2.2, y: 30 }, { skills: { shooting } });
-      expect(s.outcome).toEqual({ kind: 'goal', cause: 'goal' });
+      expect(s.outcome).toEqual({
+        kind: 'goal',
+        cause: 'goal',
+        scorer: 'player',
+        shotBy: 'player',
+      });
     }
   });
 
   it('outside the post stays out at any skill', () => {
     const s = shootAt({ x: 3.0, y: 30 }, { skills: { shooting: 100 } });
-    expect(s.outcome).toEqual({ kind: 'wide', cause: 'shot_wide_right' });
+    expect(s.outcome).toEqual({ kind: 'wide', cause: 'shot_wide_right', shotBy: 'player' });
   });
 
   it('post is a post: the ball bounces and the action goes on', () => {
@@ -77,16 +82,18 @@ describe('shot', () => {
     expect(shootAt({ x: 0, y: 30 }, { power: 1 }).outcome).toEqual({
       kind: 'saved',
       cause: 'shot_saved',
+      shotBy: 'player',
     });
     expect(shootAt({ x: 0, y: 30 }, { power: 0 }).outcome).toEqual({
       kind: 'saved',
       cause: 'shot_too_weak',
+      shotBy: 'player',
     });
   });
 
   it('defender on the line blocks', () => {
     const s = shootAt({ x: 0, y: 30 }, { defenders: [{ x: 0, y: 22 }] });
-    expect(s.outcome).toEqual({ kind: 'lost', cause: 'shot_blocked' });
+    expect(s.outcome).toEqual({ kind: 'lost', cause: 'shot_blocked', shotBy: 'player' });
   });
 
   it('fast ball cannot tunnel', () => {
@@ -95,7 +102,7 @@ describe('shot', () => {
       { x: 0, y: 30 },
       { defenders: [{ x: 0.2, y: 23.0 }], params: withParams({ dt: 1 / 10 }) },
     );
-    expect(s.outcome).toEqual({ kind: 'lost', cause: 'shot_blocked' });
+    expect(s.outcome).toEqual({ kind: 'lost', cause: 'shot_blocked', shotBy: 'player' });
   });
 
   it('first contact wins', () => {
@@ -199,17 +206,17 @@ describe('shot', () => {
   describe('where the ball goes out', () => {
     it('a shot kicked away from the goal is not blamed on the aim', () => {
       const s = shootAt({ x: 1, y: 0 });
-      expect(s.outcome).toEqual({ kind: 'wide', cause: 'shot_backward' });
+      expect(s.outcome).toEqual({ kind: 'wide', cause: 'shot_backward', shotBy: 'player' });
     });
 
     it('a backward shot that leaves by the touchline is still a backward shot', () => {
       const s = shootAt({ x: 20, y: 10 });
-      expect(s.outcome).toEqual({ kind: 'wide', cause: 'shot_backward' });
+      expect(s.outcome).toEqual({ kind: 'wide', cause: 'shot_backward', shotBy: 'player' });
     });
 
     it('a forward shot that leaves by the touchline is wide on that side', () => {
       const s = shootAt({ x: -20, y: 26 });
-      expect(s.outcome).toEqual({ kind: 'wide', cause: 'shot_wide_left' });
+      expect(s.outcome).toEqual({ kind: 'wide', cause: 'shot_wide_left', shotBy: 'player' });
     });
   });
 

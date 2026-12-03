@@ -21,6 +21,7 @@ function shotPast(offset: number, speed: number): ActionState {
       pos: { x: offset, y: f.goalLineY - 3 },
       vel: { x: 0, y: speed },
       owner: 'none',
+      lastBy: 'player',
       shot: { speed },
     },
   };
@@ -31,7 +32,7 @@ function looseFromKeeper(pos: Vec, vel: Vec): ActionState {
   return {
     ...s,
     keeper: { ...s.keeper, pos: { x: -f.goalHalfWidth, y: f.goalLineY } },
-    ball: { pos, vel, owner: 'none', loose: { from: 'keeper' } },
+    ball: { pos, vel, owner: 'none', lastBy: 'player', loose: { from: 'keeper' } },
   };
 }
 
@@ -114,7 +115,7 @@ describe('keeper: hold or parry', () => {
     const start: ActionState = {
       ...base,
       keeper: { ...base.keeper, pos: { x: -f.goalHalfWidth, y: f.goalLineY }, reactTicks: 0 },
-      ball: { pos: from, vel, owner: 'none', shot: { speed: len(vel) } },
+      ball: { pos: from, vel, owner: 'none', lastBy: 'player', shot: { speed: len(vel) } },
     };
     const s = run(start, 60, parried);
     expect(parried(s)).toBe(true);
@@ -136,7 +137,7 @@ describe('keeper: hold or parry', () => {
 describe('loose ball after a parry', () => {
   it('a touch that is not enough: it rolls into the goal', () => {
     const s = run(looseFromKeeper({ x: 1, y: f.goalLineY - 0.2 }, { x: 0, y: 6 }), 30);
-    expect(s.outcome).toEqual({ kind: 'goal', cause: 'goal_parried' });
+    expect(s.outcome).toEqual({ kind: 'goal', cause: 'goal_parried', scorer: 'player' });
   });
 
   it('pushed behind the line outside the posts: saved', () => {
@@ -156,6 +157,7 @@ describe('loose ball after a parry', () => {
         pos: { x: 0, y: f.goalLineY - k.reach * 0.5 },
         vel: { x: 0, y: 0 },
         owner: 'none',
+        lastBy: 'player',
         loose: { from: 'keeper' },
       },
     };
@@ -171,7 +173,7 @@ describe('loose ball after a parry', () => {
       s.events.some((e) => e.type === 'post'),
     );
     expect(hit.ball.loose).toEqual({ from: 'post' });
-    expect(run(hit, 60).outcome).toEqual({ kind: 'goal', cause: 'goal_post' });
+    expect(run(hit, 60).outcome).toEqual({ kind: 'goal', cause: 'goal_post', scorer: 'player' });
   });
 
   it('the keeper can smother a ball that dies next to him', () => {
@@ -183,6 +185,7 @@ describe('loose ball after a parry', () => {
         pos: { x: k.reach + 0.3, y: f.goalLineY - 0.1 },
         vel: { x: 0.5, y: 0 },
         owner: 'none',
+        lastBy: 'player',
         loose: { from: 'keeper' },
       },
     };

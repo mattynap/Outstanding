@@ -58,7 +58,7 @@ describe('pass', () => {
   it('the ball leaves after the windup, shorter with more passing', () => {
     for (const passing of [0, 100]) {
       let s = step(start({ skills: { passing } }), PASS);
-      expect(s.events).toEqual([{ type: 'windup' }]);
+      expect(s.events).toEqual([{ type: 'windup', by: 'player' }]);
       const tapTick = s.tick;
       s = until(s, 'pass');
       expect(s.tick - tapTick).toBe(passWindupTicks(passing));

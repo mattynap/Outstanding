@@ -1,4 +1,5 @@
 import type { Params } from './params';
+import { closeAction } from './possession';
 import type { ActionState, CauseCode, DefenderState, Vec } from './types';
 import { add, dist, dot, len, lerp, norm, scale, sub } from './vec';
 
@@ -100,7 +101,7 @@ export function resolveTackles(s: ActionState, params: Params): void {
   const index = tacklerIndex(s, p.tackleDelayTicks);
   if (index < 0) return;
   if (owner === 'mate') {
-    s.outcome = { kind: 'lost', cause: 'mate_tackled' };
+    closeAction(s, 'lost', 'mate_tackled');
     s.ball.vel = { x: 0, y: 0 };
     s.events.push({ type: 'tackle' });
     return;

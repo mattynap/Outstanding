@@ -3,6 +3,7 @@ import { startDribble } from './dribble';
 import { stepLooseBall } from './loose';
 import { bodyRates, steerVelocity, turnFacing } from './movement';
 import { PARAMS, type Params } from './params';
+import { closeAction } from './possession';
 import {
   bounceOffPost,
   keeperHolds,
@@ -46,6 +47,7 @@ export function createAction(
       pos: add(player.pos, scale(facing, ballOffset(skills, params))),
       vel: { x: 0, y: 0 },
       owner: 'player',
+      lastBy: 'player',
     },
     mate: { pos: { ...setup.mate }, vel: { x: 0, y: 0 }, holdTicks: 0 },
     keeper: { pos: { x: 0, y: params.field.goalLineY }, vel: { x: 0, y: 0 }, reactTicks: 0 },
@@ -99,7 +101,7 @@ export function step(state: ActionState, input: TickInput, params: Params = PARA
         laneBlocked,
       };
     }
-    s.events.push({ type: 'windup' });
+    s.events.push({ type: 'windup', by: 'player' });
     // Il gesto interrompe lo scatto del dribbling: da qui il corpo frena.
     if (s.player.dribbleTicks > 0) {
       s.player.dribbleTicks = 0;
@@ -145,7 +147,7 @@ export function step(state: ActionState, input: TickInput, params: Params = PARA
     if (tKeeper !== undefined && tKeeper <= tLine) {
       s.ball.pos = pointAt(from, foot, tKeeper);
       s.ball.vel = { x: 0, y: 0 };
-      s.outcome = { kind: 'saved', cause: 'carried_saved' };
+      closeAction(s, 'saved', 'carried_saved');
       s.events.push({ type: 'save' });
       return s;
     }
@@ -155,9 +157,8 @@ export function step(state: ActionState, input: TickInput, params: Params = PARA
       const inGoal = crossed && Math.abs(crossX) < f.goalHalfWidth;
       s.ball.pos = foot;
       s.ball.vel = { x: 0, y: 0 };
-      s.outcome = inGoal
-        ? { kind: 'goal', cause: 'goal_carried' }
-        : { kind: 'lost', cause: 'carried_out' };
+      if (inGoal) closeAction(s, 'goal', 'goal_carried');
+      else closeAction(s, 'lost', 'carried_out');
       return s;
     }
   }
@@ -169,12 +170,14 @@ export function step(state: ActionState, input: TickInput, params: Params = PARA
         // La palla parte dal piede di questo tick, non da dove stava nel precedente.
         s.ball.pos = add(s.player.pos, scale(s.player.facing, ballOffset(s.skills, params)));
         s.ball.owner = 'none';
+        s.ball.lastBy = 'player';
         if (kick.kind === 'shot') {
           const speed = shotSpeed(kick.shot.power, params);
           s.ball.shot = { speed };
+          s.ball.shotBy = 'player';
           s.ball.vel = scale(norm(shotDirection(kick.shot, s.skills.shooting, params)), speed);
           s.keeper.reactTicks = params.keeper.reactionTicks;
-          s.events.push({ type: 'shot' });
+          s.events.push({ type: 'shot', by: 'player' });
         } else {
           const dir = norm(sub(kick.target, s.ball.pos));
           s.ball.vel = scale(dir, passSpeed(s.skills.passing, params));
@@ -234,7 +237,8 @@ export function step(state: ActionState, input: TickInput, params: Params = PARA
         delete s.ball.shot;
         s.ball.loose = { from: 'keeper' };
       } else {
-        s.outcome = shotOutcome(kind, at, s.ball.vel, params);
+        const end = shotOutcome(kind, at, s.ball.vel, params);
+        closeAction(s, end.kind, end.cause);
         s.ball.vel = { x: 0, y: 0 };
         if (kind === 'keeper') s.events.push({ type: 'save' });
       }
@@ -246,7 +250,7 @@ export function step(state: ActionState, input: TickInput, params: Params = PARA
   }
 
   recoverDefenders(s);
-  if (!s.outcome && s.tick >= params.maxTicks) s.outcome = { kind: 'timeout', cause: 'time_up' };
+  if (!s.outcome && s.tick >= params.maxTicks) closeAction(s, 'timeout', 'time_up');
   return s;
 }
 

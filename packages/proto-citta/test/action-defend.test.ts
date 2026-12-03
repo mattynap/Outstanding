@@ -379,7 +379,7 @@ describe('dribble', () => {
     for (let i = 0; i < 200 && !s.events.some((e) => e.type === 'shot') && !s.outcome; i++) {
       s = step(s, STILL);
     }
-    expect(s.events).toContainEqual({ type: 'shot' });
+    expect(s.events).toContainEqual({ type: 'shot', by: 'player' });
   });
 
   it('never shoots', () => {

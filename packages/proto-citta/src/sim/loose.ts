@@ -1,5 +1,6 @@
 import type { Params } from './params';
 import { receiveRadius } from './pass';
+import { closeAction, takeBall } from './possession';
 import {
   bounceOffPost,
   pointAt,
@@ -115,30 +116,27 @@ export function stepLooseBall(s: ActionState, params: Params): void {
   switch (hit.who) {
     case 'player':
     case 'mate':
-      delete s.ball.loose;
-      s.ball.owner = hit.who;
-      if (hit.who === 'mate') s.mate.holdTicks = params.pass.mateHoldTicks;
+      takeBall(s, hit.who, params);
       s.events.push({ type: 'received', by: hit.who });
       return;
     case 'defender':
-      s.outcome = { kind: 'lost', cause: (fromTackle && loose?.cause) || 'loose_ball_lost' };
+      closeAction(s, 'lost', (fromTackle && loose?.cause) || 'loose_ball_lost');
       s.events.push({ type: 'intercepted' });
       return;
     case 'keeper':
-      s.outcome = { kind: 'saved', cause: 'rebound_saved' };
+      closeAction(s, 'saved', 'rebound_saved');
       s.events.push({ type: 'save' });
       return;
     case 'goal':
-      s.outcome = {
-        kind: 'goal',
-        cause: fromKeeper ? 'goal_parried' : fromTackle ? 'goal_tackled' : 'goal_post',
-      };
+      closeAction(
+        s,
+        'goal',
+        fromKeeper ? 'goal_parried' : fromTackle ? 'goal_tackled' : 'goal_post',
+      );
       return;
     default:
-      s.outcome = fromKeeper
-        ? { kind: 'saved', cause: 'parried_out' }
-        : fromTackle
-          ? { kind: 'lost', cause: 'tackled_out' }
-          : { kind: 'wide', cause: 'shot_post' };
+      if (fromKeeper) closeAction(s, 'saved', 'parried_out');
+      else if (fromTackle) closeAction(s, 'lost', 'tackled_out');
+      else closeAction(s, 'wide', 'shot_post');
   }
 }

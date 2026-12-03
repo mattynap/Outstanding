@@ -1,4 +1,5 @@
 import { PARAMS, type Params } from './params';
+import { closeAction, takeBall } from './possession';
 import { pointAt, segmentCircleEntry } from './shot';
 import type { ActionState, Mover, Vec } from './types';
 import { add, clamp, distPointSegment, dot, len, lerp, norm, scale, sub } from './vec';
@@ -140,26 +141,21 @@ export function stepPassBall(s: ActionState, params: Params): void {
   s.ball.pos = pointAt(from, to, hit.t);
   s.ball.vel = { x: 0, y: 0 };
   if (hit.who === 'out') {
-    s.outcome = { kind: 'lost', cause: pass.from === 'mate' ? 'return_missed' : 'pass_out' };
+    closeAction(s, 'lost', pass.from === 'mate' ? 'return_missed' : 'pass_out');
     return;
   }
   if (hit.who === 'defender') {
     // Oltre la destinazione non è più un passaggio intercettato: è una palla libera persa.
     if (tLoose < 1 && hit.t >= tLoose) {
-      s.outcome = { kind: 'lost', cause: 'loose_ball_lost' };
+      closeAction(s, 'lost', 'loose_ball_lost');
     } else if (pass.from === 'mate') {
-      s.outcome = { kind: 'intercepted', cause: 'return_intercepted' };
+      closeAction(s, 'intercepted', 'return_intercepted');
     } else {
-      s.outcome = {
-        kind: 'intercepted',
-        cause: pass.laneBlockedAtStart ? 'pass_lane_blocked' : 'pass_slow',
-      };
+      closeAction(s, 'intercepted', pass.laneBlockedAtStart ? 'pass_lane_blocked' : 'pass_slow');
     }
     s.events.push({ type: 'intercepted' });
     return;
   }
-  delete s.ball.pass;
-  s.ball.owner = hit.who;
-  if (hit.who === 'mate') s.mate.holdTicks = params.pass.mateHoldTicks;
+  takeBall(s, hit.who, params);
   s.events.push({ type: 'received', by: hit.who });
 }

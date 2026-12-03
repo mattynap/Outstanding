@@ -169,7 +169,7 @@ export function shotOutcome(
   at: Vec,
   vel: Vec,
   params: Params,
-): Outcome {
+): Pick<Outcome, 'kind' | 'cause'> {
   const side = at.x < 0 ? 'shot_wide_left' : 'shot_wide_right';
   const speed = Math.hypot(vel.x, vel.y);
   switch (kind) {

@@ -227,3 +227,227 @@ describe('served by me', () => {
     for (const c of SHOT_CAUSES) expect(ALL_CAUSES).toContain(c);
   });
 });
+
+describe('assist and mate goals, end to end', () => {
+  // Ogni transizione passa da step: si scelgono solo posizioni di partenza, parametri e comandi.
+  type Policy = (s: ActionState, seen: string[]) => TickInput;
+  const K = PARAMS.keeper;
+  const PASS: TickInput = { ...STILL, pass: true };
+  const passAtStart: Policy = (s) => (s.tick === 0 ? PASS : STILL);
+
+  function play(setup: ActionSetup, params: Params, policy: Policy) {
+    let s = createAction(setup, INITIAL_SKILLS, params);
+    const seen: string[] = [];
+    const served: (boolean | undefined)[] = [];
+    for (let i = 0; i < params.maxTicks && !s.outcome; i++) {
+      s = step(s, policy(s, seen), params);
+      for (const e of s.events) seen.push('by' in e && e.by ? `${e.type}:${e.by}` : e.type);
+      // Si registra solo da quando il compagno ha ricevuto la prima volta.
+      if (seen.includes('received:mate')) served.push(s.ball.served);
+    }
+    return { s, seen, served };
+  }
+
+  /** Con la palla al piede: mi giro verso il bersaglio per qualche tick, poi tiro a tutta potenza. */
+  function turnAndShoot(target: Vec, turnTicks: number): Policy {
+    let held = 0;
+    return (s) => {
+      if (s.ball.owner !== 'player' || s.player.kick) return STILL;
+      const dir = norm(sub(target, s.player.pos));
+      held += 1;
+      return held <= turnTicks ? { move: dir } : { ...STILL, shoot: { dir, power: 1, curve: 0 } };
+    };
+  }
+
+  const mateParams = (keeper: Partial<Params['keeper']>, mate: Partial<Params['mate']>): Params =>
+    withParams({ keeper: { ...K, ...keeper }, mate: { ...PARAMS.mate, ...mate } });
+
+  it('I pass, the mate scores: his goal, my assist', () => {
+    const { s, seen } = play(
+      { player: { x: 0, y: 12 }, mate: { x: -4, y: 20 }, defenders: [] },
+      PARAMS,
+      passAtStart,
+    );
+    expect(seen).toEqual(['windup:player', 'pass', 'received:mate', 'windup:mate', 'shot:mate']);
+    expect(s.outcome).toStrictEqual({
+      kind: 'goal',
+      cause: 'goal',
+      scorer: 'mate',
+      shotBy: 'mate',
+      assist: true,
+    });
+  });
+
+  it('the mate hits the post and it goes in: still an assist', () => {
+    const p = mateParams({ reach: 0 }, { aimMargin: 0.1 });
+    const { s, seen } = play(
+      { player: { x: 0, y: 12 }, mate: { x: -4, y: 20 }, defenders: [] },
+      p,
+      passAtStart,
+    );
+    expect(seen.slice(-2)).toEqual(['shot:mate', 'post']);
+    expect(s.outcome).toStrictEqual({
+      kind: 'goal',
+      cause: 'goal_post',
+      scorer: 'mate',
+      shotBy: 'mate',
+      assist: true,
+    });
+  });
+
+  it('the keeper touches the mate shot and it goes in: still an assist', () => {
+    const p = mateParams({ holdSpeed: 0 }, { aimMargin: 1, shotPower: 1 });
+    const { s, seen } = play(
+      { player: { x: 0, y: 12 }, mate: { x: 0, y: 22 }, defenders: [] },
+      p,
+      passAtStart,
+    );
+    expect(seen.slice(-2)).toEqual(['shot:mate', 'parry']);
+    expect(s.outcome).toStrictEqual({
+      kind: 'goal',
+      cause: 'goal_parried',
+      scorer: 'mate',
+      shotBy: 'mate',
+      assist: true,
+    });
+  });
+
+  it('parried, the mate picks it up, shoots again and scores: served all along', () => {
+    // Presa larga: da fermo il compagno riprende la sua ribattuta solo se gli passa vicino.
+    const wide = 2.5;
+    const p = withParams({
+      pass: { ...PARAMS.pass, receiveRadiusAt0: wide, receiveRadiusAt100: wide },
+      keeper: { ...K, holdSpeed: 0, holdRadius: 0 },
+      mate: { ...PARAMS.mate, aimMargin: 2, shotPower: 1 },
+    });
+    const { s, seen, served } = play(
+      { player: { x: 8, y: 12 }, mate: { x: -1, y: 25 }, defenders: [] },
+      p,
+      passAtStart,
+    );
+    expect(seen).toEqual([
+      'windup:player',
+      'pass',
+      'received:mate',
+      'windup:mate',
+      'shot:mate',
+      'parry',
+      'received:mate',
+      'windup:mate',
+      'shot:mate',
+    ]);
+    // Dal tick della prima ricezione fino al gol: tiro, respinta, ripresa e secondo tiro compresi.
+    expect(served.length).toBeGreaterThan(0);
+    expect(served.every((x) => x === true)).toBe(true);
+    expect(s.outcome).toStrictEqual({
+      kind: 'goal',
+      cause: 'goal',
+      scorer: 'mate',
+      shotBy: 'mate',
+      assist: true,
+    });
+  });
+
+  it('parried, I pick it up: not served any more; then I score, no assist', () => {
+    const p = mateParams({ holdSpeed: 0 }, { aimMargin: 1 });
+    const shoot = turnAndShoot({ x: -2.2, y: f.goalLineY }, 12);
+    let mine: ActionState | undefined;
+    const { s, seen } = play(
+      { player: { x: 0, y: 10 }, mate: { x: 0, y: 20 }, defenders: [] },
+      p,
+      (st, ev) => {
+        if (st.tick === 0) return PASS;
+        if (!ev.includes('parry')) return STILL;
+        if (st.ball.owner === 'none') return { move: norm(sub(st.ball.pos, st.player.pos)) };
+        mine ??= st;
+        return shoot(st, ev);
+      },
+    );
+    expect(seen).toEqual([
+      'windup:player',
+      'pass',
+      'received:mate',
+      'windup:mate',
+      'shot:mate',
+      'parry',
+      'received:player',
+      'windup:player',
+      'shot:player',
+    ]);
+    expect(mine?.ball.owner).toBe('player');
+    expect(mine?.ball.served).toBeUndefined();
+    expect(mine?.ball.shotBy).toBeUndefined();
+    expect(s.outcome).toStrictEqual({
+      kind: 'goal',
+      cause: 'goal',
+      scorer: 'player',
+      shotBy: 'player',
+    });
+  });
+
+  it('my shot is parried, the mate collects the loose ball and scores: no assist', () => {
+    const p = mateParams({ holdSpeed: 0, holdRadius: 0 }, {});
+    const { s, seen } = play(
+      { player: { x: -4, y: 20 }, mate: { x: 0, y: 26 }, defenders: [] },
+      p,
+      turnAndShoot({ x: 0, y: f.goalLineY }, 6),
+    );
+    expect(seen).toEqual([
+      'windup:player',
+      'shot:player',
+      'parry',
+      'received:mate',
+      'windup:mate',
+      'shot:mate',
+    ]);
+    expect(s.outcome).toStrictEqual({
+      kind: 'goal',
+      cause: 'goal',
+      scorer: 'mate',
+      shotBy: 'mate',
+    });
+  });
+
+  it('the mate shot is held: a save with his name on it, no scorer', () => {
+    const p = mateParams({ reach: 0.6, holdSpeed: 0 }, { aimMargin: 1.5 });
+    const { s, seen } = play(
+      { player: { x: 0, y: 12 }, mate: { x: 0, y: 22 }, defenders: [] },
+      p,
+      passAtStart,
+    );
+    expect(seen.slice(-2)).toEqual(['shot:mate', 'save']);
+    expect(s.outcome).toStrictEqual({ kind: 'saved', cause: 'shot_saved', shotBy: 'mate' });
+  });
+
+  it('one-two with the recall and my goal: mine alone, no assist', () => {
+    const shoot = turnAndShoot({ x: 2.2, y: f.goalLineY }, 12);
+    let recalled = false;
+    const { s, seen } = play(
+      { player: { x: 0, y: 12 }, mate: { x: -4, y: 20 }, defenders: [] },
+      PARAMS,
+      (st, ev) => {
+        if (st.tick === 0) return PASS;
+        if (st.ball.owner === 'mate' && !recalled) {
+          recalled = true;
+          return PASS;
+        }
+        return shoot(st, ev);
+      },
+    );
+    expect(seen).toEqual([
+      'windup:player',
+      'pass',
+      'received:mate',
+      'pass',
+      'received:player',
+      'windup:player',
+      'shot:player',
+    ]);
+    expect(s.outcome).toStrictEqual({
+      kind: 'goal',
+      cause: 'goal',
+      scorer: 'player',
+      shotBy: 'player',
+    });
+  });
+});

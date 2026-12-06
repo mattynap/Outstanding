@@ -2,7 +2,7 @@ import { isOpen, objective } from '../city/guide';
 import type { PlaceDef, PlaceId } from '../city/map';
 import { session } from '../game/session';
 import { buy, equip, type CareerState } from '../sim/career/career';
-import { TIERS } from '../sim/career/content';
+import { TIERS, type SkillId } from '../sim/career/content';
 import { CITY_TEXT as T, moneyText, PLACE_TEXT, STAGE_TEXT, TIER_TEXT } from '../text/it';
 import { button, el } from './dom';
 import { sheetBody, sheetTitle, type SheetId } from './sheets';
@@ -32,6 +32,7 @@ class CityHud {
   /** Chi ospita l'interfaccia decide cosa succede fuori da essa. */
   onPlay: (stageId: string) => void = () => {};
   onTravel: (place: PlaceId) => void = () => {};
+  onDrill: (skill: SkillId) => void = () => {};
 
   constructor() {
     const bar = el(
@@ -139,6 +140,10 @@ class CityHud {
         travel: (place) => {
           this.close();
           this.onTravel(place);
+        },
+        drill: (skill) => {
+          this.close();
+          this.onDrill(skill);
         },
       }),
     );

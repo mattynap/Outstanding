@@ -90,3 +90,47 @@ Dopo la review indipendente (due rilievi, corretti):
   perde il fuoco o va in secondo piano. Non riprodotto con lo script, corretto sul codice.
 - Un salvataggio con un luogo che non esiste più faceva fallire «Vai»: la mappa mostra solo i luoghi
   conosciuti dalla città.
+
+## B3 Allenamento (2026-12-06)
+
+Quattro esercizi al centro sportivo, giocati sulla scena dell'azione. Sei tentativi; con tre riusciti
+l'abilità sale di 3, più 1 per ogni riuscito oltre il terzo, fino al tetto.
+
+| Esercizio | Situazione                          | Riesce se                                    |
+| --------- | ----------------------------------- | -------------------------------------------- |
+| Tiro      | solo il portiere, tre posizioni     | gol del giocatore; il tiro da fermo è parato |
+| Dribbling | un difensore davanti, tre posizioni | il difensore viene saltato                   |
+| Passaggio | linea chiusa da un difensore        | il compagno riceve; passare subito fallisce  |
+| Controllo | tre porte in ordine, 8 s o 6,7 s    | ultima porta toccata con la palla, nel tempo |
+
+Test automatici: 453 verdi (27 nuovi fra esercizi e pannello), tsc, build, eslint, prettier puliti.
+I test giocano ogni situazione con un copione che riesce e uno che fallisce.
+
+Prova con script a 390×844 (`reports/proto-citta/b3/`), tocchi simulati:
+
+| #   | Passo                                   | Esito                                           |
+| --- | --------------------------------------- | ----------------------------------------------- |
+| 1   | Scheda del centro sportivo              | quattro esercizi, pulsanti alti 48 px           |
+| 2   | Presentazione e avvio di ogni esercizio | consiglio, bersaglio, livello; difensori giusti |
+| 3   | Uscita a metà                           | abilità e conteggi invariati                    |
+| 4   | Controllo, primo tentativo col joystick | tre porte toccate, «Riuscito»                   |
+| 5   | Tre su sei                              | Controllo 40 → 43, un solo incasso              |
+| 6   | Sei su sei, due volte                   | 43 → 49 → 55 (tetto)                            |
+| 7   | Al tetto, poi uno su sei                | avviso prima di cominciare; nessuna crescita    |
+| 8   | Ricarica della pagina                   | abilità identiche                               |
+
+Errori in console: nessuno.
+
+Scelte mie:
+
+- Gli esercizi usano i parametri di base a ogni livello: il limite alla crescita è il tetto.
+- Il controllo è un percorso a tempo senza difensori: arrivare a un punto era banale. Chi va dritto
+  usa fra il 55% e l'80% del tempo concesso, a ogni livello di abilità.
+- Nessun costo, energia o attesa: l'esercizio si ripete quanto si vuole.
+
+Non verificato:
+
+- Solo il primo tentativo del controllo è stato giocato dallo script col joystick; gli altri esiti
+  della prova sono forzati. Tiro, dribbling e passaggio sono giocati solo dai copioni dei test.
+- Nessuna prova sull'iPhone: la difficoltà reale degli esercizi col pollice non è nota.
+- Da 40 al primo tetto bastano tre esercizi perfetti per abilità: il ritmo si tara in B5.

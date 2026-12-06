@@ -21,11 +21,13 @@ import {
   TIERS,
   type ItemDef,
   type ItemKind,
+  type SkillId,
   type StageDef,
 } from '../sim/career/content';
 import { PARAMS } from '../sim/params';
 import {
   CITY_TEXT as T,
+  DRILL_TEXT,
   ITEM_TEXT,
   moneyText,
   PLACE_TEXT,
@@ -44,6 +46,7 @@ export interface SheetActions {
   buy(itemId: string): void;
   equip(itemId: string): void;
   travel(place: PlaceId): void;
+  drill(skill: SkillId): void;
 }
 
 const section = (title: string, ...children: (Node | false | undefined)[]) =>
@@ -162,6 +165,32 @@ function store(c: CareerState, kinds: ItemKind[], a: SheetActions): Node[] {
   return kinds.map((k) => section(T.kind[k], ...shopItems(c, k).map((i) => itemCard(c, i, a))));
 }
 
+/** Centro di allenamento: un esercizio per abilità, sempre aperto. */
+function gym(c: CareerState, a: SheetActions): Node[] {
+  const cap = skillCap(c);
+  return [
+    section(
+      T.drills,
+      note(T.gymNote),
+      ...SKILL_IDS.map((id) =>
+        el(
+          'div',
+          'card',
+          el(
+            'div',
+            'card-body',
+            el('strong', 'card-title', SKILL_TEXT[id]),
+            el('span', 'card-detail', DRILL_TEXT.what[id]),
+            el('span', 'card-detail', DRILL_TEXT.level(c.skills[id], cap)),
+          ),
+          button('btn btn-main', T.train, () => a.drill(id)),
+        ),
+      ),
+    ),
+    skills(c),
+  ];
+}
+
 function home(c: CareerState, a: SheetActions): Node[] {
   const owned = ITEMS.filter((i) => c.owned.includes(i.id) && i.kind !== 'home');
   return [
@@ -248,7 +277,7 @@ export function sheetBody(
     case 'home':
       return home(c, a);
     case 'gym':
-      return [skills(c)];
+      return gym(c, a);
     case 'shop':
       return store(c, ['boots', 'shirt'], a);
     case 'estate':

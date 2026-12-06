@@ -1,6 +1,6 @@
 ---
 name: proto-citta-carriera
-description: Struttura di carriera, città e interfaccia in packages/proto-citta (blocchi B1-B2 del piano generale) e scelte prese in autonomia
+description: Struttura di carriera, città e interfaccia in packages/proto-citta (blocchi B1-B3 del piano generale) e scelte prese in autonomia
 metadata:
   type: project
 ---
@@ -15,6 +15,10 @@ Dal 2026-12-06 `packages/proto-citta` non è più solo la prova dell'azione: con
   schede, elenchi e testo stanno nel DOM; Phaser disegna solo città e partita.
 - Scene: `city` e `action`, si passano il controllo con `scene.start`. La partita incassa una sola
   volta in `afterTransition` tramite `finishMatch`.
+- Allenamento (B3): `src/sim/career/drills.ts` legge riuscita e fallimento da eventi ed esito
+  dell'azione, senza regole nuove nella simulazione. `ActionScene` gioca una tappa oppure un
+  esercizio (`init({ drill })`); incassa una sola volta con `finishDrill`. Scelta mia: parametri di
+  base a ogni livello, nessun costo per allenarsi.
 - Prove nel browser: `window.__city`, `window.__action`, `window.__session` (solo in sviluppo).
 
 Scelte mie, non dell'utente: traversata della città in circa 10 s; secondo difensore con la regola A;

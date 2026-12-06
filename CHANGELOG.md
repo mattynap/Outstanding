@@ -5,6 +5,16 @@ Tutte le modifiche rilevanti del progetto. Formato ispirato a
 
 ## [Non rilasciato]
 
+### Prototipo città, allenamento (blocco B3)
+
+- Centro sportivo: quattro esercizi giocati sulla scena dell'azione, uno per abilità. Tiro contro il
+  solo portiere, dribbling su un difensore, passaggio con la linea da aprire, controllo su un percorso
+  a tre porte a tempo. Tre situazioni per esercizio, sei tentativi.
+- Tre riusciti su sei alzano l'abilità di 3, ogni riuscito in più di 1, fino al tetto del livello.
+  Sotto tre non cambia nulla; uscire a metà non conta.
+- Gli esercizi usano i parametri di base, uguali a ogni livello di carriera.
+- Prova con script a 390×844 in `reports/proto-citta/b3/`; nessuna prova sul telefono.
+
 ### Prototipo città, carriera e città (blocchi B1 e B2)
 
 - Nucleo della carriera in `packages/proto-citta/src/sim/career/`: 19 tappe in cinque livelli più la

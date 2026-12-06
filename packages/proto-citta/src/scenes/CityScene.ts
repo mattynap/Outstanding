@@ -143,6 +143,7 @@ export class CityScene extends Phaser.Scene {
 
     hud.onPlay = (stageId) => this.scene.start('action', { stageId });
     hud.onTravel = (place) => this.travel(place);
+    hud.onDrill = (skill) => this.scene.start('action', { drill: skill });
     hud.mount();
     const stop = session.onChange(() => this.refreshCareer());
     this.refreshCareer();

@@ -5,11 +5,28 @@ import { session } from '../game/session';
 import {
   canPlay,
   effectiveSkills,
+  finishDrill,
   finishMatch,
+  skillCap,
   stageById,
+  type DrillReport,
   type MatchReport,
 } from '../sim/career/career';
-import { PICKUP, type StageDef } from '../sim/career/content';
+import { PICKUP, SKILL_IDS, type SkillId, type StageDef } from '../sim/career/content';
+import {
+  advanceDrillTransition,
+  createDrill,
+  drillGates,
+  drillSetup,
+  GATE_RADIUS,
+  recordTry,
+  skipDrillTransition,
+  startDrill,
+  stepTry,
+  successes,
+  ticksLeft,
+  type DrillState,
+} from '../sim/career/drills';
 import { matchParams } from '../sim/career/match';
 import {
   advanceTransition,
@@ -33,6 +50,7 @@ import { DEFENDER_KIT, HOME_KIT, KEEPER_KIT, MATE_KIT, type Kit } from '../sprit
 import { kitTexture } from '../sprites/shared';
 import { initAnim, stepAnim, type AnimState, type KickView } from '../view/animator';
 import { statusLine, type ButtonId, type Panel } from '../view/challengeView';
+import { drillPanel, drillStatus } from '../view/drillView';
 import { matchPanel } from '../view/matchView';
 import { ballTrail, impactPuff, kickOrigin } from '../view/kickFx';
 import { mateCue } from '../view/mateCue';
@@ -108,6 +126,13 @@ export class ActionScene extends Phaser.Scene {
   private challenge: ChallengeState = createChallenge();
   /** Premi della partita appena chiusa; c'è solo nel riepilogo. */
   private report: MatchReport | undefined;
+  /** L'esercizio in corso: quando c'è, la scena non gioca una tappa. */
+  private drill: DrillState | undefined;
+  /** Porte del percorso già toccate nel tentativo. */
+  private gate = 0;
+  /** Tentativo deciso: la simulazione resta ferma anche senza un esito dell'azione. */
+  private tryOver = false;
+  private drillReport: DrillReport | undefined;
   private world!: Phaser.GameObjects.Graphics;
   private hud!: Phaser.GameObjects.Graphics;
   private dribbleLabel!: Phaser.GameObjects.Text;
@@ -141,11 +166,14 @@ export class ActionScene extends Phaser.Scene {
     super('action');
   }
 
-  init(data: { stageId?: string }): void {
+  init(data: { stageId?: string; drill?: SkillId }): void {
+    this.drill = data.drill && SKILL_IDS.includes(data.drill) ? createDrill(data.drill) : undefined;
+    this.drillReport = undefined;
     const stage = data.stageId ? stageById(data.stageId) : undefined;
     // Una tappa non giocabile non dovrebbe arrivare qui: si ripiega sulla partitella.
     this.stage = stage && canPlay(session.career, stage.id) ? stage : PICKUP;
-    this.params = matchParams(this.stage);
+    // L'allenamento è uguale a ogni livello: il limite è il tetto, non il campo.
+    this.params = this.drill ? PARAMS : matchParams(this.stage);
     this.challenge = createChallenge();
     this.report = undefined;
   }
@@ -209,27 +237,61 @@ export class ActionScene extends Phaser.Scene {
     // Tempo di gioco limitato per fotogramma: una pausa lunga non manda avanti né l'azione né la transizione.
     // A pagina nascosta non scorre nulla, anche se il browser manda ancora qualche fotogramma.
     const ms = document.hidden ? 0 : Math.min(deltaMs, MAX_FRAME_MS);
-    if (this.challenge.phase === 'transition') {
-      this.challenge = advanceTransition(this.challenge, ms, this.params);
+    if (this.phase === 'transition') {
+      if (this.drill) this.drill = advanceDrillTransition(this.drill, ms);
+      else this.challenge = advanceTransition(this.challenge, ms, this.params);
       this.afterTransition();
     }
-    const phase = this.challenge.phase;
+    const phase = this.phase;
     if (phase === 'action' || phase === 'transition') {
       const clock = advanceClock(this.acc, ms / 1000, this.params.dt, this.params.maxStepsPerFrame);
       this.acc = clock.acc;
       for (let i = 0; i < clock.steps; i++) {
-        if (!this.cur.outcome) this.simStep();
+        if (!this.frozen()) {
+          this.simStep();
+          this.checkTry();
+        }
         // In transizione la simulazione è ferma ma il recupero del calcio si conclude.
         this.animate();
       }
-      if (phase === 'action' && this.cur.outcome) this.endAction();
+      if (!this.drill && phase === 'action' && this.cur.outcome) this.endAction();
     }
     this.render(this.acc / this.params.dt);
   }
 
+  /** La fase di ciò che si sta giocando: l'esercizio, se c'è, altrimenti la partita. */
+  private get phase(): ChallengeState['phase'] {
+    return this.drill ? this.drill.phase : this.challenge.phase;
+  }
+
+  private frozen(): boolean {
+    return !!this.cur.outcome || this.tryOver;
+  }
+
+  /** Esercizio: il tentativo si chiude appena riesce o fallisce, e conta una volta sola. */
+  private checkTry(): void {
+    const d = this.drill;
+    if (!d || d.phase !== 'action') return;
+    const r = stepTry(d.skill, d.index, this.gate, this.cur);
+    this.gate = r.gate;
+    if (r.result === undefined) return;
+    this.tryOver = true;
+    this.drill = recordTry(d, r.result, this.params);
+    this.prev = this.cur;
+    this.router.releaseAll();
+    this.trails.clear();
+  }
+
   /** Dopo una transizione: azione successiva, oppure partita chiusa e premi incassati una volta. */
   private afterTransition(): void {
-    if (this.challenge.phase === 'action') this.startAction();
+    if (this.phase === 'action') this.startAction();
+    if (this.drill) {
+      if (this.drill.phase !== 'summary' || this.drillReport) return;
+      const done = finishDrill(session.career, this.drill.skill, successes(this.drill));
+      this.drillReport = done.report;
+      session.set(done.career);
+      return;
+    }
     if (this.challenge.phase !== 'summary' || this.report) return;
     const s = summarize(this.challenge, this.params);
     const done = finishMatch(session.career, this.stage.id, {
@@ -269,12 +331,13 @@ export class ActionScene extends Phaser.Scene {
 
   /** Azione dello scenario corrente da capo: simulazione, camera, animazioni, effetti, input. */
   private startAction(): void {
-    this.cur = createAction(
-      currentScenario(this.challenge, this.params).setup,
-      effectiveSkills(session.career),
-      this.params,
-    );
+    const setup = this.drill
+      ? drillSetup(this.drill.skill, this.drill.index)
+      : currentScenario(this.challenge, this.params).setup;
+    this.cur = createAction(setup, effectiveSkills(session.career), this.params);
     this.prev = this.cur;
+    this.gate = 0;
+    this.tryOver = false;
     this.acc = 0;
     this.camX = 0;
     this.router.releaseAll();
@@ -368,7 +431,7 @@ export class ActionScene extends Phaser.Scene {
   private animStep(a: AnimState, body: BodyKey): AnimState {
     const s = this.cur;
     // A esito deciso la simulazione è congelata: la velocità residua non deve far correre sul posto.
-    const vel = (!s.outcome && moverOf(s, body)?.vel) || { x: 0, y: 0 };
+    const vel = (!this.frozen() && moverOf(s, body)?.vel) || { x: 0, y: 0 };
     const facing =
       body !== 'player' && Math.hypot(vel.x, vel.y) > NPC_TURN_SPEED
         ? vel
@@ -495,9 +558,11 @@ export class ActionScene extends Phaser.Scene {
    */
   private handleUiTap(x: number, y: number): boolean {
     const c = this.challenge;
-    if (c.phase === 'action') return false;
-    if (c.phase === 'transition') {
-      this.challenge = skipTransition(c, this.params);
+    const d = this.drill;
+    if (this.phase === 'action') return false;
+    if (this.phase === 'transition') {
+      if (d) this.drill = skipDrillTransition(d);
+      else this.challenge = skipTransition(c, this.params);
       this.afterTransition();
       return true;
     }
@@ -505,11 +570,12 @@ export class ActionScene extends Phaser.Scene {
     if (tapped === 'back') {
       this.scene.start('city');
     } else if (tapped === 'start') {
-      this.challenge = startChallenge(c);
+      if (d) this.drill = startDrill(d);
+      else this.challenge = startChallenge(c);
       this.startAction();
     } else if (tapped === 'again') {
       // La tappa appena giocata resta giocabile: vinta si rigioca, persa si riprova.
-      this.scene.restart({ stageId: this.stage.id });
+      this.scene.restart(d ? { drill: d.skill } : { stageId: this.stage.id });
     }
     return true;
   }
@@ -569,6 +635,7 @@ export class ActionScene extends Phaser.Scene {
     g.clear();
     drawPitch(g, cam, f.halfWidth, f.goalLineY);
     drawGoalBack(g, cam, f.goalHalfWidth, f.goalLineY);
+    this.drawGates(g);
 
     const a = this.prev;
     const b = this.cur;
@@ -638,6 +705,28 @@ export class ActionScene extends Phaser.Scene {
     this.renderHud();
   }
 
+  /** Porte del percorso, sull'erba: piena quella fatta, gialla la prossima, tenui le altre. */
+  private drawGates(g: Phaser.GameObjects.Graphics): void {
+    const d = this.drill;
+    if (!d || d.phase === 'intro' || d.phase === 'summary') return;
+    const cam = this.cam;
+    drillGates(d.skill, d.index).forEach((gate, i) => {
+      const p = toScreen(gate, cam);
+      const w = 2 * GATE_RADIUS * cam.scale;
+      const h = w * cam.vScale;
+      if (i < this.gate) {
+        g.fillStyle(COLORS.ui, 0.28);
+        g.fillEllipse(p.x, p.y, w, h);
+        return;
+      }
+      const next = i === this.gate;
+      g.fillStyle(next ? COLORS.accent : COLORS.ui, next ? 0.22 : 0.06);
+      g.fillEllipse(p.x, p.y, w, h);
+      g.lineStyle(next ? 4 : 2, next ? COLORS.accent : COLORS.ui, next ? 0.95 : 0.4);
+      g.strokeEllipse(p.x, p.y, w, h);
+    });
+  }
+
   /**
    * Segnale sul cerchio di tocco del compagno, uguale in campo e sull'indicatore al bordo.
    * Giallo appena richiamato; arco che si chiude nel controllo; tacche ferme se aspetta una linea;
@@ -684,6 +773,25 @@ export class ActionScene extends Phaser.Scene {
     }
   }
 
+  private statusText(): string {
+    const d = this.drill;
+    if (!d) return statusLine(this.challenge, this.params);
+    const left = ticksLeft(d.skill, d.index, this.cur);
+    const gates = drillGates(d.skill, d.index).length;
+    return drillStatus(
+      d,
+      left === undefined ? undefined : { gate: this.gate, gates, ticksLeft: left },
+      this.params,
+    );
+  }
+
+  private panel(): Panel | undefined {
+    const c = session.career;
+    const d = this.drill;
+    if (!d) return matchPanel(this.stage, this.challenge, c, this.report, this.params);
+    return drillPanel(d, c.skills[d.skill], skillCap(c), this.drillReport);
+  }
+
   private renderHud(): void {
     const h = this.hud;
     h.clear();
@@ -691,7 +799,7 @@ export class ActionScene extends Phaser.Scene {
 
     // Linea di passaggio: tenue se libera, rossa se un difensore è già sulla traiettoria.
     const c = this.cur;
-    const phase = this.challenge.phase;
+    const phase = this.phase;
     const playing = phase === 'action';
     if (playing && c.ball.owner === 'player' && !c.player.kick && !c.outcome) {
       const blocked = passLaneBlocked(c, c.ball.pos, c.mate.pos, this.params);
@@ -766,20 +874,19 @@ export class ActionScene extends Phaser.Scene {
     // Riga di stato dell'azione in corso.
     this.statusLabel.setVisible(playing);
     if (playing) {
-      this.statusLabel.setText(statusLine(this.challenge, this.params));
+      this.statusLabel.setText(this.statusText());
       h.fillStyle(COLORS.outline, 0.55);
       h.fillRoundedRect(6, 6, this.statusLabel.width + 12, this.statusLabel.height + 16, 8);
     }
 
     // Pannello della fase: presentazione, transizione o riepilogo.
-    const box = this.placePanel(
-      matchPanel(this.stage, this.challenge, session.career, this.report, this.params),
-    );
+    const box = this.placePanel(this.panel());
     if (!box) return;
     h.fillStyle(COLORS.outline, phase === 'summary' ? 0.94 : 0.85);
     h.fillRoundedRect(box.x, box.y, box.w, box.h, 12);
     if (phase === 'transition') {
-      const left = this.challenge.transitionMsLeft / this.params.challenge.transitionMs;
+      const left =
+        (this.drill ?? this.challenge).transitionMsLeft / this.params.challenge.transitionMs;
       h.fillStyle(COLORS.ui, 0.5);
       h.fillRect(box.x + 12, box.y + box.h - 10, (box.w - 24) * left, PANEL.barH);
     }

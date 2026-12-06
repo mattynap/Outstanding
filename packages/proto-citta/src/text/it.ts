@@ -267,7 +267,9 @@ export const CITY_TEXT = {
   skillValue: (trained: number, bonus: number, cap: number) =>
     `${trained}${bonus ? ` +${bonus}` : ''} / ${cap}`,
   capNote: (cap: number) => `Tetto di allenamento: ${cap}. Sale con la carriera e con la casa.`,
-  gymNote: 'Gli esercizi si fanno qui.',
+  gymNote: 'Tre riusciti su sei e l’abilità sale, fino al tetto.',
+  drills: 'Esercizi',
+  train: 'Allenati',
   record: 'Carriera',
   level: 'Livello',
   matches: 'Partite',
@@ -298,6 +300,44 @@ export const CITY_TEXT = {
   },
   strongest: 'I più forti',
   richest: 'I più ricchi',
+};
+
+/** Allenamento: un esercizio per abilità, sei tentativi. */
+export const DRILL_TEXT = {
+  title: (skill: string) => `Esercizio: ${skill}`,
+  tip: {
+    shooting: 'Tu e il portiere. Da fermo para: avvicinati e mira il palo lontano.',
+    dribbling: 'Salta il difensore: dribbling quando è a due passi, non addosso.',
+    passing: 'La linea è chiusa. Muoviti finché si apre, poi tocca il compagno.',
+    control: 'Tocca le tre porte in ordine, palla al piede, prima che scada il tempo.',
+  } as Record<SkillId, string>,
+  what: {
+    shooting: 'Gol al portiere',
+    dribbling: 'Salta il difensore',
+    passing: 'Apri la linea e passa',
+    control: 'Percorso a tempo',
+  } as Record<SkillId, string>,
+  target: (needed: number, tries: number) => `Ne servono ${needed} su ${tries}.`,
+  level: (skill: number, cap: number) => `Ora ${skill} · tetto ${cap}`,
+  start: 'Inizia',
+  again: 'Ripeti',
+  status: (skill: string, n: number, tries: number, hits: number) =>
+    `${skill} · ${n}/${tries} · Riusciti ${hits}`,
+  course: (gate: number, gates: number, seconds: number) =>
+    `Porte ${gate}/${gates} · ${seconds.toFixed(1).replace('.', ',')} s`,
+  hit: 'Riuscito',
+  miss: 'Mancato',
+  score: (hits: number, needed: number) => `Riusciti ${hits} · ne servono ${needed}`,
+  left: (n: number) => (n === 1 ? 'Ancora un tentativo.' : `Ancora ${n} tentativi.`),
+  last: 'Ultimo tentativo fatto.',
+  passed: 'Esercizio riuscito',
+  failed: 'Esercizio non riuscito',
+  total: (hits: number, tries: number) => `Riusciti ${hits} su ${tries}`,
+  grown: (skill: string, before: number, after: number, cap: number) =>
+    `${skill} ${before} → ${after} · tetto ${cap}`,
+  notEnough: (needed: number) => `Sotto ${needed} riusciti l’abilità non sale.`,
+  atCap: (skill: string, cap: number) =>
+    `${skill} è al tetto (${cap}). Sale con la carriera e con la casa.`,
 };
 
 export const MATCH_TEXT = {

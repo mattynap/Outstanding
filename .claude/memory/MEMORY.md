@@ -26,3 +26,4 @@ Indice delle note di progetto. Questa cartella è versionata in git.
 - [Regista della partita](regista-partita.md) — Parte A: decisioni stabili, taratura A10, numeri e tempo stimato
 - [Regista della stagione](regista-stagione.md) — Parte B: simulatore a capitoli, tempo misurato, guardrail fuori tolleranza
 - [Prototipo città: fisica della palla](proto-citta-fisica-palla.md) — palo, palla libera, portiere, compagno che tira e assist (tappa 2a), sfida a cinque scenari (tappa 2b), proposta e seconda sfida (tappa 2c): principi decisi e valori provvisori
+- [Autonomia di sviluppo](feedback-autonomia-sviluppo.md) — dal 2026-12-06 sviluppo autonomo fino alla prima versione completa, senza approvazioni intermedie; vincoli rimasti

@@ -241,7 +241,27 @@ export const ITEM_TEXT: Record<string, string> = {
   car_sport: 'Sportiva',
 };
 
+export const TITLE_TEXT = {
+  name: 'Outstanding',
+  line: 'Dal campetto in cima al mondo.',
+  begin: 'Inizia la carriera',
+  resume: 'Continua',
+  fresh: 'Nuova carriera',
+  confirm: 'La carriera salvata verrà cancellata. Non si può tornare indietro.',
+  erase: 'Cancella e ricomincia',
+  cancel: 'Annulla',
+  saved: 'Carriera salvata',
+  trophies: 'Trofei',
+  autosave: 'Il gioco salva da solo su questo dispositivo.',
+  noSave: 'Questo dispositivo non lascia salvare: la carriera dura finché tieni aperto il gioco.',
+};
+
 export const CITY_TEXT = {
+  menu: 'Menu principale',
+  saveTitle: 'Salvataggio',
+  saveOk: 'Salvato su questo dispositivo.',
+  saveFailed: 'Ultimo salvataggio non riuscito.',
+  worthNow: 'Soldi',
   enter: (place: string) => `Entra: ${place}`,
   closed: (place: string, tier: string) => `${place}: apre in ${tier}`,
   closedSign: 'Chiuso',

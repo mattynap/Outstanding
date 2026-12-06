@@ -13,6 +13,7 @@ import { TIERS, type SkillId } from '../sim/career/content';
 import { CITY_TEXT as T, moneyText, PLACE_TEXT, STAGE_TEXT, TIER_TEXT } from '../text/it';
 import { button, el } from './dom';
 import { endingBody, sheetBody, sheetTitle, type SheetId } from './sheets';
+import { title } from './title';
 
 function objectiveText(c: CareerState): string {
   const o = objective(c);
@@ -30,6 +31,7 @@ class CityHud {
   private goal = el('div', 'hud-goal');
   private money = el('span', 'hud-money');
   private fame = el('span', 'hud-fame');
+  private warn = el('div', 'hud-warn', T.saveFailed);
   private prompt = button('btn btn-main hud-prompt', '', () => this.enter());
   private sheet = el('div', 'sheet');
   private sheetName = el('h2', 'sheet-title');
@@ -47,8 +49,10 @@ class CityHud {
   onDrill: (skill: SkillId) => void = () => {};
 
   constructor() {
+    this.warn.hidden = true;
     this.bar.append(
       this.goal,
+      this.warn,
       el(
         'div',
         'hud-stats',
@@ -82,6 +86,12 @@ class CityHud {
     this.root.append(this.bar, this.prompt, this.sheet, this.ending);
     this.root.hidden = true;
     document.getElementById('ui')!.append(this.root);
+    title.onToggle = () => {
+      // Sotto il titolo la città non si tocca e non si legge.
+      this.root.inert = title.open;
+      this.refresh();
+      if (!title.open) this.bar.querySelector('button')?.focus({ preventScroll: true });
+    };
   }
 
   mount(): void {
@@ -102,7 +112,7 @@ class CityHud {
 
   /** Una scheda o il finale coprono la città: il giocatore non si muove. */
   get sheetOpen(): boolean {
-    return this.open !== undefined || !this.ending.hidden;
+    return this.open !== undefined || !this.ending.hidden || title.open;
   }
 
   /** Il luogo alla cui porta si trova il giocatore: compare l'invito a entrare. */
@@ -113,7 +123,7 @@ class CityHud {
   }
 
   show(id: SheetId): void {
-    if (!this.ending.hidden) return;
+    if (!this.ending.hidden || title.open) return;
     this.open = id;
     this.sheet.hidden = false;
     this.sheetBox.scrollTop = 0;
@@ -143,7 +153,8 @@ class CityHud {
   }
 
   private refreshEnding(c: CareerState): void {
-    const due = goalReached(c) && !c.endingSeen;
+    // Il finale aspetta che il titolo sia chiuso.
+    const due = goalReached(c) && !c.endingSeen && !title.open;
     if (due === !this.ending.hidden) return;
     this.ending.hidden = !due;
     // Sotto il finale la barra non si raggiunge, nemmeno da tastiera o lettore di schermo.
@@ -165,6 +176,7 @@ class CityHud {
     this.goal.textContent = objectiveText(c);
     this.money.textContent = moneyText(c.money);
     this.fame.textContent = T.fame(c.fame);
+    this.warn.hidden = session.saved;
     this.refreshEnding(c);
     this.refreshPrompt();
     if (!this.open) return;
@@ -172,22 +184,32 @@ class CityHud {
     this.sheetName.textContent = sheetTitle(this.open);
     this.sheet.setAttribute('aria-label', sheetTitle(this.open));
     this.sheetBox.replaceChildren(
-      ...sheetBody(this.open, c, this.near?.id, {
-        play: (stageId) => {
-          this.close();
-          this.onPlay(stageId);
+      ...sheetBody(
+        this.open,
+        c,
+        this.near?.id,
+        {
+          play: (stageId) => {
+            this.close();
+            this.onPlay(stageId);
+          },
+          buy: (id) => session.update((s) => buy(s, id)),
+          equip: (id) => session.update((s) => equip(s, id)),
+          travel: (place) => {
+            this.close();
+            this.onTravel(place);
+          },
+          drill: (skill) => {
+            this.close();
+            this.onDrill(skill);
+          },
+          menu: () => {
+            this.close();
+            title.show();
+          },
         },
-        buy: (id) => session.update((s) => buy(s, id)),
-        equip: (id) => session.update((s) => equip(s, id)),
-        travel: (place) => {
-          this.close();
-          this.onTravel(place);
-        },
-        drill: (skill) => {
-          this.close();
-          this.onDrill(skill);
-        },
-      }),
+        session.saved,
+      ),
     );
     this.sheetBox.scrollTop = top;
   }

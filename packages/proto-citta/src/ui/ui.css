@@ -331,3 +331,76 @@
   margin: 10px 0 calc(var(--safe-b) + 16px);
   min-height: 52px;
 }
+
+.hud-warn {
+  margin-top: 4px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--warn);
+}
+
+.btn-danger {
+  color: var(--ink);
+  background: var(--warn);
+  border-color: var(--ink);
+}
+
+.title {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  background: rgb(26 20 35 / 94%);
+  pointer-events: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.title-box {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 460px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: calc(var(--safe-t) + 48px) calc(var(--safe-r) + 20px) calc(var(--safe-b) + 24px)
+    calc(var(--safe-l) + 20px);
+  box-sizing: border-box;
+}
+.title-name {
+  margin: 0;
+  font-size: clamp(2.25rem, 11vw, 3rem);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-shadow: 0 4px 0 rgb(0 0 0 / 55%);
+}
+.title-line {
+  margin: 12px 0 0;
+  font-size: 1.0625rem;
+  color: var(--text);
+}
+.title-save {
+  padding: 4px 12px 8px;
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: 4px;
+}
+.title-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: auto;
+}
+.title-actions .btn {
+  min-height: 56px;
+  font-size: 1.0625rem;
+}
+.title-warn {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--warn);
+}

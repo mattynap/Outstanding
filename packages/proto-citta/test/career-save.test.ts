@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buy, finishDrill, finishMatch, newCareer, nextStage } from '../src/sim/career/career';
-import { deserialize, serialize } from '../src/sim/career/save';
+import { deserialize, migrate, serialize, type Migrations } from '../src/sim/career/save';
 
 function played() {
   let c = newCareer();
@@ -72,5 +72,49 @@ describe('save', () => {
     )!;
     expect(c.fame).toBe(35);
     expect(c.trophies).toEqual(['street_cup']);
+  });
+});
+
+describe('migrazioni del salvataggio', () => {
+  // Formato di prova: la 1 chiama i soldi `cash`, la 2 li chiama `money`, la 3 aggiunge la fama.
+  const steps: Migrations = {
+    1: (old) => {
+      const { cash, ...rest } = old;
+      return { ...rest, money: cash };
+    },
+    2: (old) => ({ ...old, fame: 0 }),
+  };
+
+  it('applica i passi in ordine fino alla versione chiesta', () => {
+    expect(migrate({ version: 1, cash: 50 }, 3, steps)).toEqual({ version: 3, money: 50, fame: 0 });
+    expect(migrate({ version: 2, money: 50 }, 3, steps)).toEqual({
+      version: 3,
+      money: 50,
+      fame: 0,
+    });
+    expect(migrate({ version: 1, cash: 50 }, 2, steps)).toEqual({ version: 2, money: 50 });
+  });
+
+  it('alla versione giusta non tocca nulla', () => {
+    const now = { version: 3, money: 7, fame: 2 };
+    expect(migrate(now, 3, steps)).toBe(now);
+  });
+
+  it('non modifica il salvataggio di partenza', () => {
+    const old = { version: 1, cash: 50 };
+    migrate(old, 3, steps);
+    expect(old).toEqual({ version: 1, cash: 50 });
+  });
+
+  it('rifiuta versioni non valide, più nuove o senza il passo che serve', () => {
+    for (const version of [0, -1, 1.5, 4, '1', undefined, Number.NaN]) {
+      expect(migrate({ version, cash: 1 }, 3, steps), String(version)).toBeUndefined();
+    }
+    expect(migrate({ version: 1, cash: 1 }, 3, { 1: steps[1]! })).toBeUndefined();
+  });
+
+  it('un passo non può decidere la versione: la scrive la catena', () => {
+    const liar: Migrations = { 1: (old) => ({ ...old, version: 9 }) };
+    expect(migrate({ version: 1 }, 2, liar)).toEqual({ version: 2 });
   });
 });

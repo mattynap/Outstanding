@@ -1,13 +1,18 @@
 import { CITY } from '../city/map';
 import { newCareer, type CareerState } from '../sim/career/career';
 import type { Vec } from '../sim/types';
-import { clearCareer, loadCareer, saveCareer } from '../platform/storage';
+import { canStore, clearCareer, loadCareer, saveCareer } from '../platform/storage';
 
 type Listener = (c: CareerState) => void;
 
 /** La partita in corso: una carriera, salvata a ogni cambiamento. */
 class Session {
-  private state: CareerState = loadCareer() ?? newCareer();
+  private loaded = loadCareer();
+  private state: CareerState = this.loaded ?? newCareer();
+  /** Vero se c'è una carriera da continuare: letta dal dispositivo o cominciata in questa sessione. */
+  started = this.loaded !== undefined;
+  /** Falso se il dispositivo non lascia salvare. */
+  readonly canSave = canStore();
   private listeners = new Set<Listener>();
   /** Dove si è in città; non fa parte del salvataggio: si riparte da casa. */
   cityPos: Vec = { ...CITY.start };
@@ -21,6 +26,7 @@ class Session {
   set(c: CareerState): void {
     if (c === this.state) return;
     this.state = c;
+    this.started = true;
     this.saved = saveCareer(c);
     for (const l of this.listeners) l(c);
   }
@@ -38,7 +44,11 @@ class Session {
   restart(): void {
     clearCareer();
     this.cityPos = { ...CITY.start };
-    this.set(newCareer());
+    // Niente da salvare finché la carriera nuova non fa il primo passo.
+    this.state = newCareer();
+    this.started = false;
+    this.saved = true;
+    for (const l of this.listeners) l(this.state);
   }
 }
 

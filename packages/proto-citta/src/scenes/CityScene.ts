@@ -20,6 +20,7 @@ import { ANCHOR_X, ANCHOR_Y, FRAME_H, FRAME_W, RUN_CYCLE_PX, type Gait } from '.
 import { kitTexture } from '../sprites/shared';
 import { CITY_TEXT, PLACE_TEXT } from '../text/it';
 import { hud } from '../ui/hud';
+import { title } from '../ui/title';
 import { initAnim, stepAnim, type AnimState } from '../view/animator';
 import {
   carLook,
@@ -164,6 +165,7 @@ export class CityScene extends Phaser.Scene {
     hud.onPlay = (stageId) => this.scene.start('action', { stageId });
     hud.onTravel = (place) => this.travel(place);
     hud.onDrill = (skill) => this.scene.start('action', { drill: skill });
+    title.onNew = () => this.travel('home');
     hud.mount();
     const stop = session.onChange(() => this.refreshCareer());
     this.refreshCareer();

@@ -215,3 +215,57 @@ finale. Da tastiera si poteva raggiungere «Mappa» sotto il finale e aprire una
 chiusura il focus restava su un pulsante nascosto. Corretti: la barra è inerte finché il finale è
 aperto, `show` non apre nulla sotto il finale, alla chiusura il focus va su «Mappa». Riprovato nel
 browser via script.
+
+## B6 Titolo, salvataggi e gioco senza rete (2026-12-06)
+
+Fatto:
+
+- `src/ui/title.ts`: titolo in DOM sopra la città. Tre stati: primo avvio, carriera da continuare,
+  conferma della cancellazione. Sotto il titolo la città è inerte e non riceve tocchi.
+- `session.started` e `session.canSave`; `restart()` non salva finché la carriera nuova non fa il
+  primo passo. `storage.canStore()` prova a scrivere; `navigator.storage.persist()` chiesto
+  all'avvio (facoltativo).
+- `save.ts`: `migrate(raw, target, steps)` pura. Oggi non c'è nessun passo vero (formato 1).
+- `vite.config.ts`: plugin che emette `sw.js` con l'elenco dei file della build; cache con nome
+  legato al contenuto, pulizia delle cache vecchie, prima la cache e poi la rete.
+- `public/`: manifest, icona SVG e tre PNG resi dalla stessa SVG.
+
+Decisioni mie (non dell'utente):
+
+- Un solo slot di salvataggio. Più slot sono rimandati: nessuna richiesta, più interfaccia.
+- Il salvataggio resta in `localStorage`, senza Capacitor: il prototipo gira nel browser.
+- «Nuova carriera» cancella solo dopo una conferma nella pagina, senza finestre del browser.
+- Service worker scritto a mano (40 righe) invece di una dipendenza: un solo bundle, niente
+  aggiornamenti parziali da gestire.
+
+Prove via script (Playwright, 390x844, tocco):
+
+| Prova                                                                                       | Esito                         |
+| ------------------------------------------------------------------------------------------- | ----------------------------- |
+| Primo avvio: solo «Inizia la carriera», città ferma sotto il titolo                         | ok                            |
+| Ricarica a metà carriera: riepilogo giusto, «Continua» riprende la stessa carriera          | ok                            |
+| «Menu principale» dalla casa, «Annulla» non tocca nulla                                     | ok                            |
+| «Cancella e ricomincia»: carriera da zero, giocatore a casa                                 | ok                            |
+| Salvataggio rotto o di versione futura: si parte da capo senza errori                       | ok                            |
+| Carriera finita ricaricata: prima il titolo, poi il finale                                  | ok                            |
+| Archivio bloccato: avviso nel titolo e in città, il gioco continua                          | ok                            |
+| Build con rete spenta: ricarica, partita al campetto, seconda ricarica con carriera salvata | ok, nessuna richiesta fallita |
+
+Difetti trovati dalle prove e corretti:
+
+- Senza rete script e stile non uscivano dalla cache: il server risponde con `Vary: Origin` e la
+  ricerca in cache falliva. Ora la ricerca ignora `Vary`.
+- La barra della città copriva il nome del gioco nel titolo. Titolo portato sopra.
+
+Limiti:
+
+- Il service worker è provato su Chromium con `vite preview`, non su Safari di iPhone, dove le
+  regole di cache e di spazio sono diverse (Safari può svuotare l'archivio dei siti non usati da
+  settimane se il gioco non è aggiunto alla schermata Home).
+- Appena la città si apre il gioco salva (scoperta della casa): dopo il primo avvio il titolo
+  mostra sempre «Continua», anche a carriera intatta.
+- Prova fisica sull'iPhone: non fatta.
+
+Review indipendente (Codex, analisi statica): un rilievo. Due copie del gioco sullo stesso dominio
+si sarebbero cancellate la cache a vicenda. Corretto: il nome della cache contiene lo scope del
+service worker e la ricerca avviene solo nella cache corrente. Riprovato senza rete via script.

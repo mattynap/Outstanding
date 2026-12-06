@@ -24,6 +24,18 @@ export function saveCareer(c: CareerState): boolean {
   }
 }
 
+/** Falso se il dispositivo non lascia scrivere (navigazione privata, archivio pieno o bloccato). */
+export function canStore(): boolean {
+  try {
+    const probe = `${KEY}.probe`;
+    localStorage.setItem(probe, '1');
+    localStorage.removeItem(probe);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function clearCareer(): void {
   try {
     localStorage.removeItem(KEY);

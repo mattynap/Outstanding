@@ -51,6 +51,7 @@ export interface SheetActions {
   equip(itemId: string): void;
   travel(place: PlaceId): void;
   drill(skill: SkillId): void;
+  menu(): void;
 }
 
 const section = (title: string, ...children: (Node | false | undefined)[]) =>
@@ -205,7 +206,7 @@ function gym(c: CareerState, a: SheetActions): Node[] {
 /** Tutti i trofei della scala, nell'ordine in cui si vincono. */
 const ALL_TROPHIES = STAGES.flatMap((s) => (s.trophy ? [s.trophy] : []));
 
-function home(c: CareerState, a: SheetActions): Node[] {
+function home(c: CareerState, a: SheetActions, saved: boolean): Node[] {
   const owned = ITEMS.filter((i) => c.owned.includes(i.id) && i.kind !== 'home');
   return [
     skills(c),
@@ -233,6 +234,11 @@ function home(c: CareerState, a: SheetActions): Node[] {
     section(
       T.wardrobe,
       ...(owned.length ? owned.map((i) => itemCard(c, i, a)) : [note(T.nothing)]),
+    ),
+    section(
+      T.saveTitle,
+      saved ? note(T.saveOk) : el('p', 'card-warn', T.saveFailed),
+      button('btn', T.menu, () => a.menu()),
     ),
   ];
 }
@@ -309,6 +315,7 @@ export function sheetBody(
   c: CareerState,
   here: PlaceId | undefined,
   a: SheetActions,
+  saved = true,
 ): Node[] {
   switch (id) {
     case 'map':
@@ -317,7 +324,7 @@ export function sheetBody(
     case 'stadium':
       return venue(c, id, a);
     case 'home':
-      return home(c, a);
+      return home(c, a, saved);
     case 'gym':
       return gym(c, a);
     case 'shop':

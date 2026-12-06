@@ -14,8 +14,28 @@ const int = (v: unknown, lo: number, hi: number, fallback: number): number =>
 const strings = (v: unknown): string[] =>
   Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string'))] : [];
 
+export type Migrations = Record<number, (old: Json) => Json>;
+
 /** Una funzione per ogni cambio di formato: porta dalla versione dell'indice alla successiva. */
-const MIGRATIONS: Record<number, (old: Json) => Json> = {};
+const MIGRATIONS: Migrations = {};
+
+/**
+ * Porta un salvataggio alla versione `target` un passo per volta. `undefined` se la versione non è
+ * valida, è più nuova di `target` o manca un passo.
+ */
+export function migrate(raw: Json, target: number, steps: Migrations): Json | undefined {
+  const from = raw.version;
+  if (typeof from !== 'number' || !Number.isInteger(from) || from < 1 || from > target) {
+    return undefined;
+  }
+  let data = raw;
+  for (let v = from; v < target; v++) {
+    const up = steps[v];
+    if (!up) return undefined;
+    data = { ...up(data), version: v + 1 };
+  }
+  return data;
+}
 
 /**
  * Legge un salvataggio. Torna `undefined` se il testo non è una carriera o viene da una versione
@@ -28,16 +48,9 @@ export function deserialize(text: string): CareerState | undefined {
   } catch {
     return undefined;
   }
-  if (!isObj(raw) || typeof raw.version !== 'number') return undefined;
-  if (!Number.isInteger(raw.version) || raw.version < 1 || raw.version > SAVE_VERSION)
-    return undefined;
-  let data = raw;
-  for (let v = raw.version; v < SAVE_VERSION; v++) {
-    const up = MIGRATIONS[v];
-    if (!up) return undefined;
-    data = { ...up(data), version: v + 1 };
-  }
-  return sanitize(data);
+  if (!isObj(raw)) return undefined;
+  const data = migrate(raw, SAVE_VERSION, MIGRATIONS);
+  return data && sanitize(data);
 }
 
 function sanitize(d: Json): CareerState {

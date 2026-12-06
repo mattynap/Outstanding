@@ -27,3 +27,9 @@ Libreria ZzFX 1.4.0 (Frank Force, MIT; fonte: https://github.com/KilledByAPixel/
 in `packages/app/src/app/core/vendor/zzfx.ts` con l'intestazione di licenza originale (l'app
 non la importa da npm). Genera gli effetti sonori da parametri numerici nel codice: nessun file
 audio esterno. Oggi suona solo il +1 di un'abilità; si spegne con "Suoni" nelle impostazioni.
+
+## Icone del prototipo città
+
+`packages/proto-citta/public/icon.svg` è disegnata dal codice per questo progetto (pallone in pixel
+su campo verde), nessuna fonte esterna. `apple-touch-icon.png`, `icon-192.png` e `icon-512.png`
+sono la stessa SVG resa in PNG.

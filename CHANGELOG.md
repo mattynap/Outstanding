@@ -5,6 +5,19 @@ Tutte le modifiche rilevanti del progetto. Formato ispirato a
 
 ## [Non rilasciato]
 
+### Prototipo città, titolo, salvataggi e gioco senza rete (blocco B6)
+
+- Schermata del titolo all'apertura: «Continua» con il riepilogo della carriera salvata, «Nuova
+  carriera» con conferma prima di cancellare, «Inizia la carriera» al primo avvio. Dalla casa si
+  torna al titolo con «Menu principale».
+- Se il dispositivo non lascia salvare, il titolo lo dice e in città compare un avviso.
+- Migrazioni del salvataggio estratte in una funzione pura (`migrate`) con test su passi finti.
+- Gioco senza rete: la build produce un service worker che mette in cache tutti i file; dalla
+  seconda apertura il gioco parte offline. Manifest e icone (disegnate dal codice) per l'aggiunta
+  alla schermata Home.
+- Provato via script nel browser a 390x844, anche con rete spenta sulla build. Non provato su
+  iPhone.
+
 ### Prototipo città, scala completa e finale (blocco B5)
 
 - Schermata di finale «In cima al mondo»: compare una volta, quando si è primi nelle due

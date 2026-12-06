@@ -17,11 +17,18 @@ import { citySpeed, discover } from '../sim/career/career';
 import type { Vec } from '../sim/types';
 import { frameName } from '../sprites/atlas';
 import { ANCHOR_X, ANCHOR_Y, FRAME_H, FRAME_W, RUN_CYCLE_PX, type Gait } from '../sprites/figure';
-import { HOME_KIT } from '../sprites/palette';
 import { kitTexture } from '../sprites/shared';
 import { CITY_TEXT, PLACE_TEXT } from '../text/it';
 import { hud } from '../ui/hud';
 import { initAnim, stepAnim, type AnimState } from '../view/animator';
+import {
+  carLook,
+  homeLook,
+  playerKit,
+  playerKitKey,
+  type CarLook,
+  type HomeLook,
+} from '../view/look';
 import { COLORS, drawBodyShadow } from './draw';
 
 /** Misure del disegno, in pixel dello schermo. */
@@ -48,8 +55,8 @@ const DT = 1 / 60;
 const FONT = 'ui-monospace, Menlo, Consolas, monospace';
 
 const GROUND = { grass: 0x3c8a45, grassDark: 0x347c3d, road: 0x55505f, roadLine: 0xd8d2c4 };
-const STYLE: Record<PlaceId, { wall: number; roof: number; door: number }> = {
-  home: { wall: 0xd9a066, roof: 0xa8452e, door: 0x5b3a29 },
+/** La casa non sta qui: il suo aspetto dipende da quella in cui si abita. */
+const STYLE: Record<Exclude<PlaceId, 'home'>, { wall: number; roof: number; door: number }> = {
   pitch: { wall: 0, roof: 0, door: 0 },
   shop: { wall: 0xe6d3a3, roof: 0x2f6f8f, door: 0x23414f },
   gym: { wall: 0xb9c2cc, roof: 0x4a5564, door: 0x2c3340 },
@@ -63,6 +70,8 @@ const wx = (x: number) => x * VIEW.ppm;
 const wy = (y: number) => VIEW.sky + (CITY.height - y) * VIEW.ppm * VIEW.tilt;
 const WORLD_W = wx(CITY.width);
 const WORLD_H = wy(0);
+/** Dove sta parcheggiata l'auto: accanto a casa, fuori dal passaggio. */
+const CAR_SPOT: Vec = { x: 14.6, y: 4.6 };
 
 function shade(color: number, k: number): number {
   const c = (shift: number) => Math.round(((color >> shift) & 0xff) * k) << shift;
@@ -88,6 +97,11 @@ export class CityScene extends Phaser.Scene {
   private marker!: Phaser.GameObjects.Graphics;
   private edge!: Phaser.GameObjects.Graphics;
   private locks = new Map<PlaceId, Phaser.GameObjects.Text>();
+  private kitKey = '';
+  private home: HomeLook | undefined;
+  private homeParts: Phaser.GameObjects.GameObject[] = [];
+  private car: CarLook | undefined;
+  private carG!: Phaser.GameObjects.Graphics;
 
   constructor() {
     super('city');
@@ -104,13 +118,19 @@ export class CityScene extends Phaser.Scene {
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     this.drawGround();
-    for (const p of PLACES) this.drawPlace(p);
+    for (const p of PLACES) if (p.id !== 'home') this.drawPlace(p, STYLE[p.id], p.wall, 1);
     for (const t of TREES) this.drawTree(t);
+    this.home = undefined;
+    this.homeParts = [];
+    this.car = undefined;
+    this.carG = this.add.graphics().setDepth(wy(CAR_SPOT.y));
 
-    kitTexture(this.textures, 'kit-city', HOME_KIT);
+    const worn = session.career.equipped;
+    this.kitKey = playerKitKey(worn, 'city');
+    kitTexture(this.textures, this.kitKey, playerKit(worn, 'city'));
     this.shadow = this.add.graphics();
     this.player = this.add
-      .image(0, 0, 'kit-city', frameName(this.anim.frame))
+      .image(0, 0, this.kitKey, frameName(this.anim.frame))
       .setOrigin(ANCHOR_X / FRAME_W, ANCHOR_Y / FRAME_H)
       .setScale(VIEW.sprite);
     this.marker = this.add.graphics().setDepth(WORLD_H + 1);
@@ -151,7 +171,15 @@ export class CityScene extends Phaser.Scene {
 
     if (import.meta.env.DEV) {
       (window as unknown as { __city?: unknown }).__city = {
-        state: () => ({ pos: this.pos, near: this.near?.id, goal: this.goal }),
+        state: () => ({
+          pos: this.pos,
+          near: this.near?.id,
+          goal: this.goal,
+          kit: this.kitKey,
+          home: this.home,
+          car: this.car,
+        }),
+        carSpot: CAR_SPOT,
         travel: (place: PlaceId) => this.travel(place),
         toScreen: (p: Vec) => ({
           x: wx(p.x) - cam.scrollX,
@@ -230,6 +258,25 @@ export class CityScene extends Phaser.Scene {
   private refreshCareer(): void {
     const c = session.career;
     this.goal = objective(c).place;
+    const e = c.equipped;
+    const key = playerKitKey(e, 'city');
+    if (key !== this.kitKey) {
+      kitTexture(this.textures, key, playerKit(e, 'city'));
+      this.player.setTexture(key, frameName(this.anim.frame));
+      this.kitKey = key;
+    }
+    const home = homeLook(e);
+    if (home !== this.home) {
+      for (const o of this.homeParts) o.destroy();
+      const style = { wall: home.wallColor, roof: home.roof, door: home.door };
+      this.homeParts = this.drawPlace(placeById('home'), style, home.wall, home.floors);
+      this.home = home;
+    }
+    const car = carLook(e);
+    if (car !== this.car) {
+      this.drawCar(car);
+      this.car = car;
+    }
     for (const p of PLACES) this.locks.get(p.id)?.setVisible(!isOpen(c, p));
   }
 
@@ -360,7 +407,13 @@ export class CityScene extends Phaser.Scene {
       .setDepth(depth);
   }
 
-  private drawPlace(p: PlaceDef): void {
+  /** Disegna un luogo e restituisce ciò che ha creato, per poterlo rifare quando cambia. */
+  private drawPlace(
+    p: PlaceDef,
+    s: { wall: number; roof: number; door: number },
+    wall: number,
+    floors: number,
+  ): Phaser.GameObjects.GameObject[] {
     const { x, y, w, h } = p.rect;
     const left = wx(x);
     const width = wx(w);
@@ -369,7 +422,7 @@ export class CityScene extends Phaser.Scene {
     const g = this.add.graphics().setDepth(base - 1);
     const cx = left + width / 2;
 
-    if (p.wall === 0) {
+    if (wall === 0) {
       // Campetto: recinto basso, erba rasata, due porte.
       g.fillStyle(0x2f7a35, 1).fillRect(left, back, width, base - back);
       g.lineStyle(2, COLORS.line, 0.9).strokeRect(left + 6, back + 6, width - 12, base - back - 12);
@@ -379,20 +432,24 @@ export class CityScene extends Phaser.Scene {
       g.fillRect(cx - 26, back + 2, 52, 5).fillRect(cx - 26, base - 7, 52, 5);
       g.lineStyle(3, COLORS.outline, 1).strokeRect(left, back, width, base - back);
     } else {
-      const s = STYLE[p.id];
-      const rise = p.wall * VIEW.rise;
+      const rise = wall * VIEW.rise;
       g.fillStyle(0x000000, 0.22).fillRect(left + 6, base, width, 8);
       g.fillStyle(s.roof, 1).fillRect(left, back - rise, width, base - back);
       g.fillStyle(shade(s.roof, 0.8), 1).fillRect(left, back - rise, width, 6);
       g.fillStyle(s.wall, 1).fillRect(left, base - rise, width, rise);
       g.fillStyle(shade(s.wall, 0.82), 1).fillRect(left, base - 8, width, 8);
-      // Finestre ai lati della porta.
-      const winY = base - rise + Math.max(10, rise * 0.22);
-      const winH = Math.min(18, rise * 0.3);
-      g.fillStyle(0x9fd3e6, 1);
-      for (const k of [0.2, 0.8]) g.fillRect(left + width * k - 10, winY, 20, winH);
+      // Finestre ai lati della porta, una fila per piano.
+      const first = Math.max(10, (rise * 0.22) / floors);
+      const step = (rise - first) / floors;
+      const winH = Math.min(18, floors === 1 ? rise * 0.3 : step - 10);
       g.lineStyle(2, COLORS.outline, 1);
-      for (const k of [0.2, 0.8]) g.strokeRect(left + width * k - 10, winY, 20, winH);
+      for (let f = 0; f < floors; f++) {
+        const winY = base - rise + first + f * step;
+        for (const k of [0.2, 0.8]) {
+          g.fillStyle(0x9fd3e6, 1).fillRect(left + width * k - 10, winY, 20, winH);
+          g.strokeRect(left + width * k - 10, winY, 20, winH);
+        }
+      }
       const doorH = Math.min(30, rise - 8);
       g.fillStyle(s.door, 1).fillRect(cx - 11, base - doorH, 22, doorH);
       g.strokeRect(cx - 11, base - doorH, 22, doorH);
@@ -401,10 +458,42 @@ export class CityScene extends Phaser.Scene {
       g.lineBetween(left, base - rise, left + width, base - rise);
     }
 
-    const top = p.wall === 0 ? back : base - p.wall * VIEW.rise;
-    this.sign(cx, top + (p.wall === 0 ? -2 : 2), PLACE_TEXT[p.id], base - 0.5).setOrigin(0.5, 0);
+    const top = wall === 0 ? back : base - wall * VIEW.rise;
+    const name = this.sign(cx, top + (wall === 0 ? -2 : 2), PLACE_TEXT[p.id], base - 0.5);
+    name.setOrigin(0.5, 0);
     const lock = this.sign(cx, top - 2, CITY_TEXT.closedSign, base - 0.4).setColor('#ffd23f');
     this.locks.set(p.id, lock);
+    return [g, name, lock];
+  }
+
+  /** L'auto comprata sta parcheggiata accanto a casa: si vede cosa si possiede. */
+  private drawCar(car: CarLook | undefined): void {
+    const g = this.carG.clear();
+    if (!car) return;
+    const len = wx(car.length);
+    const x = wx(CAR_SPOT.x) - len / 2;
+    const y = wy(CAR_SPOT.y);
+    g.fillStyle(0x000000, 0.22).fillEllipse(x + len / 2, y, len + 10, 12);
+    g.lineStyle(2, COLORS.outline, 1);
+    if (car.length < 2) {
+      // Motorino: due ruote, pedana, sella e manubrio.
+      g.fillStyle(car.body, 1).fillRect(x + 6, y - 16, len - 12, 8);
+      g.strokeRect(x + 6, y - 16, len - 12, 8);
+      g.fillStyle(COLORS.outline, 1).fillRect(x + 8, y - 22, 14, 6);
+      g.fillRect(x + len - 9, y - 30, 3, 16).fillRect(x + len - 14, y - 31, 12, 3);
+    } else {
+      g.fillStyle(car.body, 1).fillRect(x, y - 20, len, 14);
+      g.strokeRect(x, y - 20, len, 14);
+      g.fillStyle(shade(car.body, 0.8), 1).fillRect(x, y - 10, len, 4);
+      const cab = len * 0.5;
+      const low = car.length > 4 ? 9 : 13;
+      g.fillStyle(0x9fd3e6, 1).fillRect(x + len * 0.22, y - 20 - low, cab, low);
+      g.strokeRect(x + len * 0.22, y - 20 - low, cab, low);
+    }
+    for (const k of car.length < 2 ? [7, len - 7] : [len * 0.2, len * 0.8]) {
+      g.fillStyle(COLORS.outline, 1).fillCircle(x + k, y - 6, 7);
+      g.fillStyle(0x8a8a94, 1).fillCircle(x + k, y - 6, 3);
+    }
   }
 
   private drawTree(t: Vec): void {

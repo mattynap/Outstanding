@@ -48,6 +48,7 @@ import { frameName } from '../sprites/atlas';
 import { ANCHOR_X, ANCHOR_Y, FRAME_H, FRAME_W, RUN_CYCLE_PX, type Gait } from '../sprites/figure';
 import { DEFENDER_KIT, HOME_KIT, KEEPER_KIT, MATE_KIT, type Kit } from '../sprites/palette';
 import { kitTexture } from '../sprites/shared';
+import { playerKit, playerKitKey } from '../view/look';
 import { initAnim, stepAnim, type AnimState, type KickView } from '../view/animator';
 import { statusLine, type ButtonId, type Panel } from '../view/challengeView';
 import { drillPanel, drillStatus } from '../view/drillView';
@@ -191,10 +192,14 @@ export class ActionScene extends Phaser.Scene {
     this.goalFrame = this.add.graphics();
     this.ballG = this.add.graphics();
     for (const body of BODIES) {
-      const kit = isDefender(body) ? DEFENDER_KIT : KITS[body];
-      kitTexture(this.textures, `kit-${body}`, kit);
+      // In campo il giocatore porta le scarpe comprate; la maglia resta quella della squadra.
+      const worn = session.career.equipped;
+      const key = body === 'player' ? playerKitKey(worn, 'pitch') : `kit-${body}`;
+      const kit =
+        body === 'player' ? playerKit(worn, 'pitch') : isDefender(body) ? DEFENDER_KIT : KITS[body];
+      kitTexture(this.textures, key, kit);
       this.sprites[body] = this.add
-        .image(0, 0, `kit-${body}`, frameName(initAnim().frame))
+        .image(0, 0, key, frameName(initAnim().frame))
         .setOrigin(ANCHOR_X / FRAME_W, ANCHOR_Y / FRAME_H);
     }
     this.hud = this.add.graphics().setDepth(10);

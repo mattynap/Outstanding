@@ -134,3 +134,31 @@ Non verificato:
   della prova sono forzati. Tiro, dribbling e passaggio sono giocati solo dai copioni dei test.
 - Nessuna prova sull'iPhone: la difficoltà reale degli esercizi col pollice non è nota.
 - Da 40 al primo tetto bastano tre esercizi perfetti per abilità: il ritmo si tara in B5.
+
+## B4 Oggetti visibili (2026-12-06)
+
+Acquisto ed equipaggiamento esistevano già (B1, B2). Questo blocco li rende visibili.
+
+- Scarpe: colore sul giocatore, in città e in campo. Maglia dello sponsor: solo in città.
+- Casa: quattro aspetti (altezza, colori, piani). Auto: motorino, utilitaria, sportiva, accanto a casa.
+- Schede: campione di colore sugli oggetti, bacheca con i sette trofei, «Le tue cose».
+
+Decisioni mie (non dell'utente): la maglia comprata non si porta in campo, per non confondere il
+giocatore con compagno e avversari; l'auto è solo disegnata e non fa da ostacolo.
+
+Verifiche
+
+- Test automatici: 460 verdi (7 nuovi sugli aspetti), tsc, build, eslint, prettier puliti.
+- Prova via script (390x844, tocco): negozio senza soldi (pulsanti spenti, 48 px), acquisto di due
+  scarpe e una maglia, cambio dalle «tue cose», quattro case e tre auto, ricarica con gli stessi
+  oggetti in uso, scarpe in campo. Nessun errore in console. Schermate in `b4/`.
+- Soldi e livello sono stati forzati dallo script per arrivare a case e auto: il percorso per
+  guadagnarli si prova in B5.
+- Prova fisica sull'iPhone: non fatta.
+
+Limiti: le scarpe sono pochi pixel, il colore si nota poco da fermo; nessuna vista dell'interno
+della casa.
+
+Review indipendente (Codex, analisi statica, senza eseguire test né browser): un rilievo, due
+asserzioni condizionate in `look.test.ts` che potevano passare a vuoto. Corretto: ora sono
+incondizionate. Nessun altro rilievo.

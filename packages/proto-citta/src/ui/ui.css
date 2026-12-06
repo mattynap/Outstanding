@@ -286,6 +286,27 @@
   border: 2px solid var(--accent);
   border-radius: 4px;
 }
+.trophy {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.trophy-off {
+  color: var(--dim);
+  border-color: var(--line);
+  border-style: dashed;
+}
+.trophy-state {
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.swatch {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--text);
+  border-radius: 4px;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .sheet {

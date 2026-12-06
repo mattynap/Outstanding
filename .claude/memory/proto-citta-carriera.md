@@ -29,3 +29,5 @@ le maglie danno soldi e non fama; il patrimonio conta anche gli oggetti possedut
 **How to apply:** piano in `docs/superpowers/plans/2026-12-06-outstanding-piano-generale.md`, stato dei
 blocchi e limiti in `reports/proto-citta/avanzamento.md`. Regole dell'azione in
 [[proto-citta-fisica-palla]]. Nessun valore è stato provato sul telefono.
+
+- Oggetti visibili (B4): aspetti in `src/view/look.ts` (`playerKit`, `homeLook`, `carLook`, `itemColor`). Un oggetto nuovo in `ITEMS` richiede il suo aspetto: lo controlla `test/look.test.ts`. La maglia dello sponsor si vede solo in città (scelta di sviluppo, non dell'utente).

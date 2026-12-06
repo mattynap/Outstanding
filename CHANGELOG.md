@@ -5,6 +5,15 @@ Tutte le modifiche rilevanti del progetto. Formato ispirato a
 
 ## [Non rilasciato]
 
+### Prototipo città, oggetti visibili (blocco B4)
+
+- Ciò che si compra si vede: le scarpe cambiano colore sul giocatore in città e in campo, la maglia
+  dello sponsor si porta in città (in campo resta quella della squadra), la casa cambia facciata,
+  tetto e piani, l'auto sta parcheggiata accanto a casa.
+- Schede: un campione di colore su ogni oggetto, bacheca con tutti i trofei della scala (vinti e da
+  vincere), elenco «Le tue cose» per cambiare ciò che si usa.
+- Aspetti in `src/view/look.ts`, un test controlla che ogni oggetto in vendita ne abbia uno.
+
 ### Prototipo città, allenamento (blocco B3)
 
 - Centro sportivo: quattro esercizi giocati sulla scena dell'azione, uno per abilità. Tiro contro il

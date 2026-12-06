@@ -18,6 +18,7 @@ import {
 import {
   ITEMS,
   SKILL_IDS,
+  STAGES,
   TIERS,
   type ItemDef,
   type ItemKind,
@@ -37,6 +38,7 @@ import {
   TIER_TEXT,
   TROPHY_TEXT,
 } from '../text/it';
+import { itemColor } from '../view/look';
 import { button, el } from './dom';
 
 export type SheetId = PlaceId | 'map';
@@ -146,9 +148,16 @@ function itemCard(c: CareerState, i: ItemDef, a: SheetActions): Node {
           b.disabled = check !== 'ok';
           return b;
         })();
+  const color = itemColor(i.id);
+  const swatch = color ? el('span', 'swatch') : undefined;
+  if (swatch && color) {
+    swatch.style.background = color;
+    swatch.setAttribute('aria-hidden', 'true');
+  }
   return el(
     'div',
     used ? 'card card-used' : 'card',
+    swatch,
     el(
       'div',
       'card-body',
@@ -191,6 +200,9 @@ function gym(c: CareerState, a: SheetActions): Node[] {
   ];
 }
 
+/** Tutti i trofei della scala, nell'ordine in cui si vincono. */
+const ALL_TROPHIES = STAGES.flatMap((s) => (s.trophy ? [s.trophy] : []));
+
 function home(c: CareerState, a: SheetActions): Node[] {
   const owned = ITEMS.filter((i) => c.owned.includes(i.id) && i.kind !== 'home');
   return [
@@ -205,10 +217,16 @@ function home(c: CareerState, a: SheetActions): Node[] {
       row(T.worth, moneyText(netWorth(c))),
     ),
     section(
-      T.trophies,
-      ...(c.trophies.length
-        ? c.trophies.map((t) => el('div', 'trophy', TROPHY_TEXT[t] ?? t))
-        : [note(T.noTrophies)]),
+      T.trophyCount(c.trophies.length, ALL_TROPHIES.length),
+      ...ALL_TROPHIES.map((t) => {
+        const won = c.trophies.includes(t);
+        return el(
+          'div',
+          won ? 'trophy' : 'trophy trophy-off',
+          el('span', '', TROPHY_TEXT[t] ?? t),
+          el('span', 'trophy-state', won ? T.trophyWon : T.trophyMissing),
+        );
+      }),
     ),
     section(
       T.wardrobe,

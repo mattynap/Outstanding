@@ -246,9 +246,10 @@ export const CITY_TEXT = {
   closed: (place: string, tier: string) => `${place}: apre in ${tier}`,
   closedSign: 'Chiuso',
   goal: (place: string, what: string) => `Meta: ${place} · ${what}`,
-  goalRich: 'Meta: diventa il più ricco del mondo',
+  goalRich: (place: string, missing: string) => `Meta: ${place} · ${missing} al più ricco`,
   goalDone: 'Sei il più forte e il più ricco del mondo',
   fame: (n: number) => `Fama ${n}`,
+  fameLabel: 'Fama',
   map: 'Mappa',
   mapTitle: 'Luoghi scoperti',
   mapEmpty: 'Avvicinati alle porte per scoprire i luoghi.',
@@ -294,9 +295,20 @@ export const CITY_TEXT = {
     home: (cap: number) => (cap ? `Tetto di allenamento +${cap}` : 'Un letto e poco altro'),
     car: (pct: number) => `In città vai il ${pct}% più veloce`,
   },
+  ending: {
+    title: 'In cima al mondo',
+    line: (start: string) =>
+      `Sei partito dal campetto con ${start} in tasca. Adesso in cima alle due classifiche ci sei tu: il più forte e il più ricco.`,
+    numbers: 'La tua carriera',
+    drills: 'Allenamenti',
+    trophies: 'Trofei',
+    after: 'La città resta aperta: puoi giocare, allenarti e comprare quello che manca.',
+    go: 'Continua a giocare',
+  },
   agentLine: {
     stage: (name: string, place: string) => `«La prossima è ${name}. Ti aspettano: ${place}.»`,
-    rich: '«Hai vinto tutto. Ora manca solo il conto in banca: gioca e incassa.»',
+    rich: (place: string, missing: string) =>
+      `«Hai vinto tutto. Al più ricco ti mancano ${missing}. Si guadagna qui: ${place}.»`,
     done: '«Più forte e più ricco. Non ho altro da insegnarti.»',
   },
   strongest: 'I più forti',

@@ -5,6 +5,16 @@ Tutte le modifiche rilevanti del progetto. Formato ispirato a
 
 ## [Non rilasciato]
 
+### Prototipo città, scala completa e finale (blocco B5)
+
+- Schermata di finale «In cima al mondo»: compare una volta, quando si è primi nelle due
+  classifiche, con i numeri della carriera. Poi la città resta aperta.
+- Dopo l'ultima tappa la meta dice dove si guadagna e quanto manca al più ricco; lo dice anche il
+  procuratore.
+- Sonde della scala (`test/ladder-probes.test.ts`): per ogni livello, quanti piani di gioco estratti
+  a caso segnano; una carriera intera decisa dalle azioni simulate arriva al traguardo.
+- Prova con script a 390×844 in `reports/proto-citta/b5/`; nessuna prova sul telefono.
+
 ### Prototipo città, oggetti visibili (blocco B4)
 
 - Ciò che si compra si vede: le scarpe cambiano colore sul giocatore in città e in campo, la maglia

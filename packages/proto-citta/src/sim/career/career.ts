@@ -286,6 +286,12 @@ export function strongRanking(c: CareerState): RankRow[] {
   );
 }
 
+/** Quanto manca per superare il più ricco; zero quando si è già primi. */
+export function missingToRichest(c: CareerState): number {
+  const top = Math.max(...CAREER.richRivals.map((r) => r.worth));
+  return Math.max(0, top + 1 - netWorth(c));
+}
+
 export const isRichest = (c: CareerState): boolean => richRanking(c)[0]!.me;
 export const isStrongest = (c: CareerState): boolean => strongRanking(c)[0]!.me;
 

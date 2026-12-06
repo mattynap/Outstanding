@@ -1,18 +1,27 @@
 import { isOpen, objective } from '../city/guide';
 import type { PlaceDef, PlaceId } from '../city/map';
 import { session } from '../game/session';
-import { buy, equip, type CareerState } from '../sim/career/career';
+import {
+  buy,
+  equip,
+  goalReached,
+  markEndingSeen,
+  missingToRichest,
+  type CareerState,
+} from '../sim/career/career';
 import { TIERS, type SkillId } from '../sim/career/content';
 import { CITY_TEXT as T, moneyText, PLACE_TEXT, STAGE_TEXT, TIER_TEXT } from '../text/it';
 import { button, el } from './dom';
-import { sheetBody, sheetTitle, type SheetId } from './sheets';
+import { endingBody, sheetBody, sheetTitle, type SheetId } from './sheets';
 
 function objectiveText(c: CareerState): string {
   const o = objective(c);
   if (o.kind === 'stage') {
     return T.goal(PLACE_TEXT[o.place], STAGE_TEXT[o.stage.id]?.name ?? o.stage.id);
   }
-  return o.kind === 'rich' ? T.goalRich : T.goalDone;
+  return o.kind === 'rich'
+    ? T.goalRich(PLACE_TEXT[o.place], moneyText(missingToRichest(c)))
+    : T.goalDone;
 }
 
 /** L'interfaccia della città sopra il canvas: barra in alto, invito a entrare, schede dei luoghi. */
@@ -25,6 +34,9 @@ class CityHud {
   private sheet = el('div', 'sheet');
   private sheetName = el('h2', 'sheet-title');
   private sheetBox = el('div', 'sheet-body');
+  private bar = el('div', 'hud-bar');
+  private ending = el('div', 'sheet ending');
+  private endingBox = el('div', 'sheet-body');
   private near: PlaceDef | undefined;
   private open: SheetId | undefined;
   private stop: (() => void) | undefined;
@@ -35,9 +47,7 @@ class CityHud {
   onDrill: (skill: SkillId) => void = () => {};
 
   constructor() {
-    const bar = el(
-      'div',
-      'hud-bar',
+    this.bar.append(
       this.goal,
       el(
         'div',
@@ -59,8 +69,17 @@ class CityHud {
       this.sheetBox,
     );
     this.sheet.hidden = true;
+    this.ending.setAttribute('role', 'dialog');
+    this.ending.setAttribute('aria-modal', 'true');
+    this.ending.setAttribute('aria-label', T.ending.title);
+    this.ending.append(
+      el('div', 'sheet-head', el('h2', 'sheet-title', T.ending.title)),
+      this.endingBox,
+      button('btn btn-main ending-go', T.ending.go, () => session.update(markEndingSeen)),
+    );
+    this.ending.hidden = true;
     this.prompt.hidden = true;
-    this.root.append(bar, this.prompt, this.sheet);
+    this.root.append(this.bar, this.prompt, this.sheet, this.ending);
     this.root.hidden = true;
     document.getElementById('ui')!.append(this.root);
   }
@@ -76,11 +95,14 @@ class CityHud {
     this.stop = undefined;
     this.close();
     this.setNear(undefined);
+    this.ending.hidden = true;
+    this.bar.inert = false;
     this.root.hidden = true;
   }
 
+  /** Una scheda o il finale coprono la città: il giocatore non si muove. */
   get sheetOpen(): boolean {
-    return this.open !== undefined;
+    return this.open !== undefined || !this.ending.hidden;
   }
 
   /** Il luogo alla cui porta si trova il giocatore: compare l'invito a entrare. */
@@ -91,6 +113,7 @@ class CityHud {
   }
 
   show(id: SheetId): void {
+    if (!this.ending.hidden) return;
     this.open = id;
     this.sheet.hidden = false;
     this.sheetBox.scrollTop = 0;
@@ -119,11 +142,30 @@ class CityHud {
       : T.closed(PLACE_TEXT[p.id], TIER_TEXT[TIERS[p.minTier]!.id]);
   }
 
+  private refreshEnding(c: CareerState): void {
+    const due = goalReached(c) && !c.endingSeen;
+    if (due === !this.ending.hidden) return;
+    this.ending.hidden = !due;
+    // Sotto il finale la barra non si raggiunge, nemmeno da tastiera o lettore di schermo.
+    this.bar.inert = due;
+    if (!due) {
+      this.bar.querySelector('button')?.focus({ preventScroll: true });
+      return;
+    }
+    // Il finale prende il posto di qualunque scheda aperta.
+    this.open = undefined;
+    this.sheet.hidden = true;
+    this.endingBox.replaceChildren(...endingBody(c));
+    this.endingBox.scrollTop = 0;
+    this.ending.querySelector('button')?.focus({ preventScroll: true });
+  }
+
   private refresh(): void {
     const c = session.career;
     this.goal.textContent = objectiveText(c);
     this.money.textContent = moneyText(c.money);
     this.fame.textContent = T.fame(c.fame);
+    this.refreshEnding(c);
     this.refreshPrompt();
     if (!this.open) return;
     const top = this.sheetBox.scrollTop;

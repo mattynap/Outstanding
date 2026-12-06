@@ -162,3 +162,56 @@ della casa.
 Review indipendente (Codex, analisi statica, senza eseguire test né browser): un rilievo, due
 asserzioni condizionate in `look.test.ts` che potevano passare a vuoto. Corretto: ora sono
 incondizionate. Nessun altro rilievo.
+
+## B5 Scala completa e finale (2026-12-06)
+
+- Finale: scheda a tutto schermo «In cima al mondo» con partite, vittorie, gol, assist,
+  allenamenti, trofei, fama e patrimonio. Si chiude con «Continua a giocare» e non torna più
+  (`endingSeen` nel salvataggio). Se si ricarica prima di chiuderla, torna.
+- Difetto trovato dalla prova e corretto: vinta la finale, la meta diceva solo «diventa il più
+  ricco». Ora dice «Stadio · € X al più ricco» e il procuratore dà la stessa cifra
+  (`missingToRichest`).
+- Nessun numero di premi, fama o difficoltà è stato cambiato.
+
+Che cosa dicono le sonde (bot che estrae piani a caso: corsa, tiro, dribbling, passaggio)
+
+| Da tappa          | Livello | Difensori | Piani che segnano a 40 | Al tetto del livello |
+| ----------------- | ------- | --------- | ---------------------- | -------------------- |
+| partitella        | 0       | 1         | 38%                    | 39%                  |
+| osservatore       | 0       | 2         | 19%                    | 20%                  |
+| provino giovanili | 1       | 2         | 19%                    | 20%                  |
+| provino provincia | 2       | 2         | 18%                    | 19%                  |
+| provincia, terza  | 2       | 3         | 10%                    | 10%                  |
+| massima serie     | 3       | 3         | 9%                     | 13%                  |
+| mondo             | 4       | 3         | 8%                     | 13%                  |
+
+- Nessuna azione è senza strada: la più stretta ha 2 piani su 100.
+- La strada si stringe con i difensori più che con il livello.
+- L'allenamento allarga la strada solo dalla massima serie in su. Sotto, le abilità pesano poco:
+  è un limite, non l'ho corretto perché servirebbe ritarare la simulazione senza una prova umana.
+- Una carriera decisa dalle azioni simulate (per ogni azione il bot cerca fra 200 piani) arriva al
+  traguardo senza perdere tappe, sia allenandosi e comprando, sia senza fare né l'uno né l'altro.
+- Economia: i premi della scala danno € 1.743.820, il più ricco ne ha 2.000.000. Dopo la finale
+  serve una rigiocata della finale (€ 320.000). Scelta mia: lasciarlo così, è un ultimo passo breve.
+
+Verifiche
+
+- Test automatici: 467 verdi (7 nuovi), tsc, build, eslint, prettier puliti.
+- Prova via script (390x844, tocco): una sconfitta iniziale (rimborso, tappa ancora lì), 19 tappe
+  vinte dal campetto allo stadio, finale persa con 3 gol su 4 e poi vinta, una rigiocata, schermata
+  di finale (pulsante 52 px, nessuno scorrimento laterale), giocatore fermo sotto il finale,
+  ricarica prima e dopo la chiusura, classifiche dal procuratore, un'altra partita dopo il finale.
+  Nessun errore in console. Schermate in `b5/`.
+- In quella prova i gol sono forzati dallo script: dimostra il percorso e l'interfaccia, non che
+  una persona riesca a vincere. Che le azioni siano vincibili lo dicono solo le sonde, e un bot
+  che prova 200 piani non è un pollice.
+- Prova fisica sull'iPhone: non fatta.
+
+Limiti: difficoltà reale e durata della carriera mai misurate su una persona; con soli gol propri
+la carriera dura 22 partite, senza bisogno di allenarsi né di comprare.
+
+Review indipendente (Codex, analisi statica; non ha potuto eseguire i test): due rilievi sul
+finale. Da tastiera si poteva raggiungere «Mappa» sotto il finale e aprire una seconda scheda; alla
+chiusura il focus restava su un pulsante nascosto. Corretti: la barra è inerte finché il finale è
+aperto, `show` non apre nulla sotto il finale, alla chiusura il focus va su «Mappa». Riprovato nel
+browser via script.

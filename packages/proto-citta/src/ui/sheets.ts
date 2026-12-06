@@ -4,6 +4,7 @@ import {
   checkBuy,
   effectiveSkills,
   hasWon,
+  missingToRichest,
   netWorth,
   playableStages,
   prize,
@@ -16,6 +17,7 @@ import {
   type RankRow,
 } from '../sim/career/career';
 import {
+  CAREER,
   ITEMS,
   SKILL_IDS,
   STAGES,
@@ -253,7 +255,9 @@ function agent(c: CareerState): Node[] {
   const line =
     goal.kind === 'stage'
       ? T.agentLine.stage(STAGE_TEXT[goal.stage.id]?.name ?? goal.stage.id, PLACE_TEXT[goal.place])
-      : T.agentLine[goal.kind];
+      : goal.kind === 'rich'
+        ? T.agentLine.rich(PLACE_TEXT[goal.place], moneyText(missingToRichest(c)))
+        : T.agentLine.done;
   return [
     el('p', 'quote', line),
     ranking(T.strongest, strongRanking(c), false),
@@ -273,6 +277,26 @@ function map(c: CareerState, here: PlaceId | undefined, a: SheetActions): Node[]
       p === here ? el('span', 'pill', T.here) : button('btn', T.go, () => a.travel(p)),
     ),
   );
+}
+
+/** Il finale: compare una volta, quando si è primi in tutte e due le classifiche. */
+export function endingBody(c: CareerState): Node[] {
+  const E = T.ending;
+  return [
+    el('p', 'quote', E.line(moneyText(CAREER.startMoney))),
+    section(
+      E.numbers,
+      row(T.matches, String(c.totals.matches)),
+      row(T.wins, String(c.totals.wins)),
+      row(T.goals, String(c.totals.goals)),
+      row(T.assists, String(c.totals.assists)),
+      row(E.drills, String(c.totals.drills)),
+      row(E.trophies, `${c.trophies.length}/${ALL_TROPHIES.length}`),
+      row(T.fameLabel, String(c.fame)),
+      row(T.worth, moneyText(netWorth(c))),
+    ),
+    note(E.after),
+  ];
 }
 
 export function sheetTitle(id: SheetId): string {

@@ -12,6 +12,7 @@ import {
   goalReached,
   isRichest,
   isStrongest,
+  missingToRichest,
   netWorth,
   newCareer,
   nextStage,
@@ -285,5 +286,20 @@ describe('match params', () => {
       // Il difensore resta più lento del giocatore senza palla.
       expect(b.defenderSpeed).toBeLessThan(PARAMS.player.speed);
     }
+  });
+});
+
+describe('quanto manca al più ricco', () => {
+  it('scende con i soldi e con gli acquisti resta uguale, fino a zero quando si è primi', () => {
+    const top = Math.max(...CAREER.richRivals.map((r) => r.worth));
+    const c = { ...newCareer(), money: 1000, ladder: STAGES.length };
+    expect(missingToRichest(c)).toBe(top + 1 - 1000);
+    expect(missingToRichest(buy(c, 'car_scooter'))).toBe(missingToRichest(c));
+    const almost = { ...c, money: top };
+    expect(isRichest(almost)).toBe(false);
+    expect(missingToRichest(almost)).toBe(1);
+    const first = { ...c, money: top + 1 };
+    expect(isRichest(first)).toBe(true);
+    expect(missingToRichest(first)).toBe(0);
   });
 });

@@ -316,3 +316,18 @@
     transition: none;
   }
 }
+
+/* Il finale: stessa scheda, a tutta altezza, con il pulsante sempre in vista. */
+.ending {
+  top: 0;
+  max-height: none;
+  padding-top: calc(var(--safe-t) + 12px);
+}
+.ending .sheet-body {
+  flex: 1;
+  padding-bottom: 12px;
+}
+.ending-go {
+  margin: 10px 0 calc(var(--safe-b) + 16px);
+  min-height: 52px;
+}

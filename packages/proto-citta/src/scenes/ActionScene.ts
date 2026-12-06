@@ -14,7 +14,7 @@ import { addKitTexture } from '../sprites/texture';
 import { initAnim, stepAnim, type AnimState, type KickView } from '../view/animator';
 import { ballTrail, impactPuff, kickOrigin } from '../view/kickFx';
 import { mateCue } from '../view/mateCue';
-import { followX, mateTouchPoint, toScreen, type Camera } from '../view/projection';
+import { cameraFor, followX, mateTouchPoint, toScreen, type Camera } from '../view/projection';
 import {
   COLORS,
   drawBall,
@@ -310,12 +310,7 @@ export class ActionScene extends Phaser.Scene {
   }
 
   private computeCamera(): Camera {
-    const w = this.scale.width;
-    const h = this.scale.height;
-    const vScale = 0.8;
-    // Si vedono circa 24 m di larghezza; la profondità va dalla porta a metà schermo in giù.
-    const scale = Math.min(w / 24, (h * 0.62) / (28 * vScale));
-    return { originX: w / 2, originY: h * 0.1 + 33 * scale * vScale, scale, vScale };
+    return cameraFor(this.scale.width, this.scale.height);
   }
 
   private hotspots(): Hotspots {

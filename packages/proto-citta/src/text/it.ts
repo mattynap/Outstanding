@@ -1,4 +1,5 @@
-import type { CauseCode, DribbleResult, Outcome } from '../sim/types';
+import type { ObstacleFamily } from '../sim/challenge';
+import type { CauseCode, DribbleResult, Outcome, ScenarioId } from '../sim/types';
 
 export const CAUSE_TEXT: Record<CauseCode, string> = {
   goal: 'Gol! Tiro pulito.',
@@ -74,4 +75,44 @@ export const UI_TEXT = {
   retry: 'Riprova',
   skills: 'Abilità',
   dribble: 'Dribbling',
+};
+
+export const SCENARIO_TITLE: Record<ScenarioId, string> = {
+  counter: 'Contropiede',
+  wing: 'Fascia',
+  between: 'Tra le linee',
+  longshot: 'Tiro da fuori',
+  box: 'Occasione in area',
+};
+
+export const OBSTACLE_TEXT: Record<ObstacleFamily, string> = {
+  shot: 'Tiro',
+  dribble: 'Dribbling',
+  pass: 'Passaggio',
+  possession: 'Possesso',
+  loose: 'Palla libera',
+  time: 'Tempo scaduto',
+};
+
+export const CHALLENGE_TEXT = {
+  introTitle: 'La sfida del rivale',
+  introTarget: (target: number, total: number) => `Sfida: almeno ${target} su ${total}`,
+  introBody: 'Cinque azioni, sempre le stesse. Gol tuo o del compagno: un punto.',
+  start: 'Gioca',
+  status: (n: number, total: number, title: string, pts: number) =>
+    `${n}/${total} · ${title} · Punti ${pts}`,
+  score: (pts: number, target: number) => `Punti ${pts} · bersaglio ${target}`,
+  next: (title: string) => `Prossima: ${title}`,
+  last: 'Ultima azione giocata.',
+  skip: 'Tocca per continuare',
+  won: 'Sfida vinta',
+  lost: 'Sfida persa',
+  total: (pts: number, total: number) => `${pts} su ${total}`,
+  goals: (own: number, mate: number, assists: number) =>
+    `Gol tuoi ${own} · gol del compagno ${mate} (assist ${assists})`,
+  obstacle: (names: string) => `Ostacolo più frequente: ${names}`,
+  noObstacle: 'Nessun ostacolo',
+  retry: 'Riprova sfida',
+  point: '●',
+  noPoint: '○',
 };

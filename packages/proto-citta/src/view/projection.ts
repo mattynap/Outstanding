@@ -18,6 +18,13 @@ export const CAMERA = {
   sideMargin: 0.5,
 };
 
+/** Si vedono circa 24 m di larghezza; la profondità va dalla porta a metà schermo in giù. */
+export function cameraFor(width: number, height: number): Camera {
+  const vScale = 0.8;
+  const scale = Math.min(width / 24, (height * 0.62) / (28 * vScale));
+  return { originX: width / 2, originY: height * 0.1 + 33 * scale * vScale, scale, vScale };
+}
+
 /**
  * Centro orizzontale della telecamera (x di campo): si sposta solo quando il giocatore si
  * avvicina a un bordo dello schermo, e mai tanto da far uscire un palo dall'inquadratura.

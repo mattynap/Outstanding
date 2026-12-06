@@ -70,3 +70,20 @@ Cosa dicono le sonde (`reports/proto-citta/tappa2a-sonde.md`, copioni rigidi, ab
 
 **How to apply:** nessuna correzione automatica perché un copione segna. Il giudizio è dell'utente
 giocando; poi un valore per volta, due opzioni con numeri misurati.
+
+## Tappa 2b: la sfida a cinque scenari (2026-12-06)
+
+L'utente ha chiesto il 2026-12-06 di fare la 2b **senza aspettare la prova sull'iPhone** di tappa 1 e
+2a; `PARAMS.mate` resta com'è (`shootRange` 15). La 2c (proposta e seconda sfida) non è iniziata.
+
+- `PARAMS.challenge`: bersaglio 3, abilità 40, transizione 1500 ms, cinque scenari con le posizioni
+  della spec §5. Logica in `src/sim/challenge.ts` (fasi intro → action → transition → summary),
+  testi dei pannelli in `src/view/challengeView.ts`.
+- Scelte mie, non decise dall'utente (da confermare giocando): la transizione si mostra anche dopo
+  la quinta azione; nel riepilogo c'è solo «Riprova sfida», che torna alla presentazione; a ogni
+  inizio azione le dita già appoggiate vengono rilasciate (il joystick va riappoggiato).
+- Misurato a 390×844: il compagno è in schermo all'inizio di tutti e cinque gli scenari; il più
+  stretto è «Tiro da fuori» (49 px dal bordo sinistro). Report: `reports/proto-citta/tappa2b.md`.
+
+**How to apply:** le posizioni degli scenari non si ritoccano per far tornare una misura: due
+opzioni con numeri, decide l'utente.

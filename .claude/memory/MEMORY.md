@@ -25,4 +25,4 @@ Indice delle note di progetto. Questa cartella è versionata in git.
 - [Lingua delle risposte](lingua-risposte.md) — rispondere sempre in italiano, anche nei report
 - [Regista della partita](regista-partita.md) — Parte A: decisioni stabili, taratura A10, numeri e tempo stimato
 - [Regista della stagione](regista-stagione.md) — Parte B: simulatore a capitoli, tempo misurato, guardrail fuori tolleranza
-- [Prototipo città: fisica della palla](proto-citta-fisica-palla.md) — palo, palla libera, portiere, compagno che tira e assist (tappa 2a): principi decisi e valori provvisori
+- [Prototipo città: fisica della palla](proto-citta-fisica-palla.md) — palo, palla libera, portiere, compagno che tira e assist (tappa 2a), sfida a cinque scenari (tappa 2b): principi decisi e valori provvisori

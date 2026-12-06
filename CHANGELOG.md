@@ -5,6 +5,16 @@ Tutte le modifiche rilevanti del progetto. Formato ispirato a
 
 ## [Non rilasciato]
 
+### Prototipo città, tappa 2b
+
+- La sfida: cinque azioni in fila (contropiede, fascia, tra le linee, tiro da fuori, occasione in
+  area) con bersaglio dichiarato «almeno 3 su 5». Gol del giocatore o del compagno: un punto.
+- Presentazione con il selettore abilità di prova, transizione di 1,5 s fra un'azione e l'altra
+  (titolo, causa, punti, prossima azione; un tocco la salta e non diventa un comando), riepilogo con
+  gol personali, gol del compagno, assist, le cinque azioni e l'ostacolo più frequente.
+- Modulo puro `sim/challenge.ts` e sezione `PARAMS.challenge`; nessun valore di tappa 1 o 2a toccato.
+- Verifica a 390×844 in `reports/proto-citta/tappa2b.md`. Non ancora provata sul telefono.
+
 ### Prototipo città, tappa 2a
 
 - Il compagno conclude: dopo il controllo tira se ha lo specchio libero ed è entro `mate.shootRange`,

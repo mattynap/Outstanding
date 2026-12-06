@@ -69,8 +69,6 @@ const FONT = 'ui-monospace, Menlo, monospace';
 /** Pannello della sfida: margini, spazi e pulsante in pixel; centro verticale in quota di schermo. */
 const PANEL = { margin: 16, pad: 20, gap: 14, buttonW: 200, buttonH: 56, barH: 4 };
 const PANEL_CENTER: Record<Panel['kind'], number> = { intro: 0.45, transition: 0.62, summary: 0.5 };
-/** Il tocco salta la transizione solo dopo questo tempo: quello dato a fine azione non la chiude. */
-const SKIP_GUARD_MS = 300;
 const NO_RECT = { x: 0, y: 0, w: 0, h: 0 };
 
 type Rect = { x: number; y: number; w: number; h: number };
@@ -187,7 +185,8 @@ export class ActionScene extends Phaser.Scene {
 
   override update(_time: number, deltaMs: number): void {
     // Tempo di gioco limitato per fotogramma: una pausa lunga non manda avanti né l'azione né la transizione.
-    const ms = Math.min(deltaMs, MAX_FRAME_MS);
+    // A pagina nascosta non scorre nulla, anche se il browser manda ancora qualche fotogramma.
+    const ms = document.hidden ? 0 : Math.min(deltaMs, MAX_FRAME_MS);
     if (this.challenge.phase === 'transition') {
       this.challenge = advanceTransition(this.challenge, ms);
       if (this.challenge.phase === 'action') this.startAction();
@@ -464,7 +463,6 @@ export class ActionScene extends Phaser.Scene {
     const c = this.challenge;
     if (c.phase === 'action') return false;
     if (c.phase === 'transition') {
-      if (PARAMS.challenge.transitionMs - c.transitionMsLeft < SKIP_GUARD_MS) return true;
       this.challenge = skipTransition(c);
       if (this.challenge.phase === 'action') this.startAction();
       return true;

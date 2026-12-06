@@ -74,7 +74,7 @@ giocando; poi un valore per volta, due opzioni con numeri misurati.
 ## Tappa 2b: la sfida a cinque scenari (2026-12-06)
 
 L'utente ha chiesto il 2026-12-06 di fare la 2b **senza aspettare la prova sull'iPhone** di tappa 1 e
-2a; `PARAMS.mate` resta com'è (`shootRange` 15). La 2c (proposta e seconda sfida) non è iniziata.
+2a; `PARAMS.mate` resta com'è (`shootRange` 15).
 
 - `PARAMS.challenge`: bersaglio 3, abilità 40, transizione 1500 ms, cinque scenari con le posizioni
   della spec §5. Logica in `src/sim/challenge.ts` (fasi intro → action → transition → summary),
@@ -87,3 +87,23 @@ L'utente ha chiesto il 2026-12-06 di fare la 2b **senza aspettare la prova sull'
 
 **How to apply:** le posizioni degli scenari non si ritoccano per far tornare una misura: due
 opzioni con numeri, decide l'utente.
+
+## Tappa 2c: proposta e seconda sfida (2026-12-06)
+
+Chiesta dall'utente il 2026-12-06 («continua con la 2c»), ancora senza prova sul telefono.
+
+- Ciclo in `src/sim/challenge.ts` (`CampaignState`: `first` → `proposal` → `second`); la seconda
+  sfida usa `PARAMS.challenge.secondScenarios`, cioè gli stessi scenari con un difensore in più.
+- Posizione del secondo difensore, **scelta mia provvisoria, non decisa dall'utente**: regola A,
+  2 m dal compagno verso la porta. Alternativa misurata: regola B, a metà fra primo difensore e
+  porta. Gol dei tre copioni su 15 corse: prima sfida 4, A 1, B 0. Con A il compagno con palla
+  viene contrastato (tre `mate_tackled`); con B si chiude la corsa solitaria.
+  Numeri in `reports/proto-citta/tappa2c-sonde.md`.
+- Il selettore abilità compare solo prima della prima sfida: le due sfide si giocano con le stesse
+  abilità (spec §5).
+- Altre scelte mie da confermare giocando: titolo e
+  colore del riepilogo finale seguono l'esito della seconda sfida; «Riprova sfida» torna alla
+  presentazione; pulsanti impilati.
+
+**How to apply:** passare da A a B è cambiare cinque coordinate in `SECOND_DEFENDERS`; decide
+l'utente dopo aver giocato. Non ritoccare una posizione singola per far tornare un numero.

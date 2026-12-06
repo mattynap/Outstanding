@@ -5,6 +5,16 @@ Tutte le modifiche rilevanti del progetto. Formato ispirato a
 
 ## [Non rilasciato]
 
+### Prototipo città, tappa 2c
+
+- Ciclo completo: prima sfida, riepilogo con «Avanti» e «Riprova sfida», proposta (l'osservatore se
+  hai vinto, il rivale se hai perso), seconda sfida, riepilogo finale con le due sfide affiancate,
+  «Riprova seconda sfida» e «Ricomincia».
+- Seconda sfida: gli stessi cinque scenari e lo stesso bersaglio con un secondo difensore, che parte
+  a 2 m dal compagno verso la porta. Posizione provvisoria: le sonde con l'alternativa («copre la
+  porta») sono in `reports/proto-citta/tappa2c-sonde.md`.
+- Verifica a 390×844 in `reports/proto-citta/tappa2c.md`. Non ancora provata sul telefono.
+
 ### Prototipo città, tappa 2b
 
 - La sfida: cinque azioni in fila (contropiede, fascia, tra le linee, tiro da fuori, occasione in

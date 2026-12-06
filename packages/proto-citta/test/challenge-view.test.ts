@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  acceptProposal,
+  createCampaign,
   createChallenge,
+  toProposal,
+  withChallenge,
   OBSTACLE_FAMILIES,
   recordOutcome,
   skipTransition,
@@ -15,13 +19,78 @@ import {
   OBSTACLE_TEXT,
   SCENARIO_TITLE,
 } from '../src/text/it';
-import { challengePanel, statusLine } from '../src/view/challengeView';
+import { campaignPanel, challengePanel, statusLine } from '../src/view/challengeView';
 import { cameraFor, followX, mateTouchPoint, toScreen } from '../src/view/projection';
 
 const GOAL: Outcome = { kind: 'goal', cause: 'goal', scorer: 'player', shotBy: 'player' };
 const MISS: Outcome = { kind: 'wide', cause: 'shot_wide_left', shotBy: 'player' };
 const play = (outs: Outcome[]) =>
   outs.reduce((c, o) => skipTransition(recordOutcome(c, o)), startChallenge(createChallenge()));
+
+describe('campaign panels', () => {
+  const afterFirst = (outs: Outcome[]) => toProposal(withChallenge(createCampaign(), play(outs)));
+  const WIN = [GOAL, GOAL, GOAL, MISS, MISS];
+  const LOSS = [GOAL, MISS, MISS, MISS, MISS];
+
+  it('follows the challenge in progress until the first summary', () => {
+    expect(campaignPanel(createCampaign())).toEqual(challengePanel(createChallenge()));
+  });
+
+  it('a won first challenge brings the observer, a lost one the rival', () => {
+    const won = campaignPanel(afterFirst(WIN))!;
+    expect(won).toMatchObject({ kind: 'proposal', title: 'L’osservatore' });
+    expect(won.lines[0]).toBe('«Fammi vedere contro uno vero.»');
+    const lost = campaignPanel(afterFirst(LOSS))!;
+    expect(lost).toMatchObject({ kind: 'proposal', title: 'Il rivale' });
+    expect(lost.lines[0]).toBe('«Rivincita, ma porto un amico.»');
+  });
+
+  it('both proposals have one button, towards the second challenge', () => {
+    for (const outs of [WIN, LOSS]) {
+      const p = campaignPanel(afterFirst(outs))!;
+      expect('buttons' in p && p.buttons).toEqual([{ id: 'accept', label: 'Seconda sfida' }]);
+    }
+  });
+
+  it('the second intro says what changes and the status line marks the second challenge', () => {
+    const k = acceptProposal(afterFirst(LOSS));
+    const p = campaignPanel(k)!;
+    expect(p).toMatchObject({ kind: 'intro', title: 'La seconda sfida' });
+    expect(p.lines).toEqual([
+      'Sfida: almeno 3 su 5',
+      'Le stesse cinque azioni, con un difensore in più.',
+    ]);
+    expect(statusLine(startChallenge(k.second))).toBe('2ª · 1/5 · Contropiede · Punti 0');
+  });
+
+  it('the final summary puts the two challenges side by side', () => {
+    const second = [GOAL, GOAL, GOAL, GOAL, MISS].reduce(
+      (c, o) => skipTransition(recordOutcome(c, o)),
+      startChallenge(createChallenge(1)),
+    );
+    const p = campaignPanel(withChallenge(acceptProposal(afterFirst(LOSS)), second))!;
+    expect(p).toMatchObject({ kind: 'final', won: true });
+    expect(p.lines).toEqual([
+      'Prima: 1 su 5 · persa',
+      'Seconda: 4 su 5 · vinta',
+      'Ostacolo prima: Tiro',
+      'Ostacolo seconda: Tiro',
+    ]);
+    if (p.kind !== 'final') throw new Error('final expected');
+    expect(p.rows).toEqual([
+      '1ª 2ª',
+      '●  ●  Contropiede',
+      '○  ●  Fascia',
+      '○  ●  Tra le linee',
+      '○  ●  Tiro da fuori',
+      '○  ○  Occasione in area',
+    ]);
+    expect(p.buttons).toEqual([
+      { id: 'retry', label: 'Riprova seconda sfida' },
+      { id: 'restart', label: 'Ricomincia' },
+    ]);
+  });
+});
 
 describe('challenge panels', () => {
   it('shows no panel while an action is being played', () => {
@@ -64,7 +133,10 @@ describe('challenge panels', () => {
       kind: 'summary',
       title: 'Sfida vinta',
       won: true,
-      button: 'Riprova sfida',
+      buttons: [
+        { id: 'forward', label: 'Avanti' },
+        { id: 'retry', label: 'Riprova sfida' },
+      ],
     });
     expect(p.lines).toEqual([
       '3 su 5',

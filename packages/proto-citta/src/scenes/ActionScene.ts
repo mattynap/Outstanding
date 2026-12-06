@@ -2,12 +2,19 @@ import Phaser from 'phaser';
 import { PointerRouter, type Hotspots } from '../input/router';
 import { createAction, step } from '../sim/action';
 import {
+  acceptProposal,
+  activeChallenge,
   advanceTransition,
-  createChallenge,
+  createCampaign,
   currentScenario,
   recordOutcome,
+  restartCampaign,
+  retryChallenge,
   skipTransition,
   startChallenge,
+  toProposal,
+  withChallenge,
+  type CampaignState,
   type ChallengeState,
 } from '../sim/challenge';
 import { advanceClock } from '../sim/clock';
@@ -21,7 +28,7 @@ import { ANCHOR_X, ANCHOR_Y, FRAME_H, FRAME_W, RUN_CYCLE_PX, type Gait } from '.
 import { DEFENDER_KIT, HOME_KIT, KEEPER_KIT, MATE_KIT, type Kit } from '../sprites/palette';
 import { addKitTexture } from '../sprites/texture';
 import { initAnim, stepAnim, type AnimState, type KickView } from '../view/animator';
-import { challengePanel, statusLine, type Panel } from '../view/challengeView';
+import { campaignPanel, statusLine, type ButtonId, type Panel } from '../view/challengeView';
 import { ballTrail, impactPuff, kickOrigin } from '../view/kickFx';
 import { mateCue } from '../view/mateCue';
 import { cameraFor, followX, mateTouchPoint, toScreen, type Camera } from '../view/projection';
@@ -43,16 +50,16 @@ const KITS: Record<FixedKey, Kit> = { player: HOME_KIT, mate: MATE_KIT, keeper: 
 const NPC_TURN_SPEED = 0.5;
 let atlas: Atlas | undefined;
 
-// Tutti gli scenari della sfida hanno lo stesso numero di difensori.
+// Tanti difensori quanti ne ha la seconda sfida; nella prima quelli in più restano nascosti.
 const BODIES: BodyKey[] = [
   'player',
   'mate',
   'keeper',
-  ...PARAMS.challenge.scenarios[0]!.setup.defenders.map((_, i): BodyKey => `def${i}`),
+  ...PARAMS.challenge.secondScenarios[0]!.setup.defenders.map((_, i): BodyKey => `def${i}`),
 ];
 const isDefender = (body: BodyKey): body is `def${number}` => body.startsWith('def');
-const moverOf = (s: ActionState, body: BodyKey): Mover =>
-  isDefender(body) ? s.defenders[Number(body.slice(3))]! : s[body];
+const moverOf = (s: ActionState, body: BodyKey): Mover | undefined =>
+  isDefender(body) ? s.defenders[Number(body.slice(3))] : s[body];
 const DRIBBLE_NOTE_MS = 1000;
 const STUNNED_ALPHA = 0.5;
 const SKILL_LEVELS = [20, 40, 70] as const;
@@ -68,8 +75,15 @@ const MAX_FRAME_MS = 250;
 const FONT = 'ui-monospace, Menlo, monospace';
 /** Pannello della sfida: margini, spazi e pulsante in pixel; centro verticale in quota di schermo. */
 const PANEL = { margin: 16, pad: 20, gap: 14, buttonW: 200, buttonH: 56, barH: 4 };
-const PANEL_CENTER: Record<Panel['kind'], number> = { intro: 0.45, transition: 0.62, summary: 0.5 };
-const NO_RECT = { x: 0, y: 0, w: 0, h: 0 };
+const PANEL_CENTER: Record<Panel['kind'], number> = {
+  intro: 0.45,
+  transition: 0.62,
+  summary: 0.5,
+  proposal: 0.45,
+  final: 0.5,
+};
+/** Più pulsanti di così in un pannello non ce ne sono. */
+const MAX_BUTTONS = 2;
 
 type Rect = { x: number; y: number; w: number; h: number };
 type Trail = { pts: { x: number; y: number; t: number }[]; endedAt?: number };
@@ -90,7 +104,14 @@ export class ActionScene extends Phaser.Scene {
   private acc = 0;
   /** Centro orizzontale della telecamera, in metri di campo. */
   private camX = 0;
-  private challenge: ChallengeState = createChallenge();
+  private campaign: CampaignState = createCampaign();
+  /** La sfida che si sta giocando dentro il ciclo. */
+  private get challenge(): ChallengeState {
+    return activeChallenge(this.campaign);
+  }
+  private set challenge(c: ChallengeState) {
+    this.campaign = withChallenge(this.campaign, c);
+  }
   private skillLevel: number = PARAMS.challenge.skill;
   private world!: Phaser.GameObjects.Graphics;
   private hud!: Phaser.GameObjects.Graphics;
@@ -104,9 +125,9 @@ export class ActionScene extends Phaser.Scene {
   private panelLines!: Phaser.GameObjects.Text;
   private panelRows!: Phaser.GameObjects.Text;
   private panelHint!: Phaser.GameObjects.Text;
-  private buttonLabel!: Phaser.GameObjects.Text;
+  private buttonLabels: Phaser.GameObjects.Text[] = [];
   /** Pulsante del pannello in vista; vuoto quando non ce n'è. */
-  private buttonRect: Rect = NO_RECT;
+  private buttons: { id: ButtonId; rect: Rect }[] = [];
   private trails = new Map<number, Trail>();
   /** Ultimo tiro: punto del contatto, potenza e istante, per sbuffo e scia. */
   private lastShot: { origin: Vec; power: number; at: number } | undefined;
@@ -170,7 +191,9 @@ export class ActionScene extends Phaser.Scene {
     this.panelLines = centred(16, 8);
     this.panelRows = label(13).setLineSpacing(6);
     this.panelHint = centred(12, 0).setAlpha(0.6);
-    this.buttonLabel = label(18).setOrigin(0.5).setColor('#1a1423');
+    this.buttonLabels = Array.from({ length: MAX_BUTTONS }, () =>
+      label(18).setOrigin(0.5).setColor('#1a1423'),
+    );
     this.startAction();
     this.layout();
     this.bindPointers();
@@ -259,7 +282,7 @@ export class ActionScene extends Phaser.Scene {
     if (body === 'player') return s.player.facing;
     if (body === 'keeper') return { x: 0, y: -1 };
     if (isDefender(body)) {
-      const d = moverOf(s, body).pos;
+      const d = moverOf(s, body)?.pos ?? s.ball.pos;
       return { x: s.ball.pos.x - d.x, y: s.ball.pos.y - d.y };
     }
     return s.mate.facing;
@@ -330,7 +353,7 @@ export class ActionScene extends Phaser.Scene {
   private animStep(a: AnimState, body: BodyKey): AnimState {
     const s = this.cur;
     // A esito deciso la simulazione è congelata: la velocità residua non deve far correre sul posto.
-    const vel = s.outcome ? { x: 0, y: 0 } : moverOf(s, body).vel;
+    const vel = (!s.outcome && moverOf(s, body)?.vel) || { x: 0, y: 0 };
     const facing =
       body !== 'player' && Math.hypot(vel.x, vel.y) > NPC_TURN_SPEED
         ? vel
@@ -467,45 +490,49 @@ export class ActionScene extends Phaser.Scene {
       if (this.challenge.phase === 'action') this.startAction();
       return true;
     }
-    const onButton = inRect(this.buttonRect, x, y);
-    if (c.phase === 'intro') {
+    const tapped = this.buttons.find((b) => inRect(b.rect, x, y))?.id;
+    // Le abilità si scelgono prima della prima sfida e valgono per tutte e due.
+    if (c.phase === 'intro' && c.round === 0) {
       const i = this.skillRects.findIndex((r) => inRect(r, x, y));
       if (i >= 0) {
         this.skillLevel = SKILL_LEVELS[i]!;
         this.startAction();
-      } else if (onButton) {
-        this.challenge = startChallenge(c);
-        this.startAction();
+        return true;
       }
-    } else if (onButton) {
-      this.challenge = createChallenge();
-      this.startAction();
     }
+    if (!tapped) return true;
+    if (tapped === 'start') this.challenge = startChallenge(c);
+    else if (tapped === 'forward') this.campaign = toProposal(this.campaign);
+    else if (tapped === 'accept') this.campaign = acceptProposal(this.campaign);
+    else if (tapped === 'retry') this.campaign = retryChallenge(this.campaign);
+    else this.campaign = restartCampaign(this.campaign);
+    // La proposta lascia in campo l'ultima azione; ogni altro pulsante ne prepara una nuova.
+    if (tapped !== 'forward') this.startAction();
     return true;
   }
 
   /** Scrive e impila i testi del pannello; restituisce il rettangolo dello sfondo. */
   private placePanel(panel: Panel | undefined): Rect | undefined {
     const texts = [this.panelTitle, this.panelLines, this.panelRows, this.panelHint];
-    this.buttonRect = NO_RECT;
+    this.buttons = [];
     if (!panel) {
-      for (const t of [...texts, this.buttonLabel]) t.setVisible(false);
+      for (const t of [...texts, ...this.buttonLabels]) t.setVisible(false);
       return undefined;
     }
     const w = this.scale.width;
     const h = this.scale.height;
-    const gold = panel.kind === 'transition' ? panel.goal : panel.kind === 'summary' && panel.won;
+    const gold = panel.kind === 'transition' ? panel.goal : 'won' in panel && panel.won;
     this.panelTitle.setText(panel.title).setColor(gold ? '#ffd23f' : '#ffffff');
     this.panelLines.setText(panel.lines.join('\n'));
-    this.panelRows.setText(panel.kind === 'summary' ? panel.rows.join('\n') : '');
+    this.panelRows.setText('rows' in panel ? panel.rows.join('\n') : '');
     this.panelHint.setText(panel.kind === 'transition' ? panel.hint : '');
-    const button = panel.kind === 'transition' ? undefined : panel.button;
+    const buttons = 'buttons' in panel ? panel.buttons.slice(0, MAX_BUTTONS) : [];
     const shown = texts.filter((t) => t.text.length > 0);
     const height =
       2 * PANEL.pad +
       shown.reduce((sum, t) => sum + t.height, 0) +
       PANEL.gap * (shown.length - 1) +
-      (button ? PANEL.gap + PANEL.buttonH : 0);
+      buttons.length * (PANEL.gap + PANEL.buttonH);
     const top = Math.max(PANEL.margin, Math.round(h * PANEL_CENTER[panel.kind] - height / 2));
     let y = top + PANEL.pad;
     for (const t of texts) {
@@ -514,11 +541,16 @@ export class ActionScene extends Phaser.Scene {
       t.setPosition(t === this.panelRows ? PANEL.margin + PANEL.pad : w / 2, y);
       y += t.height + PANEL.gap;
     }
-    this.buttonLabel.setVisible(!!button);
-    if (button) {
-      this.buttonRect = { x: w / 2 - PANEL.buttonW / 2, y, w: PANEL.buttonW, h: PANEL.buttonH };
-      this.buttonLabel.setText(button).setPosition(w / 2, y + PANEL.buttonH / 2);
-    }
+    this.buttonLabels.forEach((t, i) => {
+      const b = buttons[i];
+      t.setVisible(!!b);
+      if (!b) return;
+      t.setText(b.label).setPosition(w / 2, y + PANEL.buttonH / 2);
+      // Un'etichetta lunga allarga il suo pulsante.
+      const bw = Math.max(PANEL.buttonW, t.width + 2 * PANEL.pad);
+      this.buttons.push({ id: b.id, rect: { x: w / 2 - bw / 2, y, w: bw, h: PANEL.buttonH } });
+      y += PANEL.buttonH + PANEL.gap;
+    });
     return { x: PANEL.margin, y: top, w: w - 2 * PANEL.margin, h: height };
   }
 
@@ -537,11 +569,15 @@ export class ActionScene extends Phaser.Scene {
 
     const a = this.prev;
     const b = this.cur;
-    const at = {} as Record<BodyKey, Vec>;
+    // Chi non è in questa azione (il secondo difensore nella prima sfida) non ha posizione.
+    const at = {} as Record<BodyKey, Vec | undefined>;
     for (const body of BODIES) {
-      at[body] = lerpVec(moverOf(a, body).pos, moverOf(b, body).pos, alpha);
+      const from = moverOf(a, body);
+      const to = moverOf(b, body);
+      at[body] = from && to ? lerpVec(from.pos, to.pos, alpha) : undefined;
     }
-    const { player, mate } = at;
+    const player = at.player!;
+    const mate = at.mate!;
     const ball = lerpVec(a.ball.pos, b.ball.pos, alpha);
     const m = toScreen(mate, cam);
     const touch = mateTouchPoint({ x: m.x, y: m.y - cam.scale }, w, MATE_HIT_RADIUS + 8);
@@ -572,14 +608,17 @@ export class ActionScene extends Phaser.Scene {
     const k = this.pixelScale();
     this.shadows.clear();
     for (const body of BODIES) {
-      const p = toScreen(at[body]!, cam);
+      const pos = at[body];
+      this.sprites[body]!.setVisible(!!pos);
+      if (!pos) continue;
+      const p = toScreen(pos, cam);
       const x = Math.round(p.x);
       const y = Math.round(p.y);
       drawBodyShadow(this.shadows, x, y, k);
       this.sprites[body]!.setFrame(frameName(this.poses[body]!.frame))
         .setScale(k)
         .setPosition(x, y)
-        .setDepth(depthOf(at[body]!.y))
+        .setDepth(depthOf(pos.y))
         // Il difensore saltato resta fermo e sbiadito finché non si riprende.
         .setAlpha(
           isDefender(body) && b.defenders[Number(body.slice(3))]!.stunnedTicks > 0
@@ -721,8 +760,8 @@ export class ActionScene extends Phaser.Scene {
       h.strokeCircle(d.x, d.y, d.r);
     }
 
-    // Pannello abilità: strumento di prova, solo nella presentazione.
-    const intro = phase === 'intro';
+    // Pannello abilità: strumento di prova, solo nella prima presentazione.
+    const intro = phase === 'intro' && this.challenge.round === 0;
     for (const l of this.skillLabels) l.setVisible(intro);
     if (intro) {
       h.fillStyle(COLORS.outline, 0.55);
@@ -745,7 +784,7 @@ export class ActionScene extends Phaser.Scene {
     }
 
     // Pannello della fase: presentazione, transizione o riepilogo.
-    const box = this.placePanel(challengePanel(this.challenge));
+    const box = this.placePanel(campaignPanel(this.campaign));
     if (!box) return;
     h.fillStyle(COLORS.outline, phase === 'summary' ? 0.94 : 0.85);
     h.fillRoundedRect(box.x, box.y, box.w, box.h, 12);
@@ -754,10 +793,7 @@ export class ActionScene extends Phaser.Scene {
       h.fillStyle(COLORS.ui, 0.5);
       h.fillRect(box.x + 12, box.y + box.h - 10, (box.w - 24) * left, PANEL.barH);
     }
-    const r = this.buttonRect;
-    if (r.w > 0) {
-      h.fillStyle(COLORS.accent, 1);
-      h.fillRoundedRect(r.x, r.y, r.w, r.h, 10);
-    }
+    h.fillStyle(COLORS.accent, 1);
+    for (const { rect: r } of this.buttons) h.fillRoundedRect(r.x, r.y, r.w, r.h, 10);
   }
 }

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  acceptProposal,
+  activeChallenge,
   advanceTransition,
+  createCampaign,
+  isFinal,
+  restartCampaign,
+  retryChallenge,
+  toProposal,
+  withChallenge,
   createChallenge,
   currentScenario,
   familyOf,
@@ -177,5 +185,111 @@ describe('challenge summary', () => {
     const c = recordOutcome(startChallenge(createChallenge()), GOAL);
     expect(summarize(c)).toMatchObject({ points: 1, won: false });
     expect(summarize(c).rows).toHaveLength(1);
+  });
+});
+
+describe('campaign', () => {
+  const round = (r: 0 | 1, outs: Outcome[]) =>
+    outs.reduce((c, o) => skipTransition(recordOutcome(c, o)), startChallenge(createChallenge(r)));
+  const FIVE = [GOAL, MISS, MISS, MISS, MISS];
+  const firstDone = () => withChallenge(createCampaign(), round(0, FIVE));
+  const finalState = () =>
+    withChallenge(
+      acceptProposal(toProposal(firstDone())),
+      round(1, [GOAL, GOAL, GOAL, MISS, MISS]),
+    );
+
+  it('the second challenge has the same scenarios and target, with one more defender', () => {
+    const { scenarios, secondScenarios } = PARAMS.challenge;
+    expect(secondScenarios.map((s) => s.id)).toEqual(scenarios.map((s) => s.id));
+    secondScenarios.forEach((s, i) => {
+      const base = scenarios[i]!.setup;
+      expect(s.setup.player).toEqual(base.player);
+      expect(s.setup.mate).toEqual(base.mate);
+      expect(s.setup.defenders).toHaveLength(base.defenders.length + 1);
+      expect(s.setup.defenders.slice(0, -1)).toEqual(base.defenders);
+    });
+    expect(currentScenario(startChallenge(createChallenge(1))).setup.defenders).toHaveLength(2);
+    expect(summarize(round(1, [GOAL, GOAL, GOAL, MISS, MISS])).won).toBe(true);
+    expect(summarize(round(1, [GOAL, GOAL, MISS, MISS, MISS])).won).toBe(false);
+  });
+
+  it('every second defender starts inside the pitch, away from the others', () => {
+    const { halfWidth, goalLineY } = PARAMS.field;
+    for (const { setup } of PARAMS.challenge.secondScenarios) {
+      const d = setup.defenders.at(-1)!;
+      expect(Math.abs(d.x)).toBeLessThan(halfWidth);
+      expect(d.y).toBeGreaterThan(0);
+      expect(d.y).toBeLessThan(goalLineY);
+      for (const other of [setup.player, setup.mate, ...setup.defenders.slice(0, -1)]) {
+        expect(Math.hypot(d.x - other.x, d.y - other.y)).toBeGreaterThan(1);
+      }
+    }
+  });
+
+  it('goes first challenge → proposal → second challenge → final summary', () => {
+    let k = createCampaign();
+    expect(k.stage).toBe('first');
+    expect(activeChallenge(k).round).toBe(0);
+    k = firstDone();
+    k = toProposal(k);
+    expect(k.stage).toBe('proposal');
+    k = acceptProposal(k);
+    expect(k.stage).toBe('second');
+    expect(activeChallenge(k)).toMatchObject({ round: 1, phase: 'intro', results: [] });
+    expect(isFinal(k)).toBe(false);
+    expect(isFinal(finalState())).toBe(true);
+  });
+
+  it('a lost first challenge does not block the second', () => {
+    const k = acceptProposal(toProposal(firstDone()));
+    expect(summarize(k.first).won).toBe(false);
+    expect(k.stage).toBe('second');
+  });
+
+  it('the proposal opens only from the first summary', () => {
+    const k = createCampaign();
+    expect(toProposal(k)).toBe(k);
+    const playing = withChallenge(k, startChallenge(k.first));
+    expect(toProposal(playing)).toBe(playing);
+    expect(acceptProposal(firstDone()).stage).toBe('first');
+    const done = finalState();
+    expect(toProposal(done)).toBe(done);
+  });
+
+  it('retry resets only the challenge just played', () => {
+    const first = retryChallenge(firstDone());
+    expect(first).toMatchObject({ stage: 'first', first: { phase: 'intro', results: [] } });
+    const done = finalState();
+    const again = retryChallenge(done);
+    expect(again.second).toMatchObject({ round: 1, phase: 'intro', results: [] });
+    expect(again.first).toBe(done.first);
+    expect(again.stage).toBe('second');
+  });
+
+  it('retry does nothing outside a summary or during the proposal', () => {
+    const k = createCampaign();
+    expect(retryChallenge(k)).toBe(k);
+    const p = toProposal(firstDone());
+    expect(retryChallenge(p)).toBe(p);
+  });
+
+  it('nothing reaches the frozen first challenge during the proposal', () => {
+    const p = toProposal(firstDone());
+    expect(withChallenge(p, createChallenge())).toBe(p);
+  });
+
+  it('restart works only from the final summary', () => {
+    const mid = firstDone();
+    expect(restartCampaign(mid)).toBe(mid);
+    expect(restartCampaign(finalState())).toEqual(createCampaign());
+  });
+
+  it('the proposal follows the last attempt played, not an earlier one', () => {
+    const retried = withChallenge(
+      retryChallenge(firstDone()),
+      round(0, [GOAL, GOAL, GOAL, GOAL, MISS]),
+    );
+    expect(summarize(toProposal(retried).first).won).toBe(true);
   });
 });

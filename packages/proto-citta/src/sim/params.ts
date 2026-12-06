@@ -1,4 +1,4 @@
-import type { Scenario, Vec } from './types';
+import type { Scenario, ScenarioId, Vec } from './types';
 
 // Posizioni in metri (spec del 2026-12-03, §5). Il portiere parte sempre al centro della porta.
 const SCENARIOS: Scenario[] = [
@@ -24,19 +24,43 @@ const SCENARIOS: Scenario[] = [
   },
 ];
 
-// Seconda sfida (spec §6): stessi scenari più un secondo difensore, accanto al compagno dal lato
-// della porta. Posizioni dalla regola A di `reports/proto-citta/tappa2c-sonde.md`, provvisorie.
-const SECOND_DEFENDERS: Vec[] = [
-  { x: 5, y: 20 },
-  { x: -1.5, y: 26 },
-  { x: -6, y: 19 },
-  { x: -7.5, y: 21.5 },
-  { x: -3, y: 24.5 },
-];
-const SECOND_SCENARIOS: Scenario[] = SCENARIOS.map((s, i) => ({
-  id: s.id,
-  setup: { ...s.setup, defenders: [...s.setup.defenders, SECOND_DEFENDERS[i]!] },
-}));
+// Difensori in più, per scenario. Il primo marca il compagno dal lato della porta (regola A), il
+// secondo copre la porta a metà fra il primo difensore e il centro (regola B): le due regole di
+// `reports/proto-citta/tappa2c-sonde.md`. La seconda sfida usa solo il primo.
+export const EXTRA_DEFENDERS: Record<ScenarioId, Vec[]> = {
+  counter: [
+    { x: 5, y: 20 },
+    { x: 0, y: 23 },
+  ],
+  wing: [
+    { x: -1.5, y: 26 },
+    { x: -5.5, y: 25 },
+  ],
+  between: [
+    { x: -6, y: 19 },
+    { x: 0, y: 23.5 },
+  ],
+  longshot: [
+    { x: -7.5, y: 21.5 },
+    { x: 1, y: 24.5 },
+  ],
+  box: [
+    { x: -3, y: 24.5 },
+    { x: 1, y: 27.5 },
+  ],
+};
+
+/** Gli scenari con `count` difensori in tutto (da 1 a 3). */
+export function scenariosWith(count: number, base: Scenario[] = SCENARIOS): Scenario[] {
+  return base.map((s) => ({
+    id: s.id,
+    setup: {
+      ...s.setup,
+      defenders: [...s.setup.defenders, ...EXTRA_DEFENDERS[s.id].slice(0, Math.max(0, count - 1))],
+    },
+  }));
+}
+const SECOND_SCENARIOS: Scenario[] = scenariosWith(2);
 
 /**
  * Tutti i numeri del prototipo. Unità: metri, m/s, tick a 60 Hz.

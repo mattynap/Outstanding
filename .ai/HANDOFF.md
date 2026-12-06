@@ -1,40 +1,40 @@
 # Handoff
 
 ## Stato
-Prototipo città, tappa 2a chiusa sul ramo locale `proto-citta` (nessun push): il compagno conclude, richiamo
-della palla, attribuzione di tiro, gol e assist, segnale sul compagno nella scena, sonde descrittive.
-- Commit: da `d297e57` ad `a00ce2c` (8 task del piano `docs/superpowers/plans/2026-12-03-prototipo-citta-tappa2a-assist.md`).
-  Regole e valori in `.claude/memory/proto-citta-fisica-palla.md`, sonde in `reports/proto-citta/tappa2a-sonde.md`.
-- Verde: `proto-citta` 329/329, tsc, build, eslint e prettier puliti; scena verificata a 390x844.
-  Review Codex dell'intera tappa: nessun rilievo. Suite completa del monorepo non rieseguita.
+Prototipo città: prima versione completa sul ramo locale `proto-citta` (nessun push), blocchi B1–B7,
+commit da `1f26af2` a `f124345`. Si inizia una carriera, si esplora, si gioca, ci si allena, si compra,
+si salva, si riprende, si arriva al finale; dalla seconda apertura funziona senza rete.
+- Verde: `proto-citta` 472/472, tsc, eslint, build. Scala completa ripercorsa via script a 390x844.
+- Nessuna persona l'ha giocata; prova sull'iPhone non fatta. Limiti e decisioni: `reports/proto-citta/avanzamento.md`.
 
 ## Prossimo passo
-1. Prova dell'utente sull'iPhone, tappa 1 e 2a insieme, senza nuove tarature. Per la 2a: il richiamo
-   (finestra 0,8 s) basta al pollice? Il segnale sul compagno si legge guardando la palla? L'uno-due
-   cambiato (senza richiamo il compagno tira se può) è chiaro?
-2. Riscontri solo riportati dall'utente in `reports/proto-citta/`. Nessun esito dedotto.
-3. Poi piani 2b e 2c della spec `docs/superpowers/specs/2026-12-03-prototipo-citta-tappa2-sfida-design.md`,
-   solo dopo il via dell'utente. Ogni correzione: un valore per volta, due opzioni con numeri misurati.
+Obiettivo dell'utente: iniziare i test seri con utenti veri.
+1. Decidere come i tester ricevono il gioco (vedi prima domanda aperta). Per il solo iPhone di Ciro basta
+   `npx vite preview --host` in `packages/proto-citta` sulla stessa rete (il service worker vuole HTTPS
+   o localhost: in rete locale l'offline non si attiva).
+2. Scrivere il protocollo di prova: chi, quanti, durata, compiti (prima partita, primo acquisto, primo
+   allenamento, ricarica), cosa osservare, modulo di riscontro. Base: `founder/launch.md`, Prova 1.
+3. Misurare ciò che le sonde non dicono: gol reali per tappa, tappe ripetute, punto di abbandono, tempo
+   per tappa. Valutare un registro locale esportabile (nessun server).
+4. Riscontri solo riportati in `reports/proto-citta/`. Tarature dopo, un valore per volta, con numeri.
 
 ## Blocchi e domande aperte
-- `mate.shootRange` 15 o 12 m? Con «passo al tick 0 e resto fermo»: a 15 m gol del compagno in 2 scenari
-  su 5 (155 e 161 tick); a 12 m in nessuno, il compagno non tira in tre scenari (sta a 13,4–14,8 m).
-  Proposta: tenere 15 fino alla prova. Tutto `PARAMS.mate` è mai provato sul telefono.
-- Il compagno con la palla non rischia: zero tick di difensore entro il raggio di contrasto in 15 corse.
-  Nessuna alternativa misurata: prima il giudizio giocando.
-- Contrasto ignorabile (aperta dalla tappa 1): in area, fermo, contrastato ogni 70 tick e palla sempre ripresa.
-- I 7 test rossi da `progression.json`: chi ha fatto la modifica e se va tenuta.
-- Non committare: iOS, `progression.json`, report e research_notes esterni, `docs/superpowers/*ios*`, .DS_Store,
-  `founder-*`, `.impeccable/`, `.superpowers/`. `CHANGELOG.md`: in stage solo il proprio hunk. `dev` intoccato.
+- Dove pubblicare la build per i tester? Serve un indirizzo HTTPS: deploy Vercel (da autorizzare, finora
+  vietato ogni deploy pubblico) oppure prova solo in presenza sul telefono di Ciro.
+- La carriera si chiude in 22 partite senza allenarsi né comprare; abilità e oggetti pesano solo dalla
+  massima serie. Da ritarare dopo i primi dati veri.
+- Premi sotto la soglia del più ricco (serve rigiocare la finale): tenerlo? Offline provato solo su Chromium.
+- Aperti da prima: `mate.shootRange` 15 o 12 m; contrasto ignorabile in area; 7 test rossi da `progression.json`.
+- Non committare i file estranei (iOS, `progression.json`, ricerche, `founder-*`); `CHANGELOG.md`: solo il proprio hunk.
 
 ## File toccati
-- `packages/proto-citta/src/sim/` (possession e mate nuovi, action, params, types), `src/view/` (mateCue nuovo,
-  kickFx), `src/text/it.ts`, `src/scenes/ActionScene.ts`
-- `packages/proto-citta/test/` (action-attribution, mate-cue, assist-probes e altri), `reports/proto-citta/tappa2a*`
-- `CHANGELOG.md`, `.claude/memory/proto-citta-fisica-palla.md`, `.claude/memory/MEMORY.md`
+- `packages/proto-citta/src/` (`sim/career/`, `city/`, `ui/`, `game/`, `platform/`, `scenes/`, `view/`, `text/it.ts`),
+  `test/`, `vite.config.ts`, `public/`, `index.html`
+- `docs/superpowers/plans/2026-12-06-*.md`, `reports/proto-citta/` (avanzamento, b2–b7), `CHANGELOG.md`,
+  `ASSETS.md`, `.claude/memory/proto-citta-carriera.md`
 
 ## Skill consigliate
-- `game-playtest` (Playwright a 390x844), `writing-plans` per 2b/2c, `test-driven-development`, `game-feel`.
+- `game-playtest`, `founder-launch` (Prova 1), `brainstorming` per il protocollo, `game-feel` dopo i riscontri.
 
 ## Firma
-Claude Code, Fable 5.2, 2026-12-04 00:54. Deleghe Codex oggi: 4 (7 giorni: 41; standard 39, leggero 1, forte 1).
+Claude Code, Fable 5.2, 2026-12-06 16:17. Deleghe Codex oggi: 12 (7 giorni: 59; standard 53, leggero 5, forte 1).

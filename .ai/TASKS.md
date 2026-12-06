@@ -2,13 +2,14 @@
 
 ## In corso
 <!-- max 3 -->
-- [ ] Prototipo città: prova dell'utente sull'iPhone di tappa 1 (quattro criteri, contesa, leggibilità, ritmo) e tappa 2a (richiamo, segnale sul compagno, uno-due cambiato); riscontri solo riportati in `reports/proto-citta/` (2026-12-04)
+- [ ] Prototipo città: test con utenti veri sulla prima versione completa (distribuzione, protocollo, misure); riscontri solo riportati in `reports/proto-citta/` (2026-12-06)
 - [ ] Eseguire il piano settimana leggibile con subagenti, dal Task 0 (2026-11-20)
 
 ## Prossimi
 <!-- l'ordine è la priorità -->
+- [ ] Prototipo città: verificare l'offline su Safari iPhone prima di dare la build ai tester (2026-12-06)
+- [ ] Prototipo città, dopo i primi dati: ritarare peso di abilità e oggetti e premi della scala (2026-12-06)
 - [ ] Dopo la prova: decidere `mate.shootRange` (15 o 12 m) e le altre domande aperte dell'handoff, un valore per volta (2026-12-04)
-- [ ] Prototipo città: piani 2b e 2c della spec tappa 2 (sfida e proposta), dopo il via dell'utente (2026-12-04)
 - [ ] Chiarire i 7 test rossi da progression.json (modifica non committata) (2026-12-01)
 - [ ] Prova su iPhone del nuovo ritmo e della home (rimandata dall'utente) (2026-11-19)
 - [ ] Home: timbro Raggiunto a capitolo aperto, bilancio del foglio, Simula, Partita predefinita (serate coperte dal piano settimana) (2026-11-20)
@@ -39,6 +40,8 @@
 
 ## Fatti
 <!-- ultimi 10; i più vecchi restano in git -->
+- [x] Prototipo città: prima versione completa B1–B7 (carriera, città, allenamento, oggetti visibili, scala e finale, titolo, salvataggi, offline, rifinitura) (2026-12-06)
+- [x] Prototipo città: tappe 2b e 2c (sfida e proposta) (2026-12-06)
 - [x] Prototipo città tappa 2a: compagno che tira, richiamo, attribuzione di gol e assist, segnale nella scena, sonde sui cinque scenari (2026-12-04)
 - [x] Prototipo città: spec della tappa 2 (sfida con assist e proposta) e piano della 2a (2026-12-03)
 - [x] Prototipo città: fisica della palla deterministica, palo, respinta del portiere e contrasto che lasciano continuare l'azione (2026-12-02)
@@ -47,5 +50,3 @@
 - [x] Prototipo città: difensore che pressa, contrasto con protezione del corpo, dribbling a finestra, difensore nella scena (2026-12-01)
 - [x] Prototipo città: tiro e passaggio con preparazione e recupero nella sim, ritorno del compagno (2026-12-01)
 - [x] Prototipo città: design, piano tappa 1, movimento, tiro, comandi, scena, calciatore pixel art, fine azione, corsa laterale e frenata (2026-12-01)
-- [x] Settimana leggibile: sonda delle falle, spec approvata, pareri, piano (2026-11-20)
-- [x] Push di ciro-dev fino a eccba0f (2026-11-20)

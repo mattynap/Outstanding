@@ -1,3 +1,29 @@
+import type { Scenario } from './types';
+
+// Posizioni in metri (spec del 2026-12-03, §5). Il portiere parte sempre al centro della porta.
+const SCENARIOS: Scenario[] = [
+  {
+    id: 'counter',
+    setup: { player: { x: 0, y: 4 }, mate: { x: 6, y: 18 }, defenders: [{ x: 0, y: 16 }] },
+  },
+  {
+    id: 'wing',
+    setup: { player: { x: -15, y: 16 }, mate: { x: -2, y: 24 }, defenders: [{ x: -11, y: 20 }] },
+  },
+  {
+    id: 'between',
+    setup: { player: { x: 0, y: 12 }, mate: { x: -7, y: 17 }, defenders: [{ x: 0, y: 17 }] },
+  },
+  {
+    id: 'longshot',
+    setup: { player: { x: 3, y: 9 }, mate: { x: -9, y: 20 }, defenders: [{ x: 2, y: 19 }] },
+  },
+  {
+    id: 'box',
+    setup: { player: { x: 4, y: 21 }, mate: { x: -4, y: 23 }, defenders: [{ x: 2, y: 25 }] },
+  },
+];
+
 /**
  * Tutti i numeri del prototipo. Unità: metri, m/s, tick a 60 Hz.
  * Campo in verticale, attacco verso y crescenti; porta sulla linea y = goalLineY.
@@ -105,6 +131,8 @@ export const PARAMS = {
     // Tick di preparazione del tiro, dopo il controllo.
     windupTicks: 18,
   },
+  // La sfida: gol da fare sulle azioni della sequenza, abilità uguale in tutte, pausa fra due azioni.
+  challenge: { target: 3, skill: 40, transitionMs: 1500, scenarios: SCENARIOS },
 };
 
 export type Params = typeof PARAMS;

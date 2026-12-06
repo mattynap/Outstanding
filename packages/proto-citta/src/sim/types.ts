@@ -122,6 +122,13 @@ export interface ActionSetup {
   defenders: Vec[];
 }
 
+/** Le cinque situazioni della sfida, nell'ordine in cui si giocano. */
+export type ScenarioId = 'counter' | 'wing' | 'between' | 'longshot' | 'box';
+export interface Scenario {
+  id: ScenarioId;
+  setup: ActionSetup;
+}
+
 /** Tiro del compagno: mira e potenza sono fissate all'inizio della preparazione. */
 export type MateKick = {
   phase: 'windup' | 'recover';

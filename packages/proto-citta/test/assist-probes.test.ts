@@ -8,20 +8,13 @@ import type { ActionSetup, ActionState, Skills, TickInput, Vec } from '../src/si
  * Non tarano nulla e non affermano chi segna.
  */
 const SKILLS: Skills = { shooting: 40, dribbling: 40, passing: 40, control: 40 };
-const SCENARIOS: { name: string; setup: ActionSetup }[] = [
-  { name: '1 contropiede', setup: at([0, 4], [6, 18], [0, 16]) },
-  { name: '2 fascia', setup: at([-15, 16], [-2, 24], [-11, 20]) },
-  { name: '3 tra le linee', setup: at([0, 12], [-7, 17], [0, 17]) },
-  { name: '4 tiro da fuori', setup: at([3, 9], [-9, 20], [2, 19]) },
-  { name: '5 occasione in area', setup: at([4, 21], [-4, 23], [2, 25]) },
-];
+const SCENARIOS = PARAMS.challenge.scenarios.map(({ id, setup }, i) => ({
+  name: `${i + 1} ${id}`,
+  setup,
+}));
 /** Costanti dei copioni, non del gioco: da dove si tira, con che forza, quanto dentro il palo. */
 const SCRIPT = { shootDistance: 12, power: 0.8, postMargin: 0.6 };
 
-function at(p: [number, number], m: [number, number], d: [number, number]): ActionSetup {
-  const v = ([x, y]: [number, number]) => ({ x, y });
-  return { player: v(p), mate: v(m), defenders: [v(d)] };
-}
 const STILL: Vec = { x: 0, y: 0 };
 const GOAL: Vec = { x: 0, y: PARAMS.field.goalLineY };
 const dist = (a: Vec, b: Vec) => Math.hypot(a.x - b.x, a.y - b.y);

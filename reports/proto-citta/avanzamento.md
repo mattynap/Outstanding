@@ -26,3 +26,67 @@ Scelte mie:
 
 Non verificato: se le difficoltà dei livelli sono giocabili. I valori sono prime proposte; le sonde
 sono nel blocco B5.
+
+## B2 Città (2026-12-06)
+
+Fatto:
+
+- `src/city/` (puro): mappa 44×60 m, otto luoghi, strade, alberi, collisioni con scivolamento sui
+  muri, porta più vicina, prossima meta.
+- `CityScene`: vista di tre quarti, joystick che nasce dove tocchi, telecamera morbida, segnale
+  giallo sulla porta della meta e freccia al bordo, cartello «Chiuso» sui luoghi non ancora aperti.
+- Interfaccia in `src/ui/` sopra il canvas: barra con meta, soldi e fama; «Entra» in basso; schede
+  dei luoghi; mappa dei luoghi scoperti con «Vai». Pulsanti da 48 px, rispetto dei margini sicuri.
+- La partita parte dalla scheda del campetto (o dello stadio) con la tappa scelta; a fine partita
+  incassa una volta sola, salva, e offre «Torna in città» e «Rigioca».
+- Salvataggio in `localStorage` a ogni cambiamento della carriera.
+
+Verificato con test automatici: 426 in tutto, 13 nuovi sulla città (collisioni, porte, meta).
+Tipi, lint, formato e build puliti.
+
+Verificato con script nel browser (Chromium 390×844, schermate in `reports/proto-citta/b2/`):
+
+| #   | Controllo                                          | Valore letto                                                          |
+| --- | -------------------------------------------------- | --------------------------------------------------------------------- |
+| 1   | Avvio da casa                                      | meta «Campetto · La sfida del rivale», € 20, «Entra: Casa»            |
+| 2   | Joystick fino al campetto                          | 22 m in 4,3 s, «Entra: Campetto», campetto aggiunto alla mappa        |
+| 3   | Spinta contro il recinto                           | si ferma a 0,46 m dal bordo                                           |
+| 4   | Scheda del campetto                                | prossima tappa e partitella, pulsanti alti 48 px                      |
+| 5   | Joystick a scheda aperta                           | giocatore fermo                                                       |
+| 6   | Presentazione della tappa                          | titolo, «3 gol su 5 · 1 difensore · € 40», barra della città nascosta |
+| 7   | Partita persa                                      | «Sconfitta», rimborso € 6, soldi da 20 a 26, scala ferma              |
+| 8   | «Rigioca»                                          | stessa tappa, presentazione                                           |
+| 9   | Partita vinta (tre gol forzati dallo script)       | € 40 e fama +5, scala a 1; un tocco fuori non incassa di nuovo        |
+| 10  | «Torna in città»                                   | davanti al campetto, meta «L'osservatore», € 66                       |
+| 11  | Schede casa, procuratore, negozio, centro sportivo | sezioni presenti, nessuno scorrimento orizzontale                     |
+| 12  | Luogo chiuso                                       | «Immobiliare: apre in Giovanili», pulsante spento                     |
+| 13  | Mappa e «Vai»                                      | cinque luoghi scoperti, arrivo davanti alla porta                     |
+| 14  | Ricarica della pagina                              | carriera identica                                                     |
+
+Errori in console: nessuno.
+
+Corretto durante la prova: «Entra» copriva il giocatore in fondo alla mappa; ora sta in basso e sotto
+la mappa c'è una fascia di prato.
+
+Scelte mie:
+
+- Interfaccia della città in HTML sopra il canvas, non disegnata in Phaser: testo nitido, elenchi
+  che scorrono, lettori di schermo.
+- La città si attraversa in circa 10 s, non 20–30 come nel piano: con otto luoghi il cammino più
+  lungo sarebbe stato solo attesa.
+- Lo spostamento rapido porta solo ai luoghi già visti da vicino.
+- Persone in città rimandate al blocco B7.
+
+Non verificato:
+
+- I gol della riga 9 sono forzati: nessuna partita vinta giocando in questa prova.
+- Joystick provato con il mouse dello script, non con un dito; nessuna prova sull'iPhone.
+- Centro sportivo, negozio, immobiliare e concessionaria mostrano le schede ma allenamento e
+  acquisti si completano nei blocchi B3 e B4 (l'acquisto dal negozio è già collegato, non provato).
+
+Dopo la review indipendente (due rilievi, corretti):
+
+- Il joystick restava attivo se il dito si alzava fuori dall'app: ora si azzera quando la pagina
+  perde il fuoco o va in secondo piano. Non riprodotto con lo script, corretto sul codice.
+- Un salvataggio con un luogo che non esiste più faceva fallire «Vai»: la mappa mostra solo i luoghi
+  conosciuti dalla città.

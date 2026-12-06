@@ -1,0 +1,149 @@
+import { isOpen, objective } from '../city/guide';
+import type { PlaceDef, PlaceId } from '../city/map';
+import { session } from '../game/session';
+import { buy, equip, type CareerState } from '../sim/career/career';
+import { TIERS } from '../sim/career/content';
+import { CITY_TEXT as T, moneyText, PLACE_TEXT, STAGE_TEXT, TIER_TEXT } from '../text/it';
+import { button, el } from './dom';
+import { sheetBody, sheetTitle, type SheetId } from './sheets';
+
+function objectiveText(c: CareerState): string {
+  const o = objective(c);
+  if (o.kind === 'stage') {
+    return T.goal(PLACE_TEXT[o.place], STAGE_TEXT[o.stage.id]?.name ?? o.stage.id);
+  }
+  return o.kind === 'rich' ? T.goalRich : T.goalDone;
+}
+
+/** L'interfaccia della città sopra il canvas: barra in alto, invito a entrare, schede dei luoghi. */
+class CityHud {
+  private root = el('div', 'hud');
+  private goal = el('div', 'hud-goal');
+  private money = el('span', 'hud-money');
+  private fame = el('span', 'hud-fame');
+  private prompt = button('btn btn-main hud-prompt', '', () => this.enter());
+  private sheet = el('div', 'sheet');
+  private sheetName = el('h2', 'sheet-title');
+  private sheetBox = el('div', 'sheet-body');
+  private near: PlaceDef | undefined;
+  private open: SheetId | undefined;
+  private stop: (() => void) | undefined;
+
+  /** Chi ospita l'interfaccia decide cosa succede fuori da essa. */
+  onPlay: (stageId: string) => void = () => {};
+  onTravel: (place: PlaceId) => void = () => {};
+
+  constructor() {
+    const bar = el(
+      'div',
+      'hud-bar',
+      this.goal,
+      el(
+        'div',
+        'hud-stats',
+        this.money,
+        this.fame,
+        button('btn btn-small', T.map, () => this.show('map')),
+      ),
+    );
+    this.sheet.setAttribute('role', 'dialog');
+    this.sheet.setAttribute('aria-modal', 'true');
+    this.sheet.append(
+      el(
+        'div',
+        'sheet-head',
+        this.sheetName,
+        button('btn', T.close, () => this.close()),
+      ),
+      this.sheetBox,
+    );
+    this.sheet.hidden = true;
+    this.prompt.hidden = true;
+    this.root.append(bar, this.prompt, this.sheet);
+    this.root.hidden = true;
+    document.getElementById('ui')!.append(this.root);
+  }
+
+  mount(): void {
+    this.root.hidden = false;
+    this.stop = session.onChange(() => this.refresh());
+    this.refresh();
+  }
+
+  unmount(): void {
+    this.stop?.();
+    this.stop = undefined;
+    this.close();
+    this.setNear(undefined);
+    this.root.hidden = true;
+  }
+
+  get sheetOpen(): boolean {
+    return this.open !== undefined;
+  }
+
+  /** Il luogo alla cui porta si trova il giocatore: compare l'invito a entrare. */
+  setNear(place: PlaceDef | undefined): void {
+    if (place === this.near) return;
+    this.near = place;
+    this.refreshPrompt();
+  }
+
+  show(id: SheetId): void {
+    this.open = id;
+    this.sheet.hidden = false;
+    this.sheetBox.scrollTop = 0;
+    this.refresh();
+    this.sheet.querySelector('button')?.focus({ preventScroll: true });
+  }
+
+  close(): void {
+    this.open = undefined;
+    this.sheet.hidden = true;
+    this.refreshPrompt();
+  }
+
+  private enter(): void {
+    if (this.near && isOpen(session.career, this.near)) this.show(this.near.id);
+  }
+
+  private refreshPrompt(): void {
+    const p = this.near;
+    this.prompt.hidden = !p || this.sheetOpen;
+    if (!p) return;
+    const open = isOpen(session.career, p);
+    this.prompt.disabled = !open;
+    this.prompt.textContent = open
+      ? T.enter(PLACE_TEXT[p.id])
+      : T.closed(PLACE_TEXT[p.id], TIER_TEXT[TIERS[p.minTier]!.id]);
+  }
+
+  private refresh(): void {
+    const c = session.career;
+    this.goal.textContent = objectiveText(c);
+    this.money.textContent = moneyText(c.money);
+    this.fame.textContent = T.fame(c.fame);
+    this.refreshPrompt();
+    if (!this.open) return;
+    const top = this.sheetBox.scrollTop;
+    this.sheetName.textContent = sheetTitle(this.open);
+    this.sheet.setAttribute('aria-label', sheetTitle(this.open));
+    this.sheetBox.replaceChildren(
+      ...sheetBody(this.open, c, this.near?.id, {
+        play: (stageId) => {
+          this.close();
+          this.onPlay(stageId);
+        },
+        buy: (id) => session.update((s) => buy(s, id)),
+        equip: (id) => session.update((s) => equip(s, id)),
+        travel: (place) => {
+          this.close();
+          this.onTravel(place);
+        },
+      }),
+    );
+    this.sheetBox.scrollTop = top;
+  }
+}
+
+export const hud = new CityHud();

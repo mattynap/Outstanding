@@ -1,0 +1,27 @@
+---
+name: proto-citta-carriera
+description: Struttura di carriera, città e interfaccia in packages/proto-citta (blocchi B1-B2 del piano generale) e scelte prese in autonomia
+metadata:
+  type: project
+---
+
+Dal 2026-12-06 `packages/proto-citta` non è più solo la prova dell'azione: contiene carriera e città.
+
+- `src/sim/career/` (puro): tappe, premi, oggetti, classifiche, salvataggio con versione.
+  `matchParams(stage)` trasforma una tappa nei parametri di una sfida a cinque azioni.
+- `src/city/` (puro, per scelta mia anche se ESLint lo impone solo a `src/sim`): mappa, collisioni, meta.
+- `src/game/session.ts`: unica carriera viva, salva in `localStorage` a ogni `set`.
+- `src/ui/`: interfaccia HTML sopra il canvas (`#ui`), aggiornata da `session.onChange`. Scelta mia:
+  schede, elenchi e testo stanno nel DOM; Phaser disegna solo città e partita.
+- Scene: `city` e `action`, si passano il controllo con `scene.start`. La partita incassa una sola
+  volta in `afterTransition` tramite `finishMatch`.
+- Prove nel browser: `window.__city`, `window.__action`, `window.__session` (solo in sviluppo).
+
+Scelte mie, non dell'utente: traversata della città in circa 10 s; secondo difensore con la regola A;
+le maglie danno soldi e non fama; il patrimonio conta anche gli oggetti posseduti.
+
+**Why:** mandato di sviluppo autonomo, vedi [[feedback-autonomia-sviluppo]].
+
+**How to apply:** piano in `docs/superpowers/plans/2026-12-06-outstanding-piano-generale.md`, stato dei
+blocchi e limiti in `reports/proto-citta/avanzamento.md`. Regole dell'azione in
+[[proto-citta-fisica-palla]]. Nessun valore è stato provato sul telefono.

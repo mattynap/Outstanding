@@ -12,7 +12,7 @@ import {
 import { PARAMS, type Params } from '../sim/params';
 import { CHALLENGE_TEXT as T, OBSTACLE_TEXT, outcomeText, SCENARIO_TITLE } from '../text/it';
 
-export type ButtonId = 'start' | 'forward' | 'retry' | 'accept' | 'restart';
+export type ButtonId = 'start' | 'forward' | 'retry' | 'accept' | 'restart' | 'back' | 'again';
 export interface PanelButton {
   id: ButtonId;
   label: string;

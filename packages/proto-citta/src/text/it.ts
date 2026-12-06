@@ -1,3 +1,5 @@
+import type { PlaceId } from '../city/map';
+import type { ItemKind, SkillId, TierDef } from '../sim/career/content';
 import type { ObstacleFamily } from '../sim/challenge';
 import type { CauseCode, DribbleResult, Outcome, ScenarioId } from '../sim/types';
 
@@ -132,4 +134,184 @@ export const CHALLENGE_TEXT = {
   restart: 'Ricomincia',
   point: '●',
   noPoint: '○',
+};
+
+/** Soldi con il punto delle migliaia. */
+export function moneyText(n: number): string {
+  const s = String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${n < 0 ? '-' : ''}€ ${s}`;
+}
+
+export const PLACE_TEXT: Record<PlaceId, string> = {
+  home: 'Casa',
+  pitch: 'Campetto',
+  gym: 'Centro sportivo',
+  shop: 'Negozio',
+  agent: 'Procuratore',
+  estate: 'Immobiliare',
+  dealer: 'Concessionaria',
+  stadium: 'Stadio',
+};
+
+export const TIER_TEXT: Record<TierDef['id'], string> = {
+  street: 'Quartiere',
+  youth: 'Giovanili',
+  province: 'Provincia',
+  top: 'Massima serie',
+  world: 'Mondo',
+};
+
+export const SKILL_TEXT: Record<SkillId, string> = {
+  shooting: 'Tiro',
+  dribbling: 'Dribbling',
+  passing: 'Passaggio',
+  control: 'Controllo',
+};
+
+/** Nome della tappa e una riga di chi te la propone. */
+export const STAGE_TEXT: Record<string, { name: string; line: string }> = {
+  pickup: { name: 'Partitella', line: 'Chi c’è, gioca. Pochi spiccioli, zero pensieri.' },
+  rival: { name: 'La sfida del rivale', line: '«Tre gol su cinque e il campetto è tuo.»' },
+  scout: { name: 'L’osservatore', line: '«Fammi vedere contro due veri.»' },
+  street_cup: { name: 'Torneo del campetto', line: 'Tutto il quartiere a bordo campo.' },
+  youth_trial: { name: 'Provino per le giovanili', line: '«Hai cinque palloni. Usali bene.»' },
+  youth_1: { name: 'Giovanili: esordio', line: 'Maglia larga, numero alto, prima da titolare.' },
+  youth_2: { name: 'Giovanili: derby', line: 'Quelli dell’altra sponda non regalano niente.' },
+  youth_cup: { name: 'Torneo primavera', line: 'In tribuna c’è gente con il taccuino.' },
+  pro_trial: { name: 'Provino in provincia', line: '«Qui si gioca per lo stipendio.»' },
+  pro_1: { name: 'Provincia: prima giornata', line: 'Campo pesante, difensori di più.' },
+  pro_2: { name: 'Provincia: trasferta', line: 'Tre ore di pullman e uno stadio contro.' },
+  pro_3: { name: 'Provincia: scontro diretto', line: 'Chi vince sale, chi perde resta qui.' },
+  province_cup: { name: 'Coppa di provincia', line: 'Una finale secca sotto i riflettori.' },
+  top_1: { name: 'Massima serie: esordio', line: 'Adesso ti guardano tutti.' },
+  top_2: { name: 'Massima serie: big match', line: 'Contro i campioni in carica.' },
+  top_3: { name: 'Massima serie: volata', line: 'Ultime giornate, un punto di distacco.' },
+  title: { name: 'Sfida scudetto', line: 'Novanta minuti per cucirselo sul petto.' },
+  continental: { name: 'Coppa dei Continenti', line: 'Le migliori squadre, una sera sola.' },
+  world_cup: { name: 'Mondiale', line: 'Con la maglia della nazionale.' },
+  final: { name: 'Finale mondiale', line: 'Chi segna qui vince il Pallone di Platino.' },
+};
+
+export const TROPHY_TEXT: Record<string, string> = {
+  street_cup: 'Coppa del campetto',
+  youth_cup: 'Trofeo primavera',
+  province_cup: 'Coppa di provincia',
+  title: 'Scudetto',
+  continental: 'Coppa dei Continenti',
+  world_cup: 'Coppa del Mondo',
+  platinum_ball: 'Pallone di Platino',
+};
+
+/** Chi sta in classifica: nomi storpiati o inventati. */
+export const RIVAL_TEXT: Record<string, string> = {
+  me: 'Tu',
+  rich_1: 'Cristian Ronaldino',
+  rich_2: 'Leo Messio',
+  rich_3: 'Neimar Giunior',
+  rich_4: 'Kilian Embappe',
+  rich_5: 'Gigi Lo Russo',
+  rich_6: 'Totò del bar',
+  strong_1: 'Erlin Holland',
+  strong_2: 'Lamin Yamalo',
+  strong_3: 'Giud Bellingam',
+  strong_4: 'Viktor Osimeno',
+  strong_5: 'Nico Barellino',
+  strong_6: 'Il rivale del campetto',
+};
+
+export const ITEM_TEXT: Record<string, string> = {
+  boots_shot_1: 'Scarpe Bomber',
+  boots_drib_1: 'Scarpe Finta',
+  boots_pass_2: 'Scarpe Regista',
+  boots_ctrl_2: 'Scarpe Velluto',
+  boots_shot_3: 'Scarpe Cannone',
+  boots_drib_3: 'Scarpe Tunnel',
+  boots_ctrl_4: 'Scarpe Calamita',
+  boots_shot_5: 'Scarpe Platino',
+  shirt_1: 'Maglia Bar Sport',
+  shirt_2: 'Maglia Pasta Gino',
+  shirt_3: 'Maglia Volt Energia',
+  shirt_4: 'Maglia Aerolinee Sud',
+  home_room: 'Stanza in affitto',
+  home_flat: 'Bilocale',
+  home_loft: 'Attico',
+  home_villa: 'Villa sul mare',
+  car_scooter: 'Motorino',
+  car_city: 'Utilitaria',
+  car_sport: 'Sportiva',
+};
+
+export const CITY_TEXT = {
+  enter: (place: string) => `Entra: ${place}`,
+  closed: (place: string, tier: string) => `${place}: apre in ${tier}`,
+  closedSign: 'Chiuso',
+  goal: (place: string, what: string) => `Meta: ${place} · ${what}`,
+  goalRich: 'Meta: diventa il più ricco del mondo',
+  goalDone: 'Sei il più forte e il più ricco del mondo',
+  fame: (n: number) => `Fama ${n}`,
+  map: 'Mappa',
+  mapTitle: 'Luoghi scoperti',
+  mapEmpty: 'Avvicinati alle porte per scoprire i luoghi.',
+  go: 'Vai',
+  here: 'Sei qui',
+  close: 'Esci',
+  next: 'Prossima tappa',
+  pickup: 'Sempre aperta',
+  replays: 'Già vinte',
+  noStage: 'Qui non c’è niente da giocare, per ora.',
+  elsewhere: (place: string) => `La prossima tappa si gioca: ${place}.`,
+  stageDetail: (target: number, total: number, defenders: number, prize: string) =>
+    `${target} gol su ${total} · ${defenders === 1 ? '1 difensore' : `${defenders} difensori`} · ${prize}`,
+  play: 'Gioca',
+  skills: 'Abilità',
+  skillValue: (trained: number, bonus: number, cap: number) =>
+    `${trained}${bonus ? ` +${bonus}` : ''} / ${cap}`,
+  capNote: (cap: number) => `Tetto di allenamento: ${cap}. Sale con la carriera e con la casa.`,
+  gymNote: 'Gli esercizi si fanno qui.',
+  record: 'Carriera',
+  level: 'Livello',
+  matches: 'Partite',
+  wins: 'Vittorie',
+  goals: 'Gol',
+  assists: 'Assist',
+  worth: 'Patrimonio',
+  trophies: 'Bacheca',
+  noTrophies: 'Ancora vuota.',
+  wardrobe: 'In uso',
+  nothing: 'Niente',
+  use: 'Usa',
+  inUse: 'In uso',
+  buy: 'Compra',
+  owned: 'Tuo',
+  tooDear: 'Non bastano i soldi',
+  kind: { boots: 'Scarpe', shirt: 'Maglie', home: 'Case', car: 'Auto' } as Record<ItemKind, string>,
+  itemEffect: {
+    boots: (skill: string, bonus: number) => `${skill} +${bonus} in campo`,
+    shirt: (pct: number) => `Sponsor: +${pct}% sui premi vinti`,
+    home: (cap: number) => (cap ? `Tetto di allenamento +${cap}` : 'Un letto e poco altro'),
+    car: (pct: number) => `In città vai il ${pct}% più veloce`,
+  },
+  agentLine: {
+    stage: (name: string, place: string) => `«La prossima è ${name}. Ti aspettano: ${place}.»`,
+    rich: '«Hai vinto tutto. Ora manca solo il conto in banca: gioca e incassa.»',
+    done: '«Più forte e più ricco. Non ho altro da insegnarti.»',
+  },
+  strongest: 'I più forti',
+  richest: 'I più ricchi',
+};
+
+export const MATCH_TEXT = {
+  back: 'Torna in città',
+  again: 'Rigioca',
+  won: 'Vittoria',
+  lost: 'Sconfitta',
+  prize: (money: string) => `Premio ${money}`,
+  sponsor: (money: string) => `di cui sponsor ${money}`,
+  consolation: (money: string) => `Rimborso ${money}`,
+  noPrize: 'Nessun premio',
+  fame: (n: number) => `Fama +${n}`,
+  trophy: (name: string) => `Trofeo: ${name}`,
+  tierUp: (name: string) => `Nuovo livello: ${name}`,
+  goal: 'Sei il più forte e il più ricco del mondo.',
+  retryNote: 'Puoi riprovare subito.',
 };

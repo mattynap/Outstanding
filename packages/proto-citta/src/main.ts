@@ -1,5 +1,8 @@
 import Phaser from 'phaser';
+import { session } from './game/session';
 import { ActionScene } from './scenes/ActionScene';
+import { CityScene } from './scenes/CityScene';
+import './ui/ui.css';
 
 new Phaser.Game({
   type: Phaser.AUTO,
@@ -11,5 +14,8 @@ new Phaser.Game({
   audio: { noAudio: true },
   input: { activePointers: 3 },
   scale: { mode: Phaser.Scale.RESIZE, width: window.innerWidth, height: window.innerHeight },
-  scene: [ActionScene],
+  scene: [CityScene, ActionScene],
 });
+
+// Solo in sviluppo: le prove nel browser leggono e preparano la carriera senza passare dai pixel.
+if (import.meta.env.DEV) (window as unknown as { __session?: unknown }).__session = session;

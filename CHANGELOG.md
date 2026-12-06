@@ -5,6 +5,19 @@ Tutte le modifiche rilevanti del progetto. Formato ispirato a
 
 ## [Non rilasciato]
 
+### Prototipo città, carriera e città (blocchi B1 e B2)
+
+- Nucleo della carriera in `packages/proto-citta/src/sim/career/`: 19 tappe in cinque livelli più la
+  partitella, premi, fama, trofei, oggetti, due classifiche, traguardo e salvataggio con versione.
+- Città esplorabile col pollice: otto luoghi, strade, alberi, collisioni, telecamera che segue,
+  segnale sulla meta e freccia al bordo quando è fuori schermo.
+- La città è il menu: davanti a una porta compare «Entra», ogni luogo apre la sua scheda (tappe al
+  campetto e allo stadio, abilità e bacheca a casa, classifiche dal procuratore, oggetti in vendita).
+  Mappa dei luoghi scoperti con spostamento rapido.
+- La partita si gioca dalla città con i parametri della tappa e le abilità della carriera; premi e
+  fama si incassano a fine partita e la carriera si salva in locale.
+- Verifica a 390×844 in `reports/proto-citta/avanzamento.md`. Non ancora provata sul telefono.
+
 ### Prototipo città, tappa 2c
 
 - Ciclo completo: prima sfida, riepilogo con «Avanti» e «Riprova sfida», proposta (l'osservatore se

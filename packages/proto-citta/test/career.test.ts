@@ -267,6 +267,12 @@ describe('match params', () => {
     }
   });
 
+  it('gives the same result from params already built for another stage', () => {
+    expect(matchParams(STAGES[0]!, matchParams(STAGES.at(-1)!)).challenge).toEqual(
+      matchParams(STAGES[0]!).challenge,
+    );
+  });
+
   it('never gets easier going up', () => {
     for (let t = 1; t < TIERS.length; t++) {
       const a = TIERS[t - 1]!.difficulty;

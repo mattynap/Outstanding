@@ -362,6 +362,8 @@ export const CAREER = {
   startMoney: 20,
   startHome: 'home_room',
   maxSkill: 99,
+  /** Con le scarpe si può superare il tetto di allenamento, non questo. */
+  maxEffectiveSkill: 100,
   // Tappa persa: quota del premio pagata comunque. Tappa già vinta e rigiocata: quota del premio.
   lossShare: 0.15,
   replayShare: 0.4,

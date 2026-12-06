@@ -63,7 +63,7 @@ describe('save', () => {
     expect(c.equipped).toEqual({ home: 'home_room' });
     expect(c.record).toEqual({ rival: { played: 2, won: 2 } });
     expect(c.places).toEqual([]);
-    expect(c.totals).toEqual({ matches: 0, wins: 3, goals: 0, assists: 0, drills: 0 });
+    expect(c.totals).toEqual({ matches: 3, wins: 3, goals: 0, assists: 0, drills: 0 });
   });
 
   it('fame and trophies follow the ladder, whatever the file says', () => {

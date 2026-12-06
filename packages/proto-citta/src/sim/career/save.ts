@@ -82,7 +82,8 @@ function sanitize(d: Json): CareerState {
     trophies,
     places: strings(d.places),
     totals: {
-      matches: count('matches'),
+      // Le vittorie sono partite giocate: un file che ne dichiara di più viene allineato.
+      matches: Math.max(count('matches'), count('wins')),
       wins: count('wins'),
       goals: count('goals'),
       assists: count('assists'),

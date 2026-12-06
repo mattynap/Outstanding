@@ -91,7 +91,8 @@ function equippedItem(c: CareerState, kind: ItemKind): ItemDef | undefined {
 export function effectiveSkills(c: CareerState): Skills {
   const boots = equippedItem(c, 'boots');
   const out = { ...c.skills };
-  if (boots?.skill) out[boots.skill] = Math.min(100, out[boots.skill] + (boots.bonus ?? 0));
+  if (boots?.skill)
+    out[boots.skill] = Math.min(CAREER.maxEffectiveSkill, out[boots.skill] + (boots.bonus ?? 0));
   return out;
 }
 

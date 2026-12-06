@@ -50,13 +50,16 @@ export const EXTRA_DEFENDERS: Record<ScenarioId, Vec[]> = {
   ],
 };
 
-/** Gli scenari con `count` difensori in tutto (da 1 a 3). */
+/** Gli scenari con `count` difensori in tutto (da 1 a 3), anche partendo da scenari già ampliati. */
 export function scenariosWith(count: number, base: Scenario[] = SCENARIOS): Scenario[] {
   return base.map((s) => ({
     id: s.id,
     setup: {
       ...s.setup,
-      defenders: [...s.setup.defenders, ...EXTRA_DEFENDERS[s.id].slice(0, Math.max(0, count - 1))],
+      defenders: [
+        ...s.setup.defenders.slice(0, 1),
+        ...EXTRA_DEFENDERS[s.id].slice(0, Math.max(0, count - 1)),
+      ],
     },
   }));
 }

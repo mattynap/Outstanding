@@ -1,17 +1,27 @@
 import Phaser from 'phaser';
 import { PointerRouter, type Hotspots } from '../input/router';
 import { createAction, step } from '../sim/action';
+import {
+  advanceTransition,
+  createChallenge,
+  currentScenario,
+  recordOutcome,
+  skipTransition,
+  startChallenge,
+  type ChallengeState,
+} from '../sim/challenge';
 import { advanceClock } from '../sim/clock';
 import { PARAMS } from '../sim/params';
 import { passLaneBlocked } from '../sim/pass';
-import type { ActionSetup, ActionState, Kicker, Mover, Skills, Vec } from '../sim/types';
+import type { ActionState, Kicker, Mover, Skills, Vec } from '../sim/types';
 import { lerp } from '../sim/vec';
-import { DRIBBLE_TEXT, outcomeText, UI_TEXT } from '../text/it';
+import { DRIBBLE_TEXT, UI_TEXT } from '../text/it';
 import { buildAtlas, frameName, type Atlas } from '../sprites/atlas';
 import { ANCHOR_X, ANCHOR_Y, FRAME_H, FRAME_W, RUN_CYCLE_PX, type Gait } from '../sprites/figure';
 import { DEFENDER_KIT, HOME_KIT, KEEPER_KIT, MATE_KIT, type Kit } from '../sprites/palette';
 import { addKitTexture } from '../sprites/texture';
 import { initAnim, stepAnim, type AnimState, type KickView } from '../view/animator';
+import { challengePanel, statusLine, type Panel } from '../view/challengeView';
 import { ballTrail, impactPuff, kickOrigin } from '../view/kickFx';
 import { mateCue } from '../view/mateCue';
 import { cameraFor, followX, mateTouchPoint, toScreen, type Camera } from '../view/projection';
@@ -33,16 +43,12 @@ const KITS: Record<FixedKey, Kit> = { player: HOME_KIT, mate: MATE_KIT, keeper: 
 const NPC_TURN_SPEED = 0.5;
 let atlas: Atlas | undefined;
 
-const SETUP: ActionSetup = {
-  player: { x: 0, y: 12 },
-  mate: { x: -7, y: 17 },
-  defenders: [{ x: 0, y: 17 }],
-};
+// Tutti gli scenari della sfida hanno lo stesso numero di difensori.
 const BODIES: BodyKey[] = [
   'player',
   'mate',
   'keeper',
-  ...SETUP.defenders.map((_, i): BodyKey => `def${i}`),
+  ...PARAMS.challenge.scenarios[0]!.setup.defenders.map((_, i): BodyKey => `def${i}`),
 ];
 const isDefender = (body: BodyKey): body is `def${number}` => body.startsWith('def');
 const moverOf = (s: ActionState, body: BodyKey): Mover =>
@@ -60,6 +66,12 @@ const TOP = -Math.PI / 2;
 /** Un fotogramma più lungo di così (scheda in pausa) conta come questo, in ms. */
 const MAX_FRAME_MS = 250;
 const FONT = 'ui-monospace, Menlo, monospace';
+/** Pannello della sfida: margini, spazi e pulsante in pixel; centro verticale in quota di schermo. */
+const PANEL = { margin: 16, pad: 20, gap: 14, buttonW: 200, buttonH: 56, barH: 4 };
+const PANEL_CENTER: Record<Panel['kind'], number> = { intro: 0.45, transition: 0.62, summary: 0.5 };
+/** Il tocco salta la transizione solo dopo questo tempo: quello dato a fine azione non la chiude. */
+const SKIP_GUARD_MS = 300;
+const NO_RECT = { x: 0, y: 0, w: 0, h: 0 };
 
 type Rect = { x: number; y: number; w: number; h: number };
 type Trail = { pts: { x: number; y: number; t: number }[]; endedAt?: number };
@@ -80,7 +92,8 @@ export class ActionScene extends Phaser.Scene {
   private acc = 0;
   /** Centro orizzontale della telecamera, in metri di campo. */
   private camX = 0;
-  private skillLevel: number = 40;
+  private challenge: ChallengeState = createChallenge();
+  private skillLevel: number = PARAMS.challenge.skill;
   private world!: Phaser.GameObjects.Graphics;
   private hud!: Phaser.GameObjects.Graphics;
   private dribbleLabel!: Phaser.GameObjects.Text;
@@ -88,9 +101,14 @@ export class ActionScene extends Phaser.Scene {
   private dribbleNoteUntil = 0;
   private skillLabels: Phaser.GameObjects.Text[] = [];
   private skillRects: Rect[] = [];
-  private banner!: Phaser.GameObjects.Text;
-  private retryLabel!: Phaser.GameObjects.Text;
-  private retryRect: Rect = { x: 0, y: 0, w: 0, h: 0 };
+  private statusLabel!: Phaser.GameObjects.Text;
+  private panelTitle!: Phaser.GameObjects.Text;
+  private panelLines!: Phaser.GameObjects.Text;
+  private panelRows!: Phaser.GameObjects.Text;
+  private panelHint!: Phaser.GameObjects.Text;
+  private buttonLabel!: Phaser.GameObjects.Text;
+  /** Pulsante del pannello in vista; vuoto quando non ce n'è. */
+  private buttonRect: Rect = NO_RECT;
   private trails = new Map<number, Trail>();
   /** Ultimo tiro: punto del contatto, potenza e istante, per sbuffo e scia. */
   private lastShot: { origin: Vec; power: number; at: number } | undefined;
@@ -147,12 +165,15 @@ export class ActionScene extends Phaser.Scene {
       label(12).setText(UI_TEXT.skills),
       ...SKILL_LEVELS.map((v) => label(14).setText(String(v))),
     ];
-    this.banner = label(18)
-      .setOrigin(0.5)
-      .setAlign('center')
-      .setWordWrapWidth(this.scale.width - 48);
-    this.retryLabel = label(18).setText(UI_TEXT.retry).setOrigin(0.5);
-    this.reset();
+    this.statusLabel = label(13).setPosition(12, 14);
+    const centred = (size: number, spacing: number) =>
+      label(size).setOrigin(0.5, 0).setAlign('center').setLineSpacing(spacing);
+    this.panelTitle = centred(22, 0);
+    this.panelLines = centred(16, 8);
+    this.panelRows = label(13).setLineSpacing(6);
+    this.panelHint = centred(12, 0).setAlpha(0.6);
+    this.buttonLabel = label(18).setOrigin(0.5).setColor('#1a1423');
+    this.startAction();
     this.layout();
     this.bindPointers();
     // Solo in sviluppo: le prove nel browser leggono esito e pose senza indovinarli dai pixel.
@@ -165,43 +186,61 @@ export class ActionScene extends Phaser.Scene {
   }
 
   override update(_time: number, deltaMs: number): void {
-    const clock = advanceClock(
-      this.acc,
-      Math.min(deltaMs, MAX_FRAME_MS) / 1000,
-      PARAMS.dt,
-      PARAMS.maxStepsPerFrame,
-    );
-    this.acc = clock.acc;
-    for (let i = 0; i < clock.steps; i++) {
-      this.prev = this.cur;
-      this.cur = step(this.cur, this.router.takeTickInput());
-      // A esito deciso step restituisce lo stesso stato: i suoi eventi sono già stati visti.
-      for (const e of this.cur === this.prev ? [] : this.cur.events) {
-        if (e.type === 'shot') this.noteShot(this.cur, e.by);
-        if (e.type === 'post') {
-          this.noteBounce(this.cur, speedOf(this.cur) / PARAMS.rebound.postRestitution);
-        }
-        if (e.type === 'parry') this.noteBounce(this.cur, e.speed);
-        if (e.type === 'tackle' && e.speed !== undefined) this.noteBounce(this.cur, e.speed);
-        if (e.type !== 'dribble') continue;
-        this.dribbleNote
-          .setText(DRIBBLE_TEXT[e.result])
-          .setColor(e.result === 'beaten' ? '#ffd23f' : '#ffffff');
-        this.dribbleNoteUntil = performance.now() + DRIBBLE_NOTE_MS;
+    // Tempo di gioco limitato per fotogramma: una pausa lunga non manda avanti né l'azione né la transizione.
+    const ms = Math.min(deltaMs, MAX_FRAME_MS);
+    if (this.challenge.phase === 'transition') {
+      this.challenge = advanceTransition(this.challenge, ms);
+      if (this.challenge.phase === 'action') this.startAction();
+    }
+    const phase = this.challenge.phase;
+    if (phase === 'action' || phase === 'transition') {
+      const clock = advanceClock(this.acc, ms / 1000, PARAMS.dt, PARAMS.maxStepsPerFrame);
+      this.acc = clock.acc;
+      for (let i = 0; i < clock.steps; i++) {
+        if (!this.cur.outcome) this.simStep();
+        // In transizione la simulazione è ferma ma il recupero del calcio si conclude.
+        this.animate();
       }
-      this.animate();
+      if (phase === 'action' && this.cur.outcome) this.endAction();
     }
     this.render(this.acc / PARAMS.dt);
   }
 
-  private reset(): void {
+  private simStep(): void {
+    this.prev = this.cur;
+    this.cur = step(this.cur, this.router.takeTickInput());
+    for (const e of this.cur.events) {
+      if (e.type === 'shot') this.noteShot(this.cur, e.by);
+      if (e.type === 'post') {
+        this.noteBounce(this.cur, speedOf(this.cur) / PARAMS.rebound.postRestitution);
+      }
+      if (e.type === 'parry') this.noteBounce(this.cur, e.speed);
+      if (e.type === 'tackle' && e.speed !== undefined) this.noteBounce(this.cur, e.speed);
+      if (e.type !== 'dribble') continue;
+      this.dribbleNote
+        .setText(DRIBBLE_TEXT[e.result])
+        .setColor(e.result === 'beaten' ? '#ffd23f' : '#ffffff');
+      this.dribbleNoteUntil = performance.now() + DRIBBLE_NOTE_MS;
+    }
+  }
+
+  /** L'esito va alla sfida una volta sola; le dita ancora giù non valgono per l'azione dopo. */
+  private endAction(): void {
+    this.challenge = recordOutcome(this.challenge, this.cur.outcome!);
+    this.prev = this.cur;
+    this.router.releaseAll();
+    this.trails.clear();
+  }
+
+  /** Azione dello scenario corrente da capo: simulazione, camera, animazioni, effetti, input. */
+  private startAction(): void {
     const v = this.skillLevel;
     const skills: Skills = { shooting: v, dribbling: v, passing: v, control: v };
-    this.cur = createAction(SETUP, skills);
+    this.cur = createAction(currentScenario(this.challenge).setup, skills);
     this.prev = this.cur;
     this.acc = 0;
     this.camX = 0;
-    this.router.dropPending();
+    this.router.releaseAll();
     this.trails.clear();
     this.lastShot = undefined;
     this.lastPost = undefined;
@@ -327,7 +366,6 @@ export class ActionScene extends Phaser.Scene {
 
   private layout(): void {
     const w = this.scale.width;
-    const h = this.scale.height;
     const b = this.dribbleButton();
     this.dribbleLabel.setPosition(b.x, b.y);
     this.skillRects = SKILL_LEVELS.map((_, i) => ({ x: 84 + i * 46, y: 10, w: 40, h: 30 }));
@@ -336,9 +374,11 @@ export class ActionScene extends Phaser.Scene {
       const r = this.skillRects[i]!;
       this.skillLabels[i + 1]!.setOrigin(0.5).setPosition(r.x + r.w / 2, r.y + r.h / 2);
     });
-    this.banner.setPosition(w / 2, h * 0.42).setWordWrapWidth(w - 64);
-    this.retryRect = { x: w / 2 - 80, y: h * 0.42 + 52, w: 160, h: 52 };
-    this.retryLabel.setPosition(w / 2, this.retryRect.y + this.retryRect.h / 2);
+    const wrap = w - 2 * (PANEL.margin + PANEL.pad);
+    for (const t of [this.panelTitle, this.panelLines, this.panelRows, this.panelHint]) {
+      t.setWordWrapWidth(wrap);
+    }
+    this.statusLabel.setWordWrapWidth(w - 24);
   }
 
   /** Eventi nativi: servono pointerId stabile e pointercancel, che il sistema di input di Phaser non espone. */
@@ -416,19 +456,72 @@ export class ActionScene extends Phaser.Scene {
     return Math.hypot(x - b.x, y - b.y) <= b.r;
   }
 
-  /** Pannello abilità e "Riprova" consumano il tocco prima dei comandi di gioco. */
+  /**
+   * Fuori dall'azione ogni tocco è del pannello e non arriva mai ai comandi di gioco:
+   * quello che salta la transizione non diventa movimento né tiro.
+   */
   private handleUiTap(x: number, y: number): boolean {
-    if (this.cur.outcome && inRect(this.retryRect, x, y)) {
-      this.reset();
+    const c = this.challenge;
+    if (c.phase === 'action') return false;
+    if (c.phase === 'transition') {
+      if (PARAMS.challenge.transitionMs - c.transitionMsLeft < SKIP_GUARD_MS) return true;
+      this.challenge = skipTransition(c);
+      if (this.challenge.phase === 'action') this.startAction();
       return true;
     }
-    const i = this.skillRects.findIndex((r) => inRect(r, x, y));
-    if (i >= 0) {
-      this.skillLevel = SKILL_LEVELS[i]!;
-      this.reset();
-      return true;
+    const onButton = inRect(this.buttonRect, x, y);
+    if (c.phase === 'intro') {
+      const i = this.skillRects.findIndex((r) => inRect(r, x, y));
+      if (i >= 0) {
+        this.skillLevel = SKILL_LEVELS[i]!;
+        this.startAction();
+      } else if (onButton) {
+        this.challenge = startChallenge(c);
+        this.startAction();
+      }
+    } else if (onButton) {
+      this.challenge = createChallenge();
+      this.startAction();
     }
-    return false;
+    return true;
+  }
+
+  /** Scrive e impila i testi del pannello; restituisce il rettangolo dello sfondo. */
+  private placePanel(panel: Panel | undefined): Rect | undefined {
+    const texts = [this.panelTitle, this.panelLines, this.panelRows, this.panelHint];
+    this.buttonRect = NO_RECT;
+    if (!panel) {
+      for (const t of [...texts, this.buttonLabel]) t.setVisible(false);
+      return undefined;
+    }
+    const w = this.scale.width;
+    const h = this.scale.height;
+    const gold = panel.kind === 'transition' ? panel.goal : panel.kind === 'summary' && panel.won;
+    this.panelTitle.setText(panel.title).setColor(gold ? '#ffd23f' : '#ffffff');
+    this.panelLines.setText(panel.lines.join('\n'));
+    this.panelRows.setText(panel.kind === 'summary' ? panel.rows.join('\n') : '');
+    this.panelHint.setText(panel.kind === 'transition' ? panel.hint : '');
+    const button = panel.kind === 'transition' ? undefined : panel.button;
+    const shown = texts.filter((t) => t.text.length > 0);
+    const height =
+      2 * PANEL.pad +
+      shown.reduce((sum, t) => sum + t.height, 0) +
+      PANEL.gap * (shown.length - 1) +
+      (button ? PANEL.gap + PANEL.buttonH : 0);
+    const top = Math.max(PANEL.margin, Math.round(h * PANEL_CENTER[panel.kind] - height / 2));
+    let y = top + PANEL.pad;
+    for (const t of texts) {
+      t.setVisible(t.text.length > 0);
+      if (!t.visible) continue;
+      t.setPosition(t === this.panelRows ? PANEL.margin + PANEL.pad : w / 2, y);
+      y += t.height + PANEL.gap;
+    }
+    this.buttonLabel.setVisible(!!button);
+    if (button) {
+      this.buttonRect = { x: w / 2 - PANEL.buttonW / 2, y, w: PANEL.buttonW, h: PANEL.buttonH };
+      this.buttonLabel.setText(button).setPosition(w / 2, y + PANEL.buttonH / 2);
+    }
+    return { x: PANEL.margin, y: top, w: w - 2 * PANEL.margin, h: height };
   }
 
   private render(alpha: number): void {
@@ -558,7 +651,9 @@ export class ActionScene extends Phaser.Scene {
 
     // Linea di passaggio: tenue se libera, rossa se un difensore è già sulla traiettoria.
     const c = this.cur;
-    if (c.ball.owner === 'player' && !c.player.kick && !c.outcome) {
+    const phase = this.challenge.phase;
+    const playing = phase === 'action';
+    if (playing && c.ball.owner === 'player' && !c.player.kick && !c.outcome) {
       const blocked = passLaneBlocked(c, c.ball.pos, c.mate.pos, PARAMS);
       const from = toScreen(c.ball.pos, this.cam);
       const to = toScreen(c.mate.pos, this.cam);
@@ -568,7 +663,9 @@ export class ActionScene extends Phaser.Scene {
 
     // Area di tocco del compagno.
     const mp = this.matePx;
-    if (this.mateOffscreen) {
+    if (!playing) {
+      // Fuori dall'azione il compagno non si tocca: nessuna area, nessun segnale.
+    } else if (this.mateOffscreen) {
       // Indicatore pieno con freccia verso il compagno: si distingue dall'area dello swipe.
       const dir = mp.x < this.scale.width / 2 ? -1 : 1;
       h.fillStyle(COLORS.outline, 0.85);
@@ -581,7 +678,7 @@ export class ActionScene extends Phaser.Scene {
       h.lineStyle(2, COLORS.ui, 0.35);
       h.strokeCircle(mp.x, mp.y, MATE_HIT_RADIUS);
     }
-    this.drawMateCue(mp.x, mp.y);
+    if (playing) this.drawMateCue(mp.x, mp.y);
 
     // Fantasma del joystick dove poggia il pollice.
     const j = this.router.joystick();
@@ -616,39 +713,53 @@ export class ActionScene extends Phaser.Scene {
       }
     }
 
-    // Pulsante dribbling, sempre visibile.
-    const d = this.dribbleButton();
-    h.fillStyle(COLORS.outline, 0.45);
-    h.fillCircle(d.x, d.y, d.r);
-    h.lineStyle(3, COLORS.ui, 0.8);
-    h.strokeCircle(d.x, d.y, d.r);
+    // Pulsante dribbling: solo mentre si gioca.
+    this.dribbleLabel.setVisible(playing);
+    if (playing) {
+      const d = this.dribbleButton();
+      h.fillStyle(COLORS.outline, 0.45);
+      h.fillCircle(d.x, d.y, d.r);
+      h.lineStyle(3, COLORS.ui, 0.8);
+      h.strokeCircle(d.x, d.y, d.r);
+    }
 
-    // Pannello abilità.
-    h.fillStyle(COLORS.outline, 0.55);
-    h.fillRoundedRect(6, 6, 84 + SKILL_LEVELS.length * 46, 38, 8);
-    SKILL_LEVELS.forEach((v, i) => {
-      const r = this.skillRects[i]!;
-      const active = v === this.skillLevel;
-      h.fillStyle(active ? COLORS.accent : COLORS.ui, active ? 1 : 0.15);
-      h.fillRoundedRect(r.x, r.y, r.w, r.h, 6);
-      this.skillLabels[i + 1]!.setColor(active ? '#1a1423' : '#ffffff');
-    });
+    // Pannello abilità: strumento di prova, solo nella presentazione.
+    const intro = phase === 'intro';
+    for (const l of this.skillLabels) l.setVisible(intro);
+    if (intro) {
+      h.fillStyle(COLORS.outline, 0.55);
+      h.fillRoundedRect(6, 6, 84 + SKILL_LEVELS.length * 46, 38, 8);
+      SKILL_LEVELS.forEach((v, i) => {
+        const r = this.skillRects[i]!;
+        const active = v === this.skillLevel;
+        h.fillStyle(active ? COLORS.accent : COLORS.ui, active ? 1 : 0.15);
+        h.fillRoundedRect(r.x, r.y, r.w, r.h, 6);
+        this.skillLabels[i + 1]!.setColor(active ? '#1a1423' : '#ffffff');
+      });
+    }
 
-    // Esito.
-    const o = this.cur.outcome;
-    this.banner.setVisible(!!o);
-    this.retryLabel.setVisible(!!o);
-    if (o) {
-      const w = this.scale.width;
-      const by = this.banner.y;
-      h.fillStyle(COLORS.outline, 0.85);
-      h.fillRoundedRect(20, by - 56, w - 40, 176, 12);
-      this.banner.setText(outcomeText(o));
-      this.banner.setColor(o.kind === 'goal' ? '#ffd23f' : '#ffffff');
-      const r = this.retryRect;
+    // Riga di stato dell'azione in corso.
+    this.statusLabel.setVisible(playing);
+    if (playing) {
+      this.statusLabel.setText(statusLine(this.challenge));
+      h.fillStyle(COLORS.outline, 0.55);
+      h.fillRoundedRect(6, 6, this.statusLabel.width + 12, this.statusLabel.height + 16, 8);
+    }
+
+    // Pannello della fase: presentazione, transizione o riepilogo.
+    const box = this.placePanel(challengePanel(this.challenge));
+    if (!box) return;
+    h.fillStyle(COLORS.outline, phase === 'summary' ? 0.94 : 0.85);
+    h.fillRoundedRect(box.x, box.y, box.w, box.h, 12);
+    if (phase === 'transition') {
+      const left = this.challenge.transitionMsLeft / PARAMS.challenge.transitionMs;
+      h.fillStyle(COLORS.ui, 0.5);
+      h.fillRect(box.x + 12, box.y + box.h - 10, (box.w - 24) * left, PANEL.barH);
+    }
+    const r = this.buttonRect;
+    if (r.w > 0) {
       h.fillStyle(COLORS.accent, 1);
       h.fillRoundedRect(r.x, r.y, r.w, r.h, 10);
-      this.retryLabel.setColor('#1a1423');
     }
   }
 }

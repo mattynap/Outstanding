@@ -72,7 +72,6 @@ export const DRIBBLE_TEXT: Record<DribbleResult, string> = {
 };
 
 export const UI_TEXT = {
-  retry: 'Riprova',
   skills: 'Abilità',
   dribble: 'Dribbling',
 };

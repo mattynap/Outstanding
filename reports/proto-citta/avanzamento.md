@@ -269,3 +269,52 @@ Limiti:
 Review indipendente (Codex, analisi statica): un rilievo. Due copie del gioco sullo stesso dominio
 si sarebbero cancellate la cache a vicenda. Corretto: il nome della cache contiene lo scope del
 service worker e la ricerca avviene solo nella cache corrente. Riprovato senza rete via script.
+
+## B7 Rifinitura e stato della versione (2026-12-06)
+
+Fatto:
+
+- Difetto trovato dal controllo a 360 px: nelle schede con prezzi a sei cifre il pulsante
+  «Compra» lasciava al testo una colonna di poche lettere («Villa sul mare» una parola per riga).
+  Ora, se al testo restano meno di 150 px, il pulsante va a capo e prende tutta la riga.
+- Etichette delle tappe da 12 a 13 px.
+- Controllo via script (`b7/*-360.png`): otto luoghi, mappa e barra a 360x740 e 430x932, con una
+  carriera a metà e soldi a sei cifre. Nessun pulsante sotto 44 px, nessun testo sotto 13 px,
+  nessuno sbordo.
+- Scala completa ripercorsa nel browser dopo B6 e B7 (titolo compreso): 19 tappe, finale persa e
+  vinta, finale mostrato una volta, ricariche, nessun errore in console.
+
+### Che cosa fa la prima versione completa
+
+| Richiesta                                       | Stato             | Come è stato verificato                    |
+| ----------------------------------------------- | ----------------- | ------------------------------------------ |
+| Iniziare una carriera                           | fatto             | script browser (B6)                        |
+| Esplorare la città, la città è il menu          | fatto             | script browser (B2)                        |
+| Giocare le azioni decisive                      | fatto             | test e script browser (tappe 1–2c, B2, B5) |
+| Allenarsi giocando                              | fatto             | test e script browser (B3)                 |
+| Progredire fino al traguardo                    | fatto             | sonde automatiche e script browser (B5)    |
+| Comprare ed equipaggiare oggetti con un effetto | fatto             | test e script browser (B1, B4)             |
+| Salvare e riprendere                            | fatto             | test e script browser (B6)                 |
+| Giocare senza rete                              | fatto su Chromium | script browser sulla build (B6)            |
+| Prova fisica sull'iPhone                        | non fatta         | —                                          |
+
+### Limiti noti, in ordine di peso
+
+1. Nessuna persona ha giocato questa versione. Difficoltà, durata e divertimento non sono
+   misurati: le sonde dicono solo che ogni tappa è vincibile e che l'interfaccia risponde.
+2. Nelle prove nel browser i gol sono forzati dallo script: provano il percorso, non la mano.
+3. La carriera si chiude senza allenarsi né comprare (22 partite con soli gol propri). Abilità e
+   oggetti pesano davvero solo dalla massima serie in su. Non ritarato senza una prova umana.
+4. I premi della scala non bastano per essere il più ricco: serve almeno una rigiocata della
+   finale. Scelta mia, da rivedere con la prova.
+5. Offline provato solo su Chromium con `vite preview`. Safari su iPhone non provato.
+6. Un solo slot di salvataggio, in `localStorage`.
+7. Nessun suono.
+8. Il prototipo è un pacchetto a sé (`packages/proto-citta`): non usa il motore né i contenuti
+   di `packages/engine` e non è dentro l'app Ionic.
+
+### Fuori perimetro, già presenti prima
+
+- Sette test rossi del monorepo causati da `packages/config/data/progression.json`, modificato da
+  altri e non toccato.
+- Contrasto del difensore ignorabile stando fermi in area (aperto dalla tappa 1).

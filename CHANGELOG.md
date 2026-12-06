@@ -5,6 +5,14 @@ Tutte le modifiche rilevanti del progetto. Formato ispirato a
 
 ## [Non rilasciato]
 
+### Prototipo città, rifinitura (blocco B7)
+
+- Schede degli oggetti a 360 px: con i prezzi lunghi il pulsante va a capo su una riga sua invece
+  di schiacciare il testo. Etichette delle tappe portate a 13 px.
+- Controllo via script di tutte le schede a 360 e 430 px: nessun bersaglio sotto i 44 px, nessun
+  testo sotto i 13 px, nessuno sbordo orizzontale.
+- Elenco dei limiti della prima versione completa in `reports/proto-citta/avanzamento.md`.
+
 ### Prototipo città, titolo, salvataggi e gioco senza rete (blocco B6)
 
 - Schermata del titolo all'apertura: «Continua» con il riepilogo della carriera salvata, «Nuova

@@ -180,12 +180,16 @@
 }
 .card {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
   background: var(--ink);
   border: 2px solid var(--line);
   border-radius: 4px;
+}
+.card > .btn {
+  flex: 1 0 auto;
 }
 .card-main {
   border-color: var(--accent);
@@ -194,7 +198,8 @@
   border-color: var(--good);
 }
 .card-body {
-  flex: 1;
+  /* Sotto i 150 px di testo il pulsante va a capo e prende tutta la riga. */
+  flex: 999 1 150px;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -217,7 +222,7 @@
   color: var(--warn);
 }
 .tag {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;

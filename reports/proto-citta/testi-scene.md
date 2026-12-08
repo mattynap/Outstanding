@@ -41,9 +41,9 @@ Dopo: Provino per le giovanili (`youth_trial`) · Parla: Mister · Fonte: C07 (c
 
 | Risposta | Voce | Effetto | Reazione |
 |---|---|---|---|
-| Stai al gioco: «Sveglio, Mister!» | Cuore (Bandiera) | Mister ▲ · Stampa ▼ | Bertazzi annuisce, soddisfatto. Il cronista del giornalino locale sbadiglia: «Il solito bravo ragazzo. Niente titolo.» |
+| Sorridi: «Sveglio, Mister!» | Cuore (Bandiera) | Mister ▲ · Stampa ▼ | Bertazzi annuisce, soddisfatto. Il cronista del giornalino locale sbadiglia: «Il solito bravo ragazzo. Niente titolo.» |
 | Suoni anche tu: «Dlin dlon, Mister!» | Provocazione (Ribelle) | Mister ▼ · Stampa ▲ | Lo spogliatoio scoppia a ridere. Bertazzi no. «Domani la campanella la porti tu. Alle sei.» Il giornalino ha già il titolo. |
-| Paghi la multa del ritardo, zitto | Mestiere (Professionista) | Soldi −20% del premio della tappa | Bertazzi intasca la multa senza commenti. «Il ritardo si paga. La testa, invece, me la porti gratis.» |
+| Paghi la multa e recuperi in allenamento | Mestiere (Professionista) | Soldi −20% del premio della tappa · Controllo +1 | Bertazzi intasca la multa. «Il ritardo si paga. La testa, invece, me la porti gratis.» Resti un’ora a lavorare sul controllo di palla. |
 
 ## 3. Primo contratto: firmi o aspetti?
 
@@ -60,7 +60,7 @@ Dopo: Torneo primavera (`youth_cup`) · Parla: Procuratore · Fonte: originale
 
 | Risposta | Voce | Effetto | Reazione |
 |---|---|---|---|
-| Firmi subito con la squadra del Mister | Cuore (Bandiera) | Mister ▲ · Soldi −30% del premio della tappa | Salvemini sospira. «Bravo ragazzo. La mia parte me la dai lo stesso, di tasca tua.» Fuori dalla porta, il Mister ti batte una pacca. |
+| Firmi subito, paghi la fretta al procuratore | Cuore (Bandiera) | Mister ▲ · Soldi −30% del premio della tappa | Salvemini sospira. «Bravo ragazzo. La mia parte me la dai lo stesso, di tasca tua.» Fuori dalla porta, il Mister ti batte una pacca. |
 | Fai aspettare tutti per l’offerta grossa | Provocazione (Ribelle) | Mister ▼ · Soldi +100% del premio della tappa | Due giorni di silenzio, poi arriva l’offerta grossa. Salvemini balla nel corridoio. Il Mister legge la notizia sul giornale e non ti chiama. |
 | Tratti clausola per clausola, zero dichiarazioni | Mestiere (Professionista) | Stampa ▼ · Soldi +40% del premio della tappa | Firmi alla terza bozza. Il cronista aspetta due ore e se ne va senza una riga. Salvemini ti stringe la mano: «Mi piaci. Sei noioso.» |
 
@@ -79,7 +79,7 @@ Dopo: Provincia: trasferta (`pro_2`) · Parla: Mister · Fonte: C01 (sfogo in co
 
 | Risposta | Voce | Effetto | Reazione |
 |---|---|---|---|
-| Ti prendi la colpa e la multa | Cuore (Bandiera) | Mister ▲ · Soldi −30% del premio della tappa | Bertazzi si asciuga la fronte. «Tu sei uomo. Gli altri, chiacchiere.» La multa della federazione arriva lo stesso, con il tuo nome sopra. |
+| Ti prendi la colpa e la multa | Cuore (Bandiera) | Mister ▲ · Soldi −30% del premio della tappa | Bertazzi si asciuga la fronte. «Sei un uomo. Gli altri, chiacchiere.» La multa della federazione arriva lo stesso, con il tuo nome sopra. |
 | Prendi il microfono e rispondi tu | Provocazione (Ribelle) | Mister ▼ · Stampa ▲ | Batti anche tu il pugno sul tavolo. Il video fa il giro della provincia, i cronisti applaudono. Bertazzi esce sbattendo la porta. |
 | Esci e vai a tirare in porta | Mestiere (Professionista) | Stampa ▼ · Tiro +1 | Lasci la sala tra i flash e tiri in porta fino a sera, da solo. Il giorno dopo il giornale titola: «Muto e permaloso». |
 
@@ -100,7 +100,7 @@ Dopo: Massima serie: esordio (`top_1`) · Parla: Rivale · Fonte: C03 (zero tito
 |---|---|---|---|
 | Ridi: «Per ora ha ragione lui» | Cuore (Bandiera) | Rivale ▲ · Stampa ▼ | Dario ride con te, in diretta. «Ci vediamo alla prima coppa vera.» Il conduttore guarda l’orologio: niente lite, niente ascolti. |
 | Rispondi: «Tu, meno di zero» | Provocazione (Ribelle) | Rivale ▼ · Stampa ▲ | Lo studio esplode, il conduttore si frega le mani. Dario smette di sorridere. «Ne riparliamo in campo. Contale bene, le dita.» |
-| Stacchi il collegamento e paghi la penale | Mestiere (Professionista) | Soldi −20% del premio della tappa | Togli l’auricolare e lasci la sedia vuota. La rete ti manda il conto del collegamento saltato. Nessuno parla della tua risposta: non c’è. |
+| Stacchi il collegamento e paghi la penale | Mestiere (Professionista) | Soldi −20% del premio della tappa · Controllo +1 | Togli l’auricolare e lasci la sedia vuota. La rete ti manda il conto del collegamento saltato. Nessuno parla della tua risposta: non c’è. La sera ti alleni e il controllo migliora. |
 
 ## 6. Campione o no? Decide il pendolino
 
@@ -138,7 +138,7 @@ Dopo: Coppa dei Continenti (`continental`) · Parla: Procuratore · Fonte: C47 (
 |---|---|---|---|
 | Esci agli arrivi: resti qui | Cuore (Bandiera) | Mister ▲ · Stampa ▲ · Soldi −60% del premio della tappa | Le porte si aprono e la folla ti sommerge di sciarpe. Salvemini ti porge il conto della penale: «Il cuore costa, campione.» |
 | Prendi l’altro volo, quello più ricco | Provocazione (Ribelle) | Mister ▼ · Stampa ▼ · Soldi +100% del premio della tappa | Sali sull’altro aereo. Agli arrivi la folla aspetta fino a sera, poi arrotola le sciarpe. Il Mister lo scopre dal telegiornale. |
-| Esci dal retro e firmi in silenzio | Mestiere (Professionista) | Stampa ▼ · Soldi +50% del premio della tappa | Esci da una porta di servizio e firmi su un furgone. Agli arrivi fotografano la tua valigia. I giornali non te lo perdonano. |
+| Resti e tratti il rinnovo, senza interviste | Mestiere (Professionista) | Stampa ▼ · Soldi +50% del premio della tappa | Resti in città e chiudi il rinnovo in una stanza senza finestre. Agli arrivi fotografano la tua valigia vuota. I giornali non te lo perdonano. |
 
 ## 8. Faccia a faccia nel tunnel
 
@@ -146,7 +146,7 @@ Dopo: Mondiale (`world_cup`) · Parla: Mister, poi Rivale · Fonte: originale
 
 **Prima battuta** (cambia con il rapporto Mister)
 
-- **Mister ≥ 0:** Bertazzi ti sistema il colletto. «Una volta ti ho svegliato con una campanella. Stasera suona la finale. Va’ e sveglia il mondo.»
+- **Mister ≥ 0:** Bertazzi ti sistema il colletto. «Una volta ti ho svegliato con una campanella. Stasera, in finale, la suoni tu. Va’ e sveglia il mondo.»
 - **Mister < 0:** Bertazzi non ti guarda. «Abbiamo litigato spesso, io e te. Stasera non conta. Fammi vedere che avevi ragione tu.»
 
 **Seconda battuta** (cambia con il rapporto Rivale)

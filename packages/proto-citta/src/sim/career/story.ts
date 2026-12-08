@@ -47,13 +47,14 @@ export function answerScene(
   let money = c.money;
   let skills = c.skills;
   let skill: SkillId | undefined;
-  const e = def.effect;
-  if (e?.kind === 'money') {
-    const prize = stageById(scene.after)!.money;
-    money = Math.max(0, c.money + Math.round(prize * e.share));
-  } else if (e?.kind === 'skill' && c.skills[e.skill] < skillCap(c)) {
-    skill = e.skill;
-    skills = { ...c.skills, [e.skill]: c.skills[e.skill] + 1 };
+  for (const e of def.effects ?? []) {
+    if (e.kind === 'money') {
+      const prize = stageById(scene.after)!.money;
+      money = Math.max(0, money + Math.round(prize * e.share));
+    } else if (c.skills[e.skill] < skillCap(c)) {
+      skill = e.skill;
+      skills = { ...skills, [e.skill]: skills[e.skill] + 1 };
+    }
   }
 
   const { pending: _pending, ...rest } = c.story;

@@ -14,7 +14,8 @@ export type Effect = { kind: 'money'; share: number } | { kind: 'skill'; skill: 
 export interface ChoiceDef {
   voice: Voice;
   bonds: Partial<Record<BondId, 1 | -1>>;
-  effect?: Effect;
+  /** Al massimo un effetto `money` e uno `skill`, applicati nell'ordine. */
+  effects?: readonly Effect[];
 }
 
 export interface SceneDef {
@@ -49,9 +50,9 @@ export const SCENES: readonly SceneDef[] = [
     place: 'street',
     cast: ['rival'],
     choices: [
-      { voice: 'heart', bonds: { rival: 1 }, effect: { kind: 'money', share: -0.3 } },
+      { voice: 'heart', bonds: { rival: 1 }, effects: [{ kind: 'money', share: -0.3 }] },
       { voice: 'rebel', bonds: { rival: -1, press: 1 } },
-      { voice: 'pro', bonds: { press: -1 }, effect: { kind: 'skill', skill: 'control' } },
+      { voice: 'pro', bonds: { press: -1 }, effects: [{ kind: 'skill', skill: 'control' }] },
     ],
   },
   {
@@ -63,7 +64,7 @@ export const SCENES: readonly SceneDef[] = [
     choices: [
       { voice: 'heart', bonds: { coach: 1, press: -1 } },
       { voice: 'rebel', bonds: { coach: -1, press: 1 } },
-      { voice: 'pro', bonds: {}, effect: { kind: 'money', share: -0.2 } },
+      { voice: 'pro', bonds: {}, effects: [{ kind: 'money', share: -0.2 }, { kind: 'skill', skill: 'control' }] },
     ],
   },
   {
@@ -73,9 +74,9 @@ export const SCENES: readonly SceneDef[] = [
     cast: ['agent'],
     openBy: 'coach',
     choices: [
-      { voice: 'heart', bonds: { coach: 1 }, effect: { kind: 'money', share: -0.3 } },
-      { voice: 'rebel', bonds: { coach: -1 }, effect: { kind: 'money', share: 1.0 } },
-      { voice: 'pro', bonds: { press: -1 }, effect: { kind: 'money', share: 0.4 } },
+      { voice: 'heart', bonds: { coach: 1 }, effects: [{ kind: 'money', share: -0.3 }] },
+      { voice: 'rebel', bonds: { coach: -1 }, effects: [{ kind: 'money', share: 1.0 }] },
+      { voice: 'pro', bonds: { press: -1 }, effects: [{ kind: 'money', share: 0.4 }] },
     ],
   },
   {
@@ -85,9 +86,9 @@ export const SCENES: readonly SceneDef[] = [
     cast: ['coach'],
     openBy: 'coach',
     choices: [
-      { voice: 'heart', bonds: { coach: 1 }, effect: { kind: 'money', share: -0.3 } },
+      { voice: 'heart', bonds: { coach: 1 }, effects: [{ kind: 'money', share: -0.3 }] },
       { voice: 'rebel', bonds: { coach: -1, press: 1 } },
-      { voice: 'pro', bonds: { press: -1 }, effect: { kind: 'skill', skill: 'shooting' } },
+      { voice: 'pro', bonds: { press: -1 }, effects: [{ kind: 'skill', skill: 'shooting' }] },
     ],
   },
   {
@@ -99,7 +100,7 @@ export const SCENES: readonly SceneDef[] = [
     choices: [
       { voice: 'heart', bonds: { rival: 1, press: -1 } },
       { voice: 'rebel', bonds: { rival: -1, press: 1 } },
-      { voice: 'pro', bonds: {}, effect: { kind: 'money', share: -0.2 } },
+      { voice: 'pro', bonds: {}, effects: [{ kind: 'money', share: -0.2 }, { kind: 'skill', skill: 'control' }] },
     ],
   },
   {
@@ -110,7 +111,7 @@ export const SCENES: readonly SceneDef[] = [
     openBy: 'press',
     choices: [
       { voice: 'heart', bonds: { press: 1, coach: -1 } },
-      { voice: 'rebel', bonds: { press: -1 }, effect: { kind: 'money', share: 0.5 } },
+      { voice: 'rebel', bonds: { press: -1 }, effects: [{ kind: 'money', share: 0.5 }] },
       { voice: 'pro', bonds: { coach: 1, press: -1 } },
     ],
   },
@@ -121,9 +122,9 @@ export const SCENES: readonly SceneDef[] = [
     cast: ['agent'],
     openBy: 'coach',
     choices: [
-      { voice: 'heart', bonds: { coach: 1, press: 1 }, effect: { kind: 'money', share: -0.6 } },
-      { voice: 'rebel', bonds: { coach: -1, press: -1 }, effect: { kind: 'money', share: 1.0 } },
-      { voice: 'pro', bonds: { press: -1 }, effect: { kind: 'money', share: 0.5 } },
+      { voice: 'heart', bonds: { coach: 1, press: 1 }, effects: [{ kind: 'money', share: -0.6 }] },
+      { voice: 'rebel', bonds: { coach: -1, press: -1 }, effects: [{ kind: 'money', share: 1.0 }] },
+      { voice: 'pro', bonds: { press: -1 }, effects: [{ kind: 'money', share: 0.5 }] },
     ],
   },
   {
@@ -136,7 +137,7 @@ export const SCENES: readonly SceneDef[] = [
     choices: [
       { voice: 'heart', bonds: { rival: 1, coach: -1 } },
       { voice: 'rebel', bonds: { rival: -1, press: 1 } },
-      { voice: 'pro', bonds: { rival: -1 }, effect: { kind: 'skill', skill: 'shooting' } },
+      { voice: 'pro', bonds: { rival: -1 }, effects: [{ kind: 'skill', skill: 'shooting' }] },
     ],
   },
 ];

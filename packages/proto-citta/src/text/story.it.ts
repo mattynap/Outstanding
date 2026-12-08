@@ -46,14 +46,14 @@ export const STORY_TEXT: Record<SceneId, SceneText> = {
     second:
       'La campanella trilla ancora. I compagni si voltano verso di te. Il Mister aspetta, il braccio alzato.',
     choices: [
-      'Stai al gioco: «Sveglio, Mister!»',
+      'Sorridi: «Sveglio, Mister!»',
       'Suoni anche tu: «Dlin dlon, Mister!»',
-      'Paghi la multa del ritardo, zitto',
+      'Paghi la multa e recuperi in allenamento',
     ],
     reactions: [
       'Bertazzi annuisce, soddisfatto. Il cronista del giornalino locale sbadiglia: «Il solito bravo ragazzo. Niente titolo.»',
       'Lo spogliatoio scoppia a ridere. Bertazzi no. «Domani la campanella la porti tu. Alle sei.» Il giornalino ha già il titolo.',
-      'Bertazzi intasca la multa senza commenti. «Il ritardo si paga. La testa, invece, me la porti gratis.»',
+      'Bertazzi intasca la multa. «Il ritardo si paga. La testa, invece, me la porti gratis.» Resti un’ora a lavorare sul controllo di palla.',
     ],
   },
   contract: {
@@ -65,7 +65,7 @@ export const STORY_TEXT: Record<SceneId, SceneText> = {
     second:
       'Sul tavolo c’è una penna. Nel corridoio, un cronista con il taccuino aperto aspetta una frase.',
     choices: [
-      'Firmi subito con la squadra del Mister',
+      'Firmi subito, paghi la fretta al procuratore',
       'Fai aspettare tutti per l’offerta grossa',
       'Tratti clausola per clausola, zero dichiarazioni',
     ],
@@ -89,7 +89,7 @@ export const STORY_TEXT: Record<SceneId, SceneText> = {
       'Esci e vai a tirare in porta',
     ],
     reactions: [
-      'Bertazzi si asciuga la fronte. «Tu sei uomo. Gli altri, chiacchiere.» La multa della federazione arriva lo stesso, con il tuo nome sopra.',
+      'Bertazzi si asciuga la fronte. «Sei un uomo. Gli altri, chiacchiere.» La multa della federazione arriva lo stesso, con il tuo nome sopra.',
       'Batti anche tu il pugno sul tavolo. Il video fa il giro della provincia, i cronisti applaudono. Bertazzi esce sbattendo la porta.',
       'Lasci la sala tra i flash e tiri in porta fino a sera, da solo. Il giorno dopo il giornale titola: «Muto e permaloso».',
     ],
@@ -109,7 +109,7 @@ export const STORY_TEXT: Record<SceneId, SceneText> = {
     reactions: [
       'Dario ride con te, in diretta. «Ci vediamo alla prima coppa vera.» Il conduttore guarda l’orologio: niente lite, niente ascolti.',
       'Lo studio esplode, il conduttore si frega le mani. Dario smette di sorridere. «Ne riparliamo in campo. Contale bene, le dita.»',
-      'Togli l’auricolare e lasci la sedia vuota. La rete ti manda il conto del collegamento saltato. Nessuno parla della tua risposta: non c’è.',
+      'Togli l’auricolare e lasci la sedia vuota. La rete ti manda il conto del collegamento saltato. Nessuno parla della tua risposta: non c’è. La sera ti alleni e il controllo migliora.',
     ],
   },
   pendulum: {
@@ -142,18 +142,18 @@ export const STORY_TEXT: Record<SceneId, SceneText> = {
     choices: [
       'Esci agli arrivi: resti qui',
       'Prendi l’altro volo, quello più ricco',
-      'Esci dal retro e firmi in silenzio',
+      'Resti e tratti il rinnovo, senza interviste',
     ],
     reactions: [
       'Le porte si aprono e la folla ti sommerge di sciarpe. Salvemini ti porge il conto della penale: «Il cuore costa, campione.»',
       'Sali sull’altro aereo. Agli arrivi la folla aspetta fino a sera, poi arrotola le sciarpe. Il Mister lo scopre dal telegiornale.',
-      'Esci da una porta di servizio e firmi su un furgone. Agli arrivi fotografano la tua valigia. I giornali non te lo perdonano.',
+      'Resti in città e chiudi il rinnovo in una stanza senza finestre. Agli arrivi fotografano la tua valigia vuota. I giornali non te lo perdonano.',
     ],
   },
   tunnel: {
     title: 'Faccia a faccia nel tunnel',
     open: {
-      warm: 'Bertazzi ti sistema il colletto. «Una volta ti ho svegliato con una campanella. Stasera suona la finale. Va’ e sveglia il mondo.»',
+      warm: 'Bertazzi ti sistema il colletto. «Una volta ti ho svegliato con una campanella. Stasera, in finale, la suoni tu. Va’ e sveglia il mondo.»',
       cold: 'Bertazzi non ti guarda. «Abbiamo litigato spesso, io e te. Stasera non conta. Fammi vedere che avevi ragione tu.»',
     },
     second: {

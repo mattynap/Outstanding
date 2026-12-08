@@ -25,12 +25,21 @@ describe('SCENES', () => {
       expect(s.choices.map((c) => c.voice)).toEqual(['heart', 'rebel', 'pro']);
       for (const c of s.choices) {
         const bondCost = Object.values(c.bonds).some((d) => d === -1);
-        const moneyCost = c.effect?.kind === 'money' && c.effect.share < 0;
+        const effects = c.effects ?? [];
+        const moneyCost = effects.some((e) => e.kind === 'money' && e.share < 0);
         expect(bondCost || moneyCost).toBe(true);
+        const bondGain = Object.values(c.bonds).some((d) => d === 1);
+        const moneyGain = effects.some((e) => e.kind === 'money' && e.share > 0);
+        const skillGain = effects.some((e) => e.kind === 'skill');
+        expect(bondGain || moneyGain || skillGain).toBe(true);
         expect(Object.keys(c.bonds).length).toBeLessThanOrEqual(2);
-        if (c.effect?.kind === 'money') {
-          expect(c.effect.share).toBeGreaterThanOrEqual(-1);
-          expect(c.effect.share).toBeLessThanOrEqual(1);
+        expect(effects.filter((e) => e.kind === 'money').length).toBeLessThanOrEqual(1);
+        expect(effects.filter((e) => e.kind === 'skill').length).toBeLessThanOrEqual(1);
+        for (const e of effects) {
+          if (e.kind === 'money') {
+            expect(e.share).toBeGreaterThanOrEqual(-1);
+            expect(e.share).toBeLessThanOrEqual(1);
+          }
         }
       }
     }
@@ -101,7 +110,7 @@ describe('answerScene', () => {
     const c = pending();
     const rich = answerScene({ ...c, money: 1000 }, 0)!;
     const stage = STAGES.find((s) => s.id === 'rival')!;
-    const effect = SCENES.find((s) => s.id === 'campetto')!.choices[0]!.effect;
+    const effect = SCENES.find((s) => s.id === 'campetto')!.choices[0]!.effects?.[0];
     if (effect?.kind !== 'money') throw new Error('campetto choice 0 must cost money');
     const cost = Math.round(stage.money * effect.share);
     expect(rich.outcome.money).toBe(cost);
@@ -119,6 +128,16 @@ describe('answerScene', () => {
     const capped = answerScene({ ...c, skills: { ...c.skills, control: skillCap(c) } }, 2)!;
     expect(capped.career.skills.control).toBe(skillCap(c));
     expect(capped.outcome.skill).toBeUndefined();
+  });
+});
+
+describe('answerScene with two effects', () => {
+  it('bell.pro costs money and adds a control point', () => {
+    const c = { ...newCareer(), money: 1000, story: { ...newStory(), pending: 'bell' as const } };
+    const r = answerScene(c, 2)!;
+    expect(r.outcome.money).toBeLessThan(0);
+    expect(r.outcome.skill).toBe('control');
+    expect(r.career.skills.control).toBe(c.skills.control + 1);
   });
 });
 

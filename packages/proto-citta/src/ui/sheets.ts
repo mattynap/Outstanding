@@ -40,7 +40,9 @@ import {
   TIER_TEXT,
   TROPHY_TEXT,
 } from '../text/it';
+import { STORY_UI } from '../text/story.it';
 import { itemColor } from '../view/look';
+import { endingStory } from '../view/storyView';
 import { button, el } from './dom';
 
 export type SheetId = PlaceId | 'map';
@@ -288,8 +290,19 @@ function map(c: CareerState, here: PlaceId | undefined, a: SheetActions): Node[]
 /** Il finale: compare una volta, quando si è primi in tutte e due le classifiche. */
 export function endingBody(c: CareerState): Node[] {
   const E = T.ending;
+  const story = endingStory(c.story);
   return [
     el('p', 'quote', E.line(moneyText(CAREER.startMoney))),
+    ...(story
+      ? [
+          section(
+            STORY_UI.profileTitle,
+            story.profile && el('p', 'card-title', story.profile.name),
+            story.profile && note(story.profile.line),
+            ...story.bonds.map(note),
+          ),
+        ]
+      : []),
     section(
       E.numbers,
       row(T.matches, String(c.totals.matches)),

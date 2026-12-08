@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newStory, sceneById, type StoryOutcome } from '../src/sim/career/story';
-import { nextStep, outcomeLine, storyPanel, type StoryStep } from '../src/view/storyView';
+import { endingStory, nextStep, outcomeLine, storyPanel, type StoryStep } from '../src/view/storyView';
 import { CAST_TEXT, STORY_TEXT, STORY_UI } from '../src/text/story.it';
 import { moneyText, SKILL_TEXT } from '../src/text/it';
 
@@ -103,5 +103,25 @@ describe('storyView', () => {
     expect(outcomeLine(o)).toBe(moneyText(-150));
     expect(outcomeLine(o)).not.toContain('▲');
     expect(outcomeLine({ ...o, money: 0 })).toBe('');
+  });
+
+  it('endingStory: senza risposte non c’è nulla da raccontare', () => {
+    expect(endingStory(newStory())).toBeUndefined();
+  });
+
+  it('endingStory: profilo e una riga per rapporto, col tono del segno', () => {
+    const s = newStory();
+    s.answers = { campetto: 0, bell: 0 };
+    s.bonds = { coach: 2, rival: 0, press: -1 };
+    const e = endingStory(s)!;
+    expect(e.profile).toEqual({
+      name: STORY_UI.profile.heart.name,
+      line: STORY_UI.profile.heart.line,
+    });
+    expect(e.bonds).toEqual([
+      STORY_UI.bondLine.coach.good,
+      STORY_UI.bondLine.rival.flat,
+      STORY_UI.bondLine.press.bad,
+    ]);
   });
 });

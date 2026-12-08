@@ -5,7 +5,7 @@ import {
   type SceneDef,
   type StoryState,
 } from '../sim/career/story-content';
-import { variant, type StoryOutcome } from '../sim/career/story';
+import { bondTone, profile, variant, type StoryOutcome } from '../sim/career/story';
 import { SKILL_TEXT, moneyText } from '../text/it';
 import { CAST_TEXT, STORY_TEXT, STORY_UI, type Line } from '../text/story.it';
 
@@ -92,4 +92,19 @@ export function outcomeLine(o: StoryOutcome): string {
   if (o.money !== 0) parts.push(o.money > 0 ? `+${moneyText(o.money)}` : moneyText(o.money));
   if (o.skill) parts.push(`${SKILL_TEXT[o.skill]} ${UP}`);
   return parts.join(' · ');
+}
+
+export interface EndingStory {
+  profile?: { name: string; line: string };
+  bonds: string[];
+}
+
+/** Il racconto del finale; senza risposte (carriera vecchia o scene saltate) non c'è nulla da dire. */
+export function endingStory(s: StoryState): EndingStory | undefined {
+  if (Object.keys(s.answers).length === 0) return undefined;
+  const voice = profile(s);
+  return {
+    profile: voice && STORY_UI.profile[voice],
+    bonds: BOND_IDS.map((b) => STORY_UI.bondLine[b][bondTone(s.bonds[b])]),
+  };
 }

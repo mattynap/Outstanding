@@ -22,6 +22,8 @@ import {
   type StageDef,
 } from '../src/sim/career/content';
 import { matchParams } from '../src/sim/career/match';
+import { answerScene } from '../src/sim/career/story';
+import { SCENES, type SceneId } from '../src/sim/career/story-content';
 import type { Skills } from '../src/sim/types';
 import { findPlan, lcg, randomPlan, runPlan } from './support/search-bot';
 
@@ -49,9 +51,11 @@ function searchedGoals(stage: StageDef, skills: Skills): number {
 }
 
 /** Una carriera intera: l'esito di ogni partita viene dalle azioni simulate, non da un copione. */
-function playLadder(prepares: boolean, maxMatches: number) {
+function playLadder(prepares: boolean, maxMatches: number, answers = true) {
   let c: CareerState = newCareer();
   const lost: string[] = [];
+  /** Scene diventate dovute, nell'ordine; ogni scena in attesa riceve la risposta 0, 1, 2, 0... */
+  const due: SceneId[] = [];
   let matches = 0;
   while (!goalReached(c) && matches < maxMatches) {
     if (prepares) {
@@ -64,8 +68,12 @@ function playLadder(prepares: boolean, maxMatches: number) {
     if (goals < stage.target) lost.push(stage.id);
     c = finishMatch(c, stage.id, { goals, assists: 0 })!.career;
     matches++;
+    while (answers && c.story.pending) {
+      due.push(c.story.pending);
+      c = answerScene(c, (due.length - 1) % 3)!.career;
+    }
   }
-  return { career: c, matches, lost };
+  return { career: c, matches, lost, due };
 }
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -136,4 +144,16 @@ describe('carriera giocata azione per azione', () => {
     expect(goalReached(career)).toBe(true);
     expect(career.skills).toEqual(newCareer().skills);
   });
+
+  it.each([true, false])(
+    'rispondendo a ogni scena (si allena: %s) la trama si chiude con le otto scene in ordine',
+    (prepares) => {
+      const { career, due } = playLadder(prepares, 60);
+      expect(goalReached(career)).toBe(true);
+      const ids = SCENES.map((x) => x.id);
+      expect(due).toEqual(ids);
+      expect(Object.keys(career.story.answers)).toEqual(ids);
+      expect(career.story.pending).toBeUndefined();
+    },
+  );
 });

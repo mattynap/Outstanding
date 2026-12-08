@@ -5,6 +5,17 @@ Tutte le modifiche rilevanti del progetto. Formato ispirato a
 
 ## [Non rilasciato]
 
+### Prototipo città, trama a scene (blocco B8)
+
+- Otto scene della trama dopo le tappe chiave, con tre risposte ciascuna, rapporti con Mister,
+  rivale e stampa, soldi e abilità; scene animate in pixel art e finale che racconta chi si è
+  diventati. Altre scene sono in preparazione.
+- Salvataggio al formato 2 con lo stato della trama; le carriere precedenti ripartono con trama
+  vuota.
+- Sonda della scala aggiornata: rispondendo a ogni scena, la carriera arriva al traguardo con le
+  otto scene dovute una volta, nell'ordine.
+- Limiti e valori da tarare in `reports/proto-citta/avanzamento.md`.
+
 ### Prototipo città, rifinitura (blocco B7)
 
 - Schede degli oggetti a 360 px: con i prezzi lunghi il pulsante va a capo su una riga sua invece

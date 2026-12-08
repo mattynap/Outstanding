@@ -318,3 +318,36 @@ Fatto:
 - Sette test rossi del monorepo causati da `packages/config/data/progression.json`, modificato da
   altri e non toccato.
 - Contrasto del difensore ignorabile stando fermi in area (aperto dalla tappa 1).
+
+## B8 Trama a scene (2026-12-08)
+
+Fatto, in `packages/proto-citta`:
+
+- Otto scene della trama (campetto, campanella, primo contratto, sala stampa, zero titoli,
+  pendolino, aeroporto, tunnel), ognuna dopo una tappa chiave. Altre scene sono in preparazione.
+- Ogni scena ha due battute, tre risposte (cuore, ribelle, professionista) e fino a due effetti:
+  rapporti con Mister, rivale (Dario Ferrante) e stampa, soldi, un punto di abilità. Le scene non
+  toccano la fama; i soldi non scendono sotto zero; le abilità non scendono mai.
+- Scena animata con fondali, oggetti e personaggi in pixel art, gag e reazioni; il finale racconta
+  chi si è diventati in base alle risposte.
+- Salvataggio al formato 2 con lo stato della trama (`story`: rapporti, risposte, scena in attesa).
+- Sonda della scala: rispondendo a ogni scena (risposte 0, 1, 2 a rotazione) la carriera arriva al
+  traguardo, le otto scene diventano dovute una volta sola, nell'ordine di `SCENES`, con e senza
+  allenamento e acquisti.
+
+Verificato: test del pacchetto (522 verdi), tipi, lint e build; prove nel browser a 390x844 e
+360x640 in `reports/proto-citta/b8/`.
+
+Valori dimostrativi, da tarare dopo la prova: quote di premio e abilità delle risposte, limite dei
+rapporti, soglie dei toni.
+
+### Limiti noti del blocco
+
+1. Le carriere salvate prima partono con trama vuota: per vedere le scene serve una carriera nuova.
+2. A 390x844 restano circa 100 px scuri sopra e sotto la stanza.
+3. Con movimento ridotto le scritte animate non compaiono.
+4. I testi delle scene sono in `reports/proto-citta/testi-scene.md`, in attesa di lettura e
+   conferma del tester. Il nome «Tino Moscardi» è da confermare.
+5. Le revisioni del blocco sono state fatte senza Codex per credito esaurito il 2026-12-06 (tranne
+   una delega dell'8 dicembre).
+6. Prova su iPhone non ancora fatta.

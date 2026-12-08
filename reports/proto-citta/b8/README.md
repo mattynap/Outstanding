@@ -52,6 +52,7 @@ scritta della gag (DLIN DLIN!, DRIN DRIN!, ZERO!, FINALE!), che sparisce dopo ci
 - **Movimento ridotto** (`reducedMotion: 'reduce'`): due schermate a 700 ms di distanza sono
   identiche al passo `open`, al passo `choose` e al passo `react`. La scena mostra il fotogramma
   finale di ogni passo (pendolino fermo in mano, stemmi già attenuati), leggibile.
+  Con movimento ridotto le scritte animate in pixel (DLIN DLIN!, VIRALE!, SFOGO!...) non compaiono.
 - **Dalla partita:** con una scena in attesa, «Torna in città» del pannello della partita apre la
   scena (`campetto`, passo `open`) invece della città.
 - **Console:** nessun errore in tutte le prove (otto scene nei due formati, più i controlli sopra).

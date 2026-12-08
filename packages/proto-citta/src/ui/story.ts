@@ -39,16 +39,30 @@ class StoryUi {
 
   /**
    * Lo spazio libero più stretto fra i pannelli dati: la stanza si sistema una volta sola e non
-   * salta da un passo all'altro. Tutto avviene prima del disegno: a schermo resta il pannello
-   * mostrato dopo.
+   * salta da un passo all'altro. Tutto avviene prima del disegno, e alla fine il pannello a schermo
+   * torna quello di prima con gli stessi nodi: un ridimensionamento (su iOS anche la barra
+   * dell'indirizzo che si ritira) non perde un tocco in corso né riattiva un pulsante già premuto.
    */
   measure(panels: readonly StoryPanel[]): StoryGap {
+    const saved = {
+      hidden: this.root.hidden,
+      title: this.titleEl.textContent,
+      label: this.root.getAttribute('aria-label'),
+      children: [...this.card.childNodes],
+      scroll: this.card.scrollTop,
+    };
     let gap: StoryGap = { top: 0, bottom: window.innerHeight };
     for (const p of panels) {
       this.render(p);
       const r = this.gap.getBoundingClientRect();
       gap = { top: Math.max(gap.top, r.top), bottom: Math.min(gap.bottom, r.bottom) };
     }
+    this.root.hidden = saved.hidden;
+    this.titleEl.textContent = saved.title;
+    if (saved.label === null) this.root.removeAttribute('aria-label');
+    else this.root.setAttribute('aria-label', saved.label);
+    this.card.replaceChildren(...saved.children);
+    this.card.scrollTop = saved.scroll;
     return gap;
   }
 

@@ -129,7 +129,6 @@ export class StoryScene extends Phaser.Scene {
     }
     if (this.outcome) panels.push(this.panel('react', this.outcome));
     const gap = storyUi.measure(panels);
-    storyUi.show(this.panel(this.step, this.outcome));
 
     const room = gap.bottom - gap.top;
     const width = this.scale.width;

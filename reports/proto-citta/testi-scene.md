@@ -278,7 +278,7 @@ Dopo: Provino in provincia (`pro_trial`) · Luogo: press · Parla: Tino Moscardi
 
 | Risposta | Voce | Effetto | Reazione |
 |---|---|---|---|
-| «Saluto chi mi accompagnava agli allenamenti» | Cuore (Bandiera) | Stampa ▲ · Soldi −10% del premio della tappa | Moscardi ti lascia parlare. Il saluto non era in scaletta e salta un piccolo compenso, ma in paese si commuovono. |
+| «Saluto chi mi accompagnava agli allenamenti» | Cuore (Bandiera) | Stampa ▲ · Soldi −10% del premio della tappa | Moscardi ti lascia parlare. Il saluto va lungo e salta un piccolo compenso, ma in paese si commuovono. |
 | «Prima il provino, poi il vostro teatrino» | Provocazione (Ribelle) | Stampa ▼ · Soldi +20% del premio della tappa | Moscardi chiude il collegamento in malo modo. Salvemini ti porta all’incontro promozionale, stavolta pagato. |
 | «Tre domande tecniche, poi torno dal Mister» | Mestiere (Professionista) | Mister ▲ · Stampa ▼ | Salvemini controlla l’orologio. Moscardi rinuncia alla sua ultima rima, e il Mister, sentita la radio, apprezza. |
 
@@ -312,7 +312,7 @@ Dopo: Provincia: scontro diretto (`pro_3`) · Luogo: locker · Parla: Aldo Berta
 
 **Seconda battuta**
 
-- Dario, in tuta, aspetta accanto ai coni. Fuori dal cancello aspetta un cronista. Guarda la lavagna, poi guarda te.
+- Dario, in tuta, è già accanto ai coni. Fuori dal cancello c’è un cronista: guarda la lavagna, poi guarda te.
 
 | Risposta | Voce | Effetto | Reazione |
 |---|---|---|---|
@@ -392,5 +392,5 @@ Dopo: Finale mondiale (`final`) · Luogo: podium · Parla: Tino Moscardi · Font
 | Risposta | Voce | Effetto | Reazione |
 |---|---|---|---|
 | «Mister, venga qui: questo posto è suo» | Cuore (Bandiera) | Mister ▲ · Stampa ▼ | Bertazzi sale e tiene la coppa con te. Le telecamere perdono il tuo primo piano, ma il Mister lo nota. |
-| «Annuncia anche il secondo posto di Dario» | Provocazione (Ribelle) | Rivale ▼ · Stampa ▲ | Moscardi riprende fiato. Dario incrocia le braccia sotto il palco e non risponde. |
+| «Tino, annunciane una anche per Dario» | Provocazione (Ribelle) | Rivale ▼ · Stampa ▲ | Moscardi riprende fiato. Dario, sul secondo gradino, incrocia le braccia e non risponde. |
 | «Pago una copia del trofeo per Dario» | Mestiere (Professionista) | Rivale ▲ · Soldi −20% del premio della tappa | Salvemini prende nota. Dario sale a reggere l’originale insieme a te, e per una volta non dice niente. |

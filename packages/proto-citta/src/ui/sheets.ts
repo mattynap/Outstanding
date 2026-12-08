@@ -297,7 +297,7 @@ export function endingBody(c: CareerState): Node[] {
       ? [
           section(
             STORY_UI.profileTitle,
-            story.profile && el('p', 'card-title', story.profile.name),
+            story.profile && el('p', 'ending-profile', story.profile.name),
             story.profile && note(story.profile.line),
             ...story.bonds.map(note),
           ),

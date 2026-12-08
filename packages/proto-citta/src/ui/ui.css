@@ -332,6 +332,13 @@
   flex: 1;
   padding-bottom: 12px;
 }
+/* Nome del profilo nel finale: titolo della riga sotto, senza il margine del paragrafo. */
+.ending-profile {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--accent);
+}
 .ending-go {
   margin: 10px 0 calc(var(--safe-b) + 16px);
   min-height: 52px;

@@ -139,7 +139,13 @@ export class StoryScene extends Phaser.Scene {
     this.zoom = zoom;
     const cam = this.cameras.main;
     cam.setZoom(zoom);
-    const mid = (gap.top + gap.bottom) / 2;
+    const shown = ROOM_H * zoom;
+    let mid = (gap.top + gap.bottom) / 2;
+    if (shown + AIR <= room) {
+      // Stanza subito sotto il titolo, scheda subito sotto la stanza: un solo vuoto, in fondo.
+      storyUi.reserve(shown + AIR);
+      mid = gap.top + AIR / 2 + shown / 2;
+    }
     cam.centerOn(ROOM_W / 2, ROOM_H / 2 + (cam.height / 2 - mid) / zoom);
   }
 

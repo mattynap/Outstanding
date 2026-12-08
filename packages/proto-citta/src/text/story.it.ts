@@ -154,7 +154,7 @@ export const STORY_TEXT: Record<SceneId, SceneText> = {
       '«Tre domande tecniche, poi torno dal Mister»',
     ],
     reactions: [
-      'Moscardi ti lascia parlare. Il saluto non era in scaletta e salta un piccolo compenso, ma in paese si commuovono.',
+      'Moscardi ti lascia parlare. Il saluto va lungo e salta un piccolo compenso, ma in paese si commuovono.',
       'Moscardi chiude il collegamento in malo modo. Salvemini ti porta all’incontro promozionale, stavolta pagato.',
       'Salvemini controlla l’orologio. Moscardi rinuncia alla sua ultima rima, e il Mister, sentita la radio, apprezza.',
     ],
@@ -202,7 +202,7 @@ export const STORY_TEXT: Record<SceneId, SceneText> = {
       warm: 'Bertazzi collega col gesso una scarpa a una stella, sulla lavagna mobile. «La strada non si accorcia guardando in alto. Chi viene a spostare i coni?»',
       cold: 'Bertazzi collega col gesso una scarpa a una stella, senza voltarsi. «La strada non si accorcia guardando in alto. I coni li sposti tu, o hai di meglio?»',
     },
-    second: 'Dario, in tuta, aspetta accanto ai coni. Fuori dal cancello aspetta un cronista. Guarda la lavagna, poi guarda te.',
+    second: 'Dario, in tuta, è già accanto ai coni. Fuori dal cancello c’è un cronista: guarda la lavagna, poi guarda te.',
     choices: [
       '«Li sposto con Dario, saltiamo l’intervista»',
       '«Mister, disegni anche dove parcheggeremo la coppa»',
@@ -351,12 +351,12 @@ export const STORY_TEXT: Record<SceneId, SceneText> = {
     second: 'Sul podio salgono tutti: Bertazzi, Dario, Salvemini. I pannelli si spengono uno alla volta, le telecamere aspettano te.',
     choices: [
       '«Mister, venga qui: questo posto è suo»',
-      '«Annuncia anche il secondo posto di Dario»',
+      '«Tino, annunciane una anche per Dario»',
       '«Pago una copia del trofeo per Dario»',
     ],
     reactions: [
       'Bertazzi sale e tiene la coppa con te. Le telecamere perdono il tuo primo piano, ma il Mister lo nota.',
-      'Moscardi riprende fiato. Dario incrocia le braccia sotto il palco e non risponde.',
+      'Moscardi riprende fiato. Dario, sul secondo gradino, incrocia le braccia e non risponde.',
       'Salvemini prende nota. Dario sale a reggere l’originale insieme a te, e per una volta non dice niente.',
     ],
   },

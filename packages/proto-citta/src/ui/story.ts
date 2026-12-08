@@ -51,6 +51,8 @@ class StoryUi {
       children: [...this.card.childNodes],
       scroll: this.card.scrollTop,
     };
+    // Si misura col vuoto elastico: lo spazio riservato alla stanza lo fissa solo `reserve`.
+    this.gap.style.flex = '';
     let gap: StoryGap = { top: 0, bottom: window.innerHeight };
     for (const p of panels) {
       this.render(p);
@@ -64,6 +66,14 @@ class StoryUi {
     this.card.replaceChildren(...saved.children);
     this.card.scrollTop = saved.scroll;
     return gap;
+  }
+
+  /**
+   * Fissa lo spazio della stanza sotto il titolo: la scheda le sta subito sotto, e il vuoto che
+   * avanza finisce in fondo invece di dividersi sopra e sotto la stanza.
+   */
+  reserve(height: number): void {
+    this.gap.style.flex = `0 0 ${height}px`;
   }
 
   private render(panel: StoryPanel): void {

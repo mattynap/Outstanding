@@ -7,7 +7,7 @@ import { answerScene, sceneById, type StoryOutcome } from '../sim/career/story';
 import type { SceneDef } from '../sim/career/story-content';
 import { storyUi } from '../ui/story';
 import { nextStep, storyPanel, type StoryPanel, type StoryStep } from '../view/storyView';
-import { stage, trackSign, type Staging } from './storyStaging';
+import { stage, trackSign, type Staging } from './staging';
 
 /** Fuori dalla stanza: lo stesso inchiostro dei pannelli, la stanza sembra un riquadro. */
 const BACKDROP = 0x0b0f14;

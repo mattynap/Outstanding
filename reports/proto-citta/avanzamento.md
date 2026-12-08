@@ -371,7 +371,7 @@ Fatto, in `packages/proto-citta`:
 - Nome del profilo nel finale con una classe sua; quattro testi ritoccati (`testi-scene.md`
   aggiornato).
 
-Verificato: test del pacchetto (569 verdi), tipi, lint e build; carriera intera nel browser con le
+Verificato: test del pacchetto (570 verdi), tipi, lint e build; carriera intera nel browser con le
 19 scene, doppio tocco, ricarica a metà scena e movimento ridotto in `reports/proto-citta/b9/`.
 
 ### Limiti noti del blocco

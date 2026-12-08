@@ -289,6 +289,35 @@ describe('match params', () => {
   });
 });
 
+describe('il rivale del campetto', () => {
+  const strong1 = CAREER.strongRivals.find((r) => r.id === 'strong_1')!.fame;
+  const rich = Math.max(...CAREER.richRivals.map((r) => r.worth)) + 1;
+
+  it('has one fame per tier, never decreasing, always below the top rival', () => {
+    expect(CAREER.rivalFameByTier).toHaveLength(TIERS.length);
+    CAREER.rivalFameByTier.forEach((f, i) => {
+      if (i > 0) expect(f).toBeGreaterThanOrEqual(CAREER.rivalFameByTier[i - 1]!);
+      expect(f).toBeLessThan(strong1);
+    });
+  });
+
+  it('climbs the strongest ranking with the tier of the ladder', () => {
+    const ladder = STAGES.findIndex((s) => s.tier === 3);
+    const c = { ...newCareer(), ladder };
+    expect(tierOf(c)).toBe(3);
+    expect(strongRanking(c).find((r) => r.id === 'strong_6')!.value).toBe(1700);
+    expect(strongRanking(newCareer()).find((r) => r.id === 'strong_6')!.value).toBe(30);
+  });
+
+  it('does not change the goal at the end or halfway up the ladder', () => {
+    for (const ladder of [STAGES.length, Math.floor(STAGES.length / 2)]) {
+      const c = { ...newCareer(), ladder, money: rich };
+      expect(goalReached({ ...c, fame: strong1 + 1 })).toBe(true);
+      expect(goalReached({ ...c, fame: strong1 })).toBe(false);
+    }
+  });
+});
+
 describe('quanto manca al più ricco', () => {
   it('scende con i soldi e con gli acquisti resta uguale, fino a zero quando si è primi', () => {
     const top = Math.max(...CAREER.richRivals.map((r) => r.worth));

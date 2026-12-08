@@ -216,7 +216,7 @@ export const RIVAL_TEXT: Record<string, string> = {
   strong_3: 'Giud Bellingam',
   strong_4: 'Viktor Osimeno',
   strong_5: 'Nico Barellino',
-  strong_6: 'Il rivale del campetto',
+  strong_6: 'Dario Ferrante',
 };
 
 export const ITEM_TEXT: Record<string, string> = {

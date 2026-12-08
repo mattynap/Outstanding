@@ -287,9 +287,14 @@ export function richRanking(c: CareerState): RankRow[] {
   );
 }
 
+const RIVAL_ID = 'strong_6';
+
 export function strongRanking(c: CareerState): RankRow[] {
   return ranking(
-    CAREER.strongRivals.map((r) => ({ id: r.id, value: r.fame })),
+    CAREER.strongRivals.map((r) => ({
+      id: r.id,
+      value: r.id === RIVAL_ID ? CAREER.rivalFameByTier[tierOf(c)]! : r.fame,
+    })),
     c.fame,
   );
 }

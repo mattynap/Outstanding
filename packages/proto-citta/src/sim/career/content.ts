@@ -388,4 +388,6 @@ export const CAREER = {
     { id: 'strong_5', fame: 150 },
     { id: 'strong_6', fame: 30 },
   ],
+  // Il Rivale è `strong_6`: la sua fama sale con il livello del giocatore (uno per livello).
+  rivalFameByTier: [30, 300, 900, 1700, 2600],
 } as const;

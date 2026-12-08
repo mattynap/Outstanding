@@ -12,12 +12,46 @@ import {
 } from '../src/sim/career/story';
 
 const WIN = { goals: 9, assists: 0 };
+const NEW_SCENES = [
+  'delivery', 'selfie', 'socks', 'switch', 'connection', 'receipt',
+  'chalk', 'pasta', 'replay', 'dedication', 'echo',
+];
+
 describe('SCENES', () => {
-  it('has 8 scenes on distinct known stages', () => {
-    expect(SCENES).toHaveLength(8);
-    const after = SCENES.map((s) => s.after);
-    expect(new Set(after).size).toBe(8);
-    for (const a of after) expect(STAGES.some((s) => s.id === a)).toBe(true);
+  it('has one scene per stage of the ladder, in the order of the ladder', () => {
+    expect(SCENES).toHaveLength(19);
+    expect(SCENES).toHaveLength(STAGES.length);
+    expect(SCENES.map((s) => s.after)).toEqual(STAGES.map((s) => s.id));
+    expect(new Set(SCENES.map((s) => s.id)).size).toBe(19);
+  });
+
+  it('has the eleven added scenes on the stages the proposal names', () => {
+    const after = Object.fromEntries(SCENES.map((s) => [s.id, s.after]));
+    expect(NEW_SCENES.map((id) => after[id])).toEqual([
+      'scout', 'street_cup', 'youth_1', 'youth_2', 'pro_trial', 'pro_1',
+      'pro_3', 'province_cup', 'top_2', 'title', 'final',
+    ]);
+  });
+
+  it('never has an answer that is at least as good as another in every effect', () => {
+    // Il vettore di una risposta: tre rapporti, soldi (quota) e abilità.
+    const vector = (c: (typeof SCENES)[number]['choices'][number]) => [
+      c.bonds.coach ?? 0,
+      c.bonds.rival ?? 0,
+      c.bonds.press ?? 0,
+      (c.effects ?? []).reduce((n, e) => n + (e.kind === 'money' ? e.share : 0), 0),
+      (c.effects ?? []).some((e) => e.kind === 'skill') ? 1 : 0,
+    ];
+    for (const scene of SCENES.filter((s) => NEW_SCENES.includes(s.id))) {
+      const v = scene.choices.map(vector);
+      for (const [i, a] of v.entries()) {
+        for (const [j, b] of v.entries()) {
+          if (i === j) continue;
+          const dominated = a.every((x, k) => x >= b[k]!) && a.some((x, k) => x > b[k]!);
+          expect(dominated, `${scene.id}: ${i} domina ${j}`).toBe(false);
+        }
+      }
+    }
   });
 
   it('has the three voices in order, each with a cost', () => {
@@ -50,7 +84,8 @@ describe('sceneAfter and finishMatch', () => {
   it('finds the scene of a stage until it is answered', () => {
     expect(sceneAfter(newStory(), 'rival')).toBe('campetto');
     expect(sceneAfter({ ...newStory(), answers: { campetto: 0 } }, 'rival')).toBeUndefined();
-    expect(sceneAfter(newStory(), 'scout')).toBeUndefined();
+    expect(sceneAfter(newStory(), 'scout')).toBe('delivery');
+    expect(sceneAfter(newStory(), 'pickup')).toBeUndefined();
   });
 
   it('sets the pending scene only on a first win', () => {

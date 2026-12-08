@@ -19,6 +19,23 @@ describe('storyView', () => {
     expect(nextStep(scene('bell'), 'react')).toBeUndefined();
   });
 
+  it('ogni scena ha la sua seconda battuta e un parlante che è nel cast', () => {
+    for (const id of ['delivery', 'connection', 'echo', 'pasta']) {
+      expect(walk(id)).toEqual(['open', 'second', 'choose', 'react']);
+      const sc = scene(id);
+      expect(storyPanel(sc, newStory(), 'open').speaker).toBe(CAST_TEXT[sc.cast[0]!]);
+    }
+    expect(storyPanel(scene('connection'), newStory(), 'open').speaker).toBe(CAST_TEXT.pundit);
+  });
+
+  it('echo: il rapporto con la Stampa sceglie la versione della prima battuta', () => {
+    const s = newStory();
+    s.bonds.press = -1;
+    const open = STORY_TEXT.echo.open as { warm: string; cold: string };
+    expect(storyPanel(scene('echo'), s, 'open').line).toBe(open.cold);
+    expect(storyPanel(scene('echo'), newStory(), 'open').line).toBe(open.warm);
+  });
+
   it('salta la seconda battuta se manca', () => {
     const noSecond = { ...scene('bell'), id: 'bell' as const };
     const saved = STORY_TEXT.bell.second;

@@ -37,6 +37,39 @@ export const STORY_TEXT: Record<SceneId, SceneText> = {
       'Il ragazzino spegne il telefono: «Che noia.» Dario se ne va senza voltarsi. Tu fai cento palleggi, poi altri cento.',
     ],
   },
+  delivery: {
+    title: 'Consegna fatta, ma senza sorriso',
+    open: {
+      warm: 'Bertazzi indica la busta sul muretto. «Il pallone l’hai recapitato, ma nemmeno un sorriso? Qui aspettavano anche la ricevuta.»',
+      cold: 'Bertazzi indica la busta sul muretto, senza sorridere. «Hai recapitato il pallone e basta. Qui aspettavano anche un grazie, oltre alla ricevuta.»',
+    },
+    second: 'Un cronista del giornalino si appoggia al muretto, penna in mano. Aspetta di sapere cosa scrivere di te.',
+    choices: [
+      '«La consegna è di tutta la squadra»',
+      '«Il sorriso arriva con la prossima consegna»',
+      '«Prima sistemo il controllo, poi festeggio»',
+    ],
+    reactions: [
+      'Bertazzi annuisce. Il cronista segna la frase e sbadiglia: la modestia, sul giornalino, non fa titolo.',
+      'Bertazzi ripiega la busta con calma. Il cronista ha già il titolo, e ti sorride per la prima volta.',
+      'Il cronista ripone il taccuino, senza una riga. Tu resti sul campetto col pallone, a sistemare il controllo.',
+    ],
+  },
+  selfie: {
+    title: 'Nella foto entra solo la coppa',
+    open: 'Dario allunga il telefono verso il muretto, a muso duro. «La coppa entra nella foto, il quartiere no. Chi lasciamo fuori?»',
+    second: 'Il quartiere si schiera dietro il muretto, tutti col sorriso pronto. Dario regge il telefono a braccio teso e aspetta.',
+    choices: [
+      '«Pago le stampe, una per ciascuno»',
+      '«Scatta mentre alzo la coppa sopra Dario»',
+      'Niente posa, torni a lavorare sui piedi',
+    ],
+    reactions: [
+      'Dario stringe il gruppo attorno alla coppa e prenota la prima copia. La foto, stavolta, sta larga.',
+      'La foto gira per tutto il quartiere prima di cena. Dario ti abbassa il braccio, senza sorridere.',
+      'Dario fotografa il tuo posto vuoto. Tu riparti a dribblare fra due bottiglie, mentre la foto resta incompleta.',
+    ],
+  },
   bell: {
     title: 'Il Mister suona la sveglia',
     open: {
@@ -54,6 +87,42 @@ export const STORY_TEXT: Record<SceneId, SceneText> = {
       'Bertazzi annuisce, soddisfatto. Il cronista del giornalino locale sbadiglia: «Il solito bravo ragazzo. Niente titolo.»',
       'Lo spogliatoio scoppia a ridere. Bertazzi no. «Domani la campanella la porti tu. Alle sei.» Il giornalino ha già il titolo.',
       'Bertazzi intasca la multa. «Il ritardo si paga. La testa, invece, me la porti gratis.» Resti un’ora a lavorare sul controllo di palla.',
+    ],
+  },
+  socks: {
+    title: 'I calzettoni decidono la formazione',
+    open: {
+      warm: 'Dario appende due calzettoni rossi sopra la lavagna, ridendo. «Questi hanno già deciso la prossima formazione. Il Mister deve solo copiarla.»',
+      cold: 'Dario appende due calzettoni rossi sopra la lavagna, senza guardarti. «Questi hanno già deciso la formazione. Il tuo nome, magari, lo cercano ancora.»',
+    },
+    second: 'Bertazzi entra e si ferma davanti ai calzettoni. Alza un sopracciglio, poi guarda te.',
+    choices: [
+      '«Ne compro un paio anche al Mister»',
+      '«Domani li metto alle mani»',
+      'Li riponi e prepari gli esercizi',
+    ],
+    reactions: [
+      'Dario ride. Bertazzi infila i calzettoni nuovi nel cassetto dei ricambi, e non dice niente.',
+      'Dario applaude. Bertazzi libera la lavagna senza partecipare, con un’occhiata che pesa più di una multa.',
+      'Dario recupera i calzettoni, deluso. Bertazzi ti passa i coni: per oggi la formazione la decidono gli esercizi.',
+    ],
+  },
+  switch: {
+    title: 'Sole o nuvola, scegli tu',
+    open: {
+      warm: 'Bertazzi gira due cartelli, sole e nuvola. «Una giocata illumina, quella dopo serve l’ombrello. Quale dei due sei?»',
+      cold: 'Bertazzi gira due cartelli, sole e nuvola, senza sorridere. «Una giocata illumina, quella dopo serve l’ombrello. Con te non so mai cosa esce.»',
+    },
+    second: 'Un cronista del giornalino sbircia dalla porta, taccuino aperto. I due cartelli restano alzati.',
+    choices: [
+      '«Guardiamole insieme, pago io la sala video»',
+      '«Mister, almeno con me cambia il tempo»',
+      'Rivedi il primo controllo, senza interviste',
+    ],
+    reactions: [
+      'Bertazzi posa i cartelli e prende due sedie. Nella sala video, per una volta, il tempo è sereno.',
+      'Il giornalino pubblica la battuta il giorno dopo. Bertazzi lascia esposta la nuvola.',
+      'Il cronista esce con le pagine bianche. Tu ricominci dal movimento sbagliato, da solo.',
     ],
   },
   contract: {
@@ -75,6 +144,39 @@ export const STORY_TEXT: Record<SceneId, SceneText> = {
       'Firmi alla terza bozza. Il cronista aspetta due ore e se ne va senza una riga. Salvemini ti stringe la mano: «Mi piaci. Sei noioso.»',
     ],
   },
+  connection: {
+    title: 'Collegamento in rima dal campo',
+    open: 'Moscardi alza un microfono col filo. «Collegamento dal campo dei Cardi: qui arrivano scarponi e ripartono campioni. Salvemini, almeno il ragazzo me lo lasci parlare?»',
+    second: 'Moscardi ti avvicina il microfono. «Tre rime e un saluto, ragazzo. Il pubblico a casa non aspetta, e il provino neanche.»',
+    choices: [
+      '«Saluto chi mi accompagnava agli allenamenti»',
+      '«Prima il provino, poi il vostro teatrino»',
+      '«Tre domande tecniche, poi torno dal Mister»',
+    ],
+    reactions: [
+      'Moscardi ti lascia parlare. Perdi il compenso della breve promozione concordata, ma in paese si commuovono.',
+      'Moscardi chiude il collegamento in malo modo. Salvemini ti porta all’incontro promozionale, stavolta pagato.',
+      'Salvemini controlla l’orologio. Moscardi rinuncia alla sua ultima rima, e il Mister, sentita la radio, apprezza.',
+    ],
+  },
+  receipt: {
+    title: 'Lo scontrino arriva fino al pavimento',
+    open: {
+      warm: 'Salvemini srotola uno scontrino fino al pavimento. «Hai ordinato una carriera europea. Per adesso il portafoglio arriva all’antipasto. Il Mister, almeno, ti ha offerto il caffè.»',
+      cold: 'Salvemini srotola uno scontrino fino al pavimento. «Hai ordinato una carriera europea. Per adesso il portafoglio arriva all’antipasto. Il caffè, il Mister, non te lo offre.»',
+    },
+    second: 'Bertazzi allunga il collo oltre lo scontrino. Intorno al tavolo i compagni aspettano di capire chi paga.',
+    choices: [
+      '«Offro il primo giro alla squadra»',
+      '«Pago col prossimo titolo, segni pure»',
+      '«Salto il dolce, finanzio una seduta tecnica»',
+    ],
+    reactions: [
+      'Bertazzi chiama gli altri al tavolo. Salvemini raccoglie lo scontrino e non commenta.',
+      'Salvemini paga davvero. La tua promessa finisce sul giornale locale, con tanto di cifra sbagliata.',
+      'Nessuno ti fa una domanda, nessuno scrive una riga. Il pomeriggio lavori sulle conclusioni, a stomaco quasi pieno.',
+    ],
+  },
   outburst: {
     title: 'Il Mister esplode in sala stampa',
     open: {
@@ -92,6 +194,39 @@ export const STORY_TEXT: Record<SceneId, SceneText> = {
       'Bertazzi si asciuga la fronte. «Sei un uomo. Gli altri, chiacchiere.» La multa della federazione arriva lo stesso, con il tuo nome sopra.',
       'Batti anche tu il pugno sul tavolo. Il video fa il giro della provincia, i cronisti applaudono. Bertazzi esce sbattendo la porta.',
       'Lasci la sala tra i flash e tiri in porta fino a sera, da solo. Il giorno dopo il giornale titola: «Muto e permaloso».',
+    ],
+  },
+  chalk: {
+    title: 'La stella sulla lavagna',
+    open: {
+      warm: 'Bertazzi collega col gesso una scarpa a una stella, sulla lavagna mobile. «La strada non si accorcia guardando in alto. Chi viene a spostare i coni?»',
+      cold: 'Bertazzi collega col gesso una scarpa a una stella, senza voltarsi. «La strada non si accorcia guardando in alto. I coni li sposti tu, o hai di meglio?»',
+    },
+    second: 'Dario, in tuta, aspetta accanto ai coni. Guarda la lavagna, poi guarda te.',
+    choices: [
+      '«Li sposto con Dario, saltiamo l’intervista»',
+      '«Disegni anche dove parcheggeremo la coppa»',
+      '«Pago una seduta, lavoriamo sugli appoggi»',
+    ],
+    reactions: [
+      'Dario prende metà dei coni. Il cronista, fuori dal cancello, riparte da solo.',
+      'Dario fotografa la lavagna. Bertazzi cancella la stella col dorso della mano.',
+      'Bertazzi sostituisce lo slogan con tre movimenti da provare. Per oggi, i coni li sposta lui.',
+    ],
+  },
+  pasta: {
+    title: 'Il piatto gira, la coppa resta',
+    open: 'Dario fa passare un piatto fumante accanto alla coppa. «Il trofeo resta lì, questo almeno gira. Al tuo prossimo avversario lasciamo qualcosa?»',
+    second: 'Salvemini tiene il telefono pronto, in cerca della foto giusta. I piatti girano fra i tavoli, la coppa guarda.',
+    choices: [
+      '«Pago un tavolo anche per gli avversari»',
+      '«Fotografa: la coppa mangia prima di tutti»',
+      '«Una foto allo sponsor, poi mangiamo»',
+    ],
+    reactions: [
+      'Dario sposta la coppa per fare posto ai piatti. Gli avversari, al tavolo accanto, alzano il bicchiere.',
+      'Salvemini inoltra la foto. Dario serve gli altri e non ti aspetta.',
+      'Arriva il compenso. Il cronista, arrivato tardi, trova soltanto piatti vuoti.',
     ],
   },
   zero: {
@@ -112,6 +247,24 @@ export const STORY_TEXT: Record<SceneId, SceneText> = {
       'Togli l’auricolare e lasci la sedia vuota. La rete ti manda il conto del collegamento saltato. Nessuno parla della tua risposta: non c’è. La sera ti alleni e il controllo migliora.',
     ],
   },
+  replay: {
+    title: 'L’ottava versione dello stesso passaggio',
+    open: {
+      warm: 'Moscardi ferma un’animazione tattica, già coperta di frecce. «Con questa spiegazione siamo alla settima versione dello stesso passaggio. All’ottava entra anche il cameraman.»',
+      cold: 'Moscardi ferma un’animazione tattica coperta di frecce, e ti guarda storto. «Settima versione dello stesso passaggio. Dicono sia colpa tua; all’ottava sarà colpa del cameraman.»',
+    },
+    second: 'Bertazzi, seduto accanto, tiene il pennarello. La spia rossa è accesa: lo studio aspetta una tua mossa.',
+    choices: [
+      '«Lasciamo spiegare al Mister, io ascolto»',
+      '«Disegno una freccia verso l’uscita»',
+      '«Basta replay, provo quel passaggio domani»',
+    ],
+    reactions: [
+      'Bertazzi cancella sei frecce. Moscardi guarda il tempo rimasto, e tace per la prima volta.',
+      'Lo studio ride. Bertazzi chiude il pennarello e non ti guarda.',
+      'Moscardi riparte senza di te. Il mattino dopo provi gli appoggi, finché il passaggio non esce.',
+    ],
+  },
   pendulum: {
     title: 'Campione o no? Decide il pendolino',
     open: {
@@ -129,6 +282,24 @@ export const STORY_TEXT: Record<SceneId, SceneText> = {
       'Soffi, e il pendolino gira come una trottola. Moscardi si commuove: «Campionissimo!» Il Mister, a casa, spegne la TV.',
       'Mostri le scarpe alla telecamera e reciti lo slogan. Lo sponsor ti paga il bonus. Moscardi posa il pendolino, offeso a vita.',
       'Tre frasi fatte e un «vediamo domenica». Moscardi ripone il pendolino, deluso. Il Mister ti manda un pollice in su.',
+    ],
+  },
+  dedication: {
+    title: 'Manca solo la dedica',
+    open: {
+      warm: 'Dario stende una maglia bianca accanto al trofeo. «Manca la dedica. Salvemini ha già trovato qualcuno disposto a riempirla.»',
+      cold: 'Dario stende una maglia bianca accanto al trofeo, senza guardarti. «Manca la dedica. Salvemini ha già trovato chi la riempia, magari senza il tuo nome.»',
+    },
+    second: 'Salvemini sistema due pennarelli sul tavolo. Fuori, i fotografi aspettano che qualcuno firmi.',
+    choices: [
+      '«Scrivo: per chi ci apriva il cancello»',
+      '«Scrivo il mio nome grande così»',
+      '«Uno spazio allo sponsor, compenso alla firma»',
+    ],
+    reactions: [
+      'Paghi la stampa. Dario chiama il custode e gli consegna la maglia di persona.',
+      'I fotografi si avvicinano. Dario lascia cadere il pennarello e si volta.',
+      'Salvemini chiude l’accordo in un minuto. I cronisti rinunciano alla dedica personale e passano oltre.',
     ],
   },
   airport: {
@@ -169,6 +340,24 @@ export const STORY_TEXT: Record<SceneId, SceneText> = {
       'Vi abbracciate davanti alle telecamere. Bertazzi sbuffa: «In finale ci si abbraccia dopo, non prima.» Dario ride: «Ci vediamo dall’altra parte.»',
       'Le telecamere prendono tutto: domani è il titolo di ogni giornale. Dario si gira senza una parola e stringe i pugni.',
       'Passi oltre come se non ci fosse. Calci dieci rigori a mente, tutti nell’angolo. Dario ti guarda le spalle, offeso.',
+    ],
+  },
+  echo: {
+    title: 'Il podio parla tre volte',
+    open: {
+      warm: 'Moscardi annuncia tre volte la vittoria, mentre tre pannelli si accendono in fila. «La prima per chi è qui, la seconda per chi ascolta, la terza perché ancora non ci credo.»',
+      cold: 'Moscardi annuncia tre volte la vittoria, mentre tre pannelli si accendono in fila. «La prima per chi è qui, la seconda per chi ascolta, la terza per chi dubitava. Voi sapete chi.»',
+    },
+    second: 'Sul podio salgono tutti: Bertazzi, Dario, Salvemini. I pannelli si spengono uno alla volta, le telecamere aspettano te.',
+    choices: [
+      '«Mister, venga qui: questo posto è suo»',
+      '«Tino, ne manca una: quella per Dario»',
+      '«Pago una copia del trofeo per Dario»',
+    ],
+    reactions: [
+      'Bertazzi sale e tiene la coppa con te. Le telecamere perdono il tuo primo piano, ma il Mister lo nota.',
+      'Moscardi riprende fiato. Dario incrocia le braccia sotto il palco e non risponde.',
+      'Salvemini prende nota. Dario sale a reggere l’originale insieme a te, e per una volta non dice niente.',
     ],
   },
 };

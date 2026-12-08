@@ -4,8 +4,27 @@ export type Voice = 'heart' | 'rebel' | 'pro';
 export type BondId = 'coach' | 'rival' | 'press';
 export const BOND_IDS: readonly BondId[] = ['coach', 'rival', 'press'];
 export type SceneId =
-  'campetto' | 'bell' | 'contract' | 'outburst' | 'zero' | 'pendulum' | 'airport' | 'tunnel';
-export type PlaceKind = 'street' | 'locker' | 'press' | 'tv' | 'airport' | 'tunnel';
+  | 'campetto'
+  | 'delivery'
+  | 'selfie'
+  | 'bell'
+  | 'socks'
+  | 'switch'
+  | 'contract'
+  | 'connection'
+  | 'receipt'
+  | 'outburst'
+  | 'chalk'
+  | 'pasta'
+  | 'zero'
+  | 'replay'
+  | 'pendulum'
+  | 'dedication'
+  | 'airport'
+  | 'tunnel'
+  | 'echo';
+export type PlaceKind =
+  'street' | 'locker' | 'press' | 'tv' | 'airport' | 'tunnel' | 'trattoria' | 'podium';
 export type CastId = 'rival' | 'coach' | 'agent' | 'pundit';
 
 /** `share` è una quota del premio della tappa appena vinta, fra -1 e 1. */
@@ -56,6 +75,29 @@ export const SCENES: readonly SceneDef[] = [
     ],
   },
   {
+    id: 'delivery',
+    after: 'scout',
+    place: 'street',
+    cast: ['coach'],
+    openBy: 'coach',
+    choices: [
+      { voice: 'heart', bonds: { coach: 1, press: -1 } },
+      { voice: 'rebel', bonds: { coach: -1, press: 1 } },
+      { voice: 'pro', bonds: { press: -1 }, effects: [{ kind: 'skill', skill: 'control' }] },
+    ],
+  },
+  {
+    id: 'selfie',
+    after: 'street_cup',
+    place: 'street',
+    cast: ['rival'],
+    choices: [
+      { voice: 'heart', bonds: { rival: 1 }, effects: [{ kind: 'money', share: -0.1 }] },
+      { voice: 'rebel', bonds: { rival: -1, press: 1 } },
+      { voice: 'pro', bonds: { rival: -1 }, effects: [{ kind: 'skill', skill: 'dribbling' }] },
+    ],
+  },
+  {
     id: 'bell',
     after: 'youth_trial',
     place: 'locker',
@@ -65,6 +107,30 @@ export const SCENES: readonly SceneDef[] = [
       { voice: 'heart', bonds: { coach: 1, press: -1 } },
       { voice: 'rebel', bonds: { coach: -1, press: 1 } },
       { voice: 'pro', bonds: {}, effects: [{ kind: 'money', share: -0.2 }, { kind: 'skill', skill: 'control' }] },
+    ],
+  },
+  {
+    id: 'socks',
+    after: 'youth_1',
+    place: 'locker',
+    cast: ['rival', 'coach'],
+    openBy: 'rival',
+    choices: [
+      { voice: 'heart', bonds: { rival: 1 }, effects: [{ kind: 'money', share: -0.1 }] },
+      { voice: 'rebel', bonds: { rival: 1, coach: -1 } },
+      { voice: 'pro', bonds: { rival: -1 }, effects: [{ kind: 'skill', skill: 'passing' }] },
+    ],
+  },
+  {
+    id: 'switch',
+    after: 'youth_2',
+    place: 'locker',
+    cast: ['coach'],
+    openBy: 'coach',
+    choices: [
+      { voice: 'heart', bonds: { coach: 1 }, effects: [{ kind: 'money', share: -0.1 }] },
+      { voice: 'rebel', bonds: { coach: -1, press: 1 } },
+      { voice: 'pro', bonds: { press: -1 }, effects: [{ kind: 'skill', skill: 'control' }] },
     ],
   },
   {
@@ -80,6 +146,29 @@ export const SCENES: readonly SceneDef[] = [
     ],
   },
   {
+    id: 'connection',
+    after: 'pro_trial',
+    place: 'press',
+    cast: ['pundit', 'agent'],
+    choices: [
+      { voice: 'heart', bonds: { press: 1 }, effects: [{ kind: 'money', share: -0.1 }] },
+      { voice: 'rebel', bonds: { press: -1 }, effects: [{ kind: 'money', share: 0.2 }] },
+      { voice: 'pro', bonds: { coach: 1, press: -1 } },
+    ],
+  },
+  {
+    id: 'receipt',
+    after: 'pro_1',
+    place: 'trattoria',
+    cast: ['agent', 'coach'],
+    openBy: 'coach',
+    choices: [
+      { voice: 'heart', bonds: { coach: 1 }, effects: [{ kind: 'money', share: -0.2 }] },
+      { voice: 'rebel', bonds: { coach: -1, press: 1 } },
+      { voice: 'pro', bonds: { press: -1 }, effects: [{ kind: 'skill', skill: 'shooting' }] },
+    ],
+  },
+  {
     id: 'outburst',
     after: 'pro_2',
     place: 'press',
@@ -89,6 +178,29 @@ export const SCENES: readonly SceneDef[] = [
       { voice: 'heart', bonds: { coach: 1 }, effects: [{ kind: 'money', share: -0.3 }] },
       { voice: 'rebel', bonds: { coach: -1, press: 1 } },
       { voice: 'pro', bonds: { press: -1 }, effects: [{ kind: 'skill', skill: 'shooting' }] },
+    ],
+  },
+  {
+    id: 'chalk',
+    after: 'pro_3',
+    place: 'locker',
+    cast: ['coach', 'rival'],
+    openBy: 'coach',
+    choices: [
+      { voice: 'heart', bonds: { rival: 1, press: -1 } },
+      { voice: 'rebel', bonds: { coach: -1, press: 1 } },
+      { voice: 'pro', bonds: { coach: 1 }, effects: [{ kind: 'money', share: -0.2 }, { kind: 'skill', skill: 'passing' }] },
+    ],
+  },
+  {
+    id: 'pasta',
+    after: 'province_cup',
+    place: 'trattoria',
+    cast: ['rival', 'agent'],
+    choices: [
+      { voice: 'heart', bonds: { rival: 1 }, effects: [{ kind: 'money', share: -0.2 }] },
+      { voice: 'rebel', bonds: { rival: -1, press: 1 } },
+      { voice: 'pro', bonds: { press: -1 }, effects: [{ kind: 'money', share: 0.2 }] },
     ],
   },
   {
@@ -104,6 +216,18 @@ export const SCENES: readonly SceneDef[] = [
     ],
   },
   {
+    id: 'replay',
+    after: 'top_2',
+    place: 'tv',
+    cast: ['pundit', 'coach'],
+    openBy: 'press',
+    choices: [
+      { voice: 'heart', bonds: { coach: 1, press: -1 } },
+      { voice: 'rebel', bonds: { press: 1, coach: -1 } },
+      { voice: 'pro', bonds: { press: -1 }, effects: [{ kind: 'skill', skill: 'passing' }] },
+    ],
+  },
+  {
     id: 'pendulum',
     after: 'top_3',
     place: 'tv',
@@ -113,6 +237,18 @@ export const SCENES: readonly SceneDef[] = [
       { voice: 'heart', bonds: { press: 1, coach: -1 } },
       { voice: 'rebel', bonds: { press: -1 }, effects: [{ kind: 'money', share: 0.5 }] },
       { voice: 'pro', bonds: { coach: 1, press: -1 } },
+    ],
+  },
+  {
+    id: 'dedication',
+    after: 'title',
+    place: 'locker',
+    cast: ['rival', 'agent'],
+    openBy: 'rival',
+    choices: [
+      { voice: 'heart', bonds: { rival: 1 }, effects: [{ kind: 'money', share: -0.1 }] },
+      { voice: 'rebel', bonds: { rival: -1, press: 1 } },
+      { voice: 'pro', bonds: { press: -1 }, effects: [{ kind: 'money', share: 0.2 }] },
     ],
   },
   {
@@ -138,6 +274,18 @@ export const SCENES: readonly SceneDef[] = [
       { voice: 'heart', bonds: { rival: 1, coach: -1 } },
       { voice: 'rebel', bonds: { rival: -1, press: 1 } },
       { voice: 'pro', bonds: { rival: -1 }, effects: [{ kind: 'skill', skill: 'shooting' }] },
+    ],
+  },
+  {
+    id: 'echo',
+    after: 'final',
+    place: 'podium',
+    cast: ['pundit', 'coach', 'rival', 'agent'],
+    openBy: 'press',
+    choices: [
+      { voice: 'heart', bonds: { coach: 1, press: -1 } },
+      { voice: 'rebel', bonds: { press: 1, rival: -1 } },
+      { voice: 'pro', bonds: { rival: 1 }, effects: [{ kind: 'money', share: -0.2 }] },
     ],
   },
 ];

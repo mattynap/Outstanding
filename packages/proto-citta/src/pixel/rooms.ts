@@ -482,6 +482,10 @@ const PAINTERS: Record<PlaceKind, (ours: number) => Pix> = {
   tv: paintStudio,
   airport: paintAirport,
   tunnel: paintTunnel,
+  // provvisorio: fondale in arrivo (blocco 9b)
+  trattoria: paintLocker,
+  // provvisorio: fondale in arrivo (blocco 9b)
+  podium: paintTunnel,
 };
 
 /** Fondale di un luogo: puro, nessun Phaser né DOM, utile anche ai test. */

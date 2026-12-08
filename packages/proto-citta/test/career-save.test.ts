@@ -131,10 +131,22 @@ describe('migrazioni del salvataggio', () => {
     it('round trips pending and answers', () => {
       let c = finishMatch(newCareer(), 'rival', { goals: 9, assists: 0 })!.career;
       c = answerScene(c, 1)!.career;
-      for (const id of ['scout', 'street_cup', 'youth_trial'])
+      for (const id of ['scout', 'street_cup', 'youth_trial']) {
         c = finishMatch(c, id, { goals: 9, assists: 0 })!.career;
+        if (id !== 'youth_trial') c = answerScene(c, 0)!.career;
+      }
       expect(c.story.pending).toBe('bell');
       expect(deserialize(serialize(c))).toEqual(c);
+    });
+
+    it('keeps the answers of a save written with the first eight scenes', () => {
+      const old = { campetto: 1, bell: 0, contract: 2, outburst: 1, zero: 0, pendulum: 2, airport: 1, tunnel: 0 };
+      const read = deserialize(
+        JSON.stringify({ version: 2, ladder: 18, story: { bonds: { coach: 1 }, answers: old } }),
+      )!;
+      expect(read.story.answers).toEqual(old);
+      expect(read.story.pending).toBeUndefined();
+      expect(read.story.bonds.coach).toBe(1);
     });
 
     it('repairs a tampered story', () => {

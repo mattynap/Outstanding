@@ -139,14 +139,15 @@ describe('carriera giocata azione per azione', () => {
   });
 
   it('chi non si allena e non compra ha comunque una strada fino al traguardo', () => {
-    const { career, lost } = playLadder(false, 60);
+    // Senza rispondere alle scene: le risposte di mestiere danno punti di abilità.
+    const { career, lost } = playLadder(false, 60, false);
     expect(lost).toEqual([]);
     expect(goalReached(career)).toBe(true);
     expect(career.skills).toEqual(newCareer().skills);
   });
 
   it.each([true, false])(
-    'rispondendo a ogni scena (si allena: %s) la trama si chiude con le otto scene in ordine',
+    'rispondendo a ogni scena (si allena: %s) la trama si chiude con le diciannove scene in ordine',
     (prepares) => {
       const { career, due } = playLadder(prepares, 60);
       expect(goalReached(career)).toBe(true);

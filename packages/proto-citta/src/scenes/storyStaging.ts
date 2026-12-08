@@ -191,6 +191,18 @@ export function stage(scene: Phaser.Scene, id: SceneId, tools: Tools, still: boo
     pendulum,
     airport,
     tunnel,
+    // provvisorio: fondale in arrivo (blocco 9b); regia riusata dalla scena più simile
+    delivery: campetto,
+    selfie: campetto,
+    socks: bell,
+    switch: bell,
+    connection: outburst,
+    receipt: contract,
+    chalk: bell,
+    pasta: contract,
+    replay: pendulum,
+    dedication: contract,
+    echo: tunnel,
   };
   return builders[id]?.() ?? noop;
 

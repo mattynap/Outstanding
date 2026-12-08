@@ -94,6 +94,10 @@ describe('story text', () => {
     }
   });
 
+  it('has text for every scene and for no other', () => {
+    expect(Object.keys(STORY_TEXT).sort()).toEqual(SCENES.map((s) => s.id).sort());
+  });
+
   it('a line has two versions if and only if a bond chooses it', () => {
     for (const scene of SCENES) {
       const t = STORY_TEXT[scene.id];

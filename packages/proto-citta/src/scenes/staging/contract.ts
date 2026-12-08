@@ -1,10 +1,9 @@
 import { CAST_LOOK } from '../../pixel/cast';
-import { SKINS } from '../../pixel/pixel-art';
 import { BUST_W } from '../../pixel/pixel-people';
 import { bench } from '../../pixel/props';
 import { ROOM_W } from '../../pixel/rooms';
 import { STORY_SIGNS } from '../../text/story.it';
-import { type Kit, type Staging } from './kit';
+import { REPORTER, type Kit, type Staging } from './kit';
 
 export function contract(k: Kit): Staging {
   const {
@@ -27,20 +26,7 @@ export function contract(k: Kit): Staging {
     hop,
     bounce,
   } = k;
-  const reporter = person(
-    {
-      skin: SKINS[3],
-      hair: 0x2a1c15,
-      top: 0x6b6f78,
-      outfit: 'suit',
-      tie: 0x2f5d8a,
-      hairStyle: 'side',
-    },
-    138,
-    66,
-    'doubt',
-    6,
-  );
+  const reporter = person(REPORTER, 138, 66, 'doubt', 6);
   const agent = person(CAST_LOOK.agent, 74, 72, 'hold', 10);
   scene.add.image(0, 64, bench(scene)).setOrigin(0).setDepth(20);
   const grip = hand(74, 72);

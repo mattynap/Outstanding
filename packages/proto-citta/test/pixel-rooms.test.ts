@@ -122,6 +122,16 @@ describe('oggetti di scena', () => {
     expect([on.w, on.h]).toEqual([off.w, off.h]);
     expect(on.data.join(',')).not.toBe(off.data.join(','));
   });
+
+  it('il telefono grande si legge in mano a un busto; quello piccolo resta 6x8', () => {
+    const [small, big] = [props.phone, props['phone-big']];
+    expect([small.w, small.h]).toEqual([6, 8]);
+    expect(big.w).toBeGreaterThanOrEqual(8);
+    expect(big.h).toBeGreaterThanOrEqual(14);
+    // Schermo acceso: un azzurro chiaro al centro, il bordo scuro tutto intorno.
+    expect(big.get(3, 6) >> 16).toBeGreaterThan(0x60);
+    for (let y = 0; y < big.h; y++) expect(big.get(0, y)).toBe(0x0b0f14);
+  });
 });
 
 describe('aspetto dei personaggi', () => {

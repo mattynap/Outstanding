@@ -3,6 +3,17 @@ import { ensureProps } from '../../pixel/props';
 import { ensurePlace } from '../../pixel/rooms';
 import { SCENES, type SceneId } from '../../sim/career/story-content';
 import { airport } from './airport';
+import { chalk } from './chalk';
+import { connection } from './connection';
+import { dedication } from './dedication';
+import { delivery } from './delivery';
+import { echo } from './echo';
+import { pasta } from './pasta';
+import { receipt } from './receipt';
+import { replay } from './replay';
+import { selfie } from './selfie';
+import { socks } from './socks';
+import { switchScene } from './switch';
 import { bell } from './bell';
 import { campetto } from './campetto';
 import { contract } from './contract';
@@ -24,18 +35,17 @@ const BUILDERS: Record<SceneId, (k: Kit) => Staging> = {
   pendulum,
   airport,
   tunnel,
-  // provvisorio: regia riusata dalla scena più simile
-  delivery: campetto,
-  selfie: campetto,
-  socks: bell,
-  switch: bell,
-  connection: outburst,
-  receipt: contract,
-  chalk: bell,
-  pasta: contract,
-  replay: pendulum,
-  dedication: contract,
-  echo: tunnel,
+  delivery,
+  selfie,
+  socks,
+  switch: switchScene,
+  connection,
+  receipt,
+  chalk,
+  pasta,
+  replay,
+  dedication,
+  echo,
 };
 
 /** Fondale, personaggi e oggetti della scena `id`, con i tre momenti della regia. */

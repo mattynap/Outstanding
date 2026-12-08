@@ -43,6 +43,13 @@ export const NEW_PROPS = [
   'trophy',
   'panel-off',
   'panel-on',
+  'phone-big',
+  'cone',
+  'chair',
+  'glass',
+  'newspaper',
+  'dish',
+  'arrow',
 ] as const;
 
 export type PropName = (typeof FIRST_PROPS)[number] | (typeof NEW_PROPS)[number];
@@ -503,4 +510,74 @@ function paintNewProps(out: Record<PropName, Pix>) {
 
   out['panel-off'] = paintPanel(false);
   out['panel-on'] = paintPanel(true);
+  paintStagingProps(out);
+}
+
+/** Oggetti chiesti dalle regie delle scene nuove: telefono grande, coni, sedia, bicchiere... */
+function paintStagingProps(out: Record<PropName, Pix>) {
+  // Telefono grande, schermo acceso: si deve leggere anche in mano a un busto.
+  const phone = new Pix(8, 14);
+  fill(phone, 0, 0, 8, 14, (x, y) =>
+    x === 0 || y === 0 || x === 7 || y === 13 ? 0x0b0f14 : 0x2a2e33,
+  );
+  fill(phone, 2, 2, 4, 9, (x, y) =>
+    x - y === -1 || x - y === -2 ? 0xe8f7ff : y < 5 ? 0xbfeaff : y < 8 ? 0x7fd0ff : 0x4f9fd0,
+  );
+  fill(phone, 3, 1, 2, 1, 0x5d656c);
+  fill(phone, 3, 11, 2, 1, 0x8a8f9a);
+  out['phone-big'] = phone;
+
+  // Cono d'allenamento arancione con la fascia bianca.
+  const cone = new Pix(9, 9);
+  for (let y = 1; y < 7; y++) {
+    const w = Math.floor(y / 2);
+    for (let x = 4 - w; x <= 4 + w; x++)
+      cone.set(x, y, y === 4 ? 0xf6f1e3 : x > 4 ? 0xd96a1f : 0xf28a2e);
+  }
+  fill(cone, 1, 7, 7, 1, 0xb8551a);
+  out.cone = cone.outlined();
+
+  // Sedia di legno vista di fronte.
+  const chair = new Pix(12, 16);
+  const wood = (x: number) => (x <= 2 ? 0xa46a3e : x >= 9 ? 0x6b4226 : 0x8a5a36);
+  fill(chair, 2, 1, 8, 2, wood);
+  fill(chair, 2, 5, 8, 1, wood);
+  fill(chair, 2, 1, 1, 14, () => 0xa46a3e);
+  fill(chair, 9, 1, 1, 14, () => 0x6b4226);
+  fill(chair, 1, 8, 10, 2, (_x, y) => (y === 8 ? 0xc48a52 : 0x8a5a36));
+  out.chair = chair.outlined();
+
+  // Bicchiere per il brindisi.
+  const glass = new Pix(7, 10);
+  fill(glass, 1, 1, 5, 7, (x, y) =>
+    y < 3 ? 0xfff6dc : x === 1 ? 0xffe08a : x === 5 ? 0xc99a3b : 0xf2c555,
+  );
+  fill(glass, 2, 8, 3, 1, 0xd9e4ea);
+  out.glass = glass.outlined();
+
+  // Giornale locale piegato: testata scura, foto, colonne.
+  const news = new Pix(18, 13);
+  fill(news, 1, 1, 16, 11, (x, y) => (x === 16 || y === 11 ? 0xd9d2c0 : 0xf6f1e3));
+  fill(news, 2, 2, 14, 2, 0x2a2e33);
+  fill(news, 2, 5, 6, 5, (x, y) => ((x + y) % 2 ? 0x8a8f9a : 0xb9b2a6));
+  for (let y = 5; y < 11; y += 2) fill(news, 9, y, 6, 1, 0x8a8f9a);
+  out.newspaper = news.outlined();
+
+  // Piatto vuoto, con la scia del sugo.
+  const dish = new Pix(18, 7);
+  for (let y = 1; y < 6; y++)
+    for (let x = 1; x < 17; x++)
+      if (((x - 8.5) / 7.6) ** 2 + ((y - 3) / 2.6) ** 2 <= 1)
+        dish.set(x, y, y === 5 ? 0xb9b2a6 : y > 3 ? 0xd9d2c0 : 0xf6f1e3);
+  fill(dish, 6, 2, 4, 1, 0xc8322b);
+  dish.set(11, 3, 0x9e2620);
+  out.dish = dish.outlined();
+
+  // Freccia gialla da lavagna tattica.
+  const arrow = new Pix(15, 7);
+  fill(arrow, 1, 3, 9, 1, 0xffd86b);
+  rows(arrow, ['#...', '##..', '###.', '####', '###.', '##..', '#...'], 10, 0, (x) =>
+    x === 3 ? 0xf2a53a : 0xffd86b,
+  );
+  out.arrow = arrow.outlined(0x0b0f14);
 }

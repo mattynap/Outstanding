@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { director } from '../../pixel/director';
-import { textTexture } from '../../pixel/pixel-art';
+import { SKINS, textTexture } from '../../pixel/pixel-art';
 import {
   BUST_H,
   BUST_W,
@@ -36,6 +36,23 @@ export const trackSign = <T extends Phaser.GameObjects.GameObject>(o: T): T => o
 /** Colore di casa: la maglia della squadra del giocatore in partita. */
 export const OURS = parseInt(HOME_KIT.shirt[1].slice(1), 16);
 export const GOLD = 0xf2c555;
+
+/** Comparse senza nome: il cronista del giornalino e il custode del campo. */
+export const REPORTER: BustLook = {
+  skin: SKINS[3],
+  hair: 0x2a1c15,
+  top: 0x6b6f78,
+  outfit: 'suit',
+  tie: 0x2f5d8a,
+  hairStyle: 'side',
+};
+export const KEEPER: BustLook = {
+  skin: SKINS[1],
+  hair: 0xd9d4cc,
+  top: 0x4a6b3a,
+  outfit: 'tracksuit',
+  hairStyle: 'short',
+};
 
 export interface Actor {
   sprite: Sprite;
@@ -170,6 +187,25 @@ export function kit(scene: Phaser.Scene, place: PlaceKind, tools: Tools, still: 
   const lowered = (o: Image) => {
     move(o, { alpha: 0 }, 200);
   };
+  /** Lampo di una macchina fotografica: compare e si spegne `times` volte. */
+  const flashAt = (x: number, y: number, times = 1, delay = 0) =>
+    later(delay, () => {
+      const f = keep(scene.add.image(x, y, 'prop-flash').setDepth(70));
+      if (still) {
+        f.destroy();
+        return;
+      }
+      f.setAlpha(0);
+      scene.tweens.add({
+        targets: f,
+        alpha: 1,
+        duration: 60,
+        yoyo: true,
+        repeat: times - 1,
+        repeatDelay: 180,
+        onComplete: () => f.destroy(),
+      });
+    });
   /** Il primo piano del fondale ritagliato da `cropY` in giù, davanti ai busti. */
   const desk = (cropY: number) =>
     scene.add
@@ -198,6 +234,7 @@ export function kit(scene: Phaser.Scene, place: PlaceKind, tools: Tools, still: 
     mark,
     bounce,
     lowered,
+    flashAt,
     desk,
   };
 }

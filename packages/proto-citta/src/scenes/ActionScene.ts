@@ -580,8 +580,10 @@ export class ActionScene extends Phaser.Scene {
       else this.challenge = startChallenge(c);
       this.startAction();
     } else if (tapped === 'again') {
+      // Con una scena in sospeso non si gioca: prima la scena, poi la città.
+      if (!d && session.career.story.pending) this.scene.start('story');
       // La tappa appena giocata resta giocabile: vinta si rigioca, persa si riprova.
-      this.scene.restart(d ? { drill: d.skill } : { stageId: this.stage.id });
+      else this.scene.restart(d ? { drill: d.skill } : { stageId: this.stage.id });
     }
     return true;
   }

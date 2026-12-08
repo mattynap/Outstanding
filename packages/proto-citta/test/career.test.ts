@@ -27,9 +27,12 @@ import {
 import { CAREER, ITEMS, PICKUP, STAGES, TIERS } from '../src/sim/career/content';
 import { matchParams } from '../src/sim/career/match';
 import { PARAMS } from '../src/sim/params';
+import { skipScene } from './support/story';
 
-const win = (c: CareerState, id: string) => finishMatch(c, id, { goals: 5, assists: 1 })!;
-const lose = (c: CareerState, id: string) => finishMatch(c, id, { goals: 0, assists: 0 })!;
+const win = (c: CareerState, id: string) =>
+  finishMatch(skipScene(c), id, { goals: 5, assists: 1 })!;
+const lose = (c: CareerState, id: string) =>
+  finishMatch(skipScene(c), id, { goals: 0, assists: 0 })!;
 function climb(c: CareerState, steps: number): CareerState {
   for (let i = 0; i < steps; i++) c = win(c, nextStage(c)!.id).career;
   return c;
@@ -120,7 +123,7 @@ describe('matches', () => {
   });
 
   it('the target decides: one goal short is a loss', () => {
-    const c = climb(newCareer(), STAGES.length - 1);
+    const c = skipScene(climb(newCareer(), STAGES.length - 1));
     expect(finishMatch(c, 'final', { goals: 3, assists: 0 })!.report.won).toBe(false);
     expect(finishMatch(c, 'final', { goals: 4, assists: 0 })!.report.won).toBe(true);
   });

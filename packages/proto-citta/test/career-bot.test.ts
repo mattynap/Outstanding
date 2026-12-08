@@ -14,6 +14,7 @@ import {
 } from '../src/sim/career/career';
 import { ITEMS, SKILL_IDS, STAGES } from '../src/sim/career/content';
 import { deserialize, serialize } from '../src/sim/career/save';
+import { skipScene } from './support/story';
 
 /** Un giocatore finto: decide solo se vince, cosa compra e se si allena. Non gioca le azioni. */
 interface Bot {
@@ -42,7 +43,7 @@ function playCareer(bot: Bot, maxMatches: number) {
     const attempt = c.record[stage.id]?.played ?? 0;
     const won = bot.wins(stage.id, attempt);
     const before = c;
-    c = finishMatch(c, stage.id, {
+    c = finishMatch(skipScene(c), stage.id, {
       goals: won ? stage.target : stage.target - 1,
       assists: 0,
     })!.career;

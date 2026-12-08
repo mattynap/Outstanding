@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { finishMatch, newCareer, skillCap } from '../src/sim/career/career';
+import {
+  canPlay,
+  endingDue,
+  finishMatch,
+  goalReached,
+  newCareer,
+  skillCap,
+  type CareerState,
+} from '../src/sim/career/career';
 import { CAREER, STAGES } from '../src/sim/career/content';
 import { SCENES } from '../src/sim/career/story-content';
 import {
@@ -101,6 +109,60 @@ describe('sceneAfter and finishMatch', () => {
     expect(again.career.story.pending).toBeUndefined();
     const pickup = finishMatch(newCareer(), 'pickup', WIN)!;
     expect(pickup.report.scene).toBeUndefined();
+  });
+});
+
+describe('a pending scene comes first', () => {
+  it('no match can be played while a scene waits for an answer', () => {
+    const win = finishMatch(newCareer(), 'rival', WIN)!.career;
+    expect(win.story.pending).toBe('campetto');
+    expect(canPlay(win, 'pickup')).toBe(false);
+    expect(canPlay(win, 'rival')).toBe(false);
+    expect(canPlay(win, STAGES[1]!.id)).toBe(false);
+    expect(finishMatch(win, STAGES[1]!.id, WIN)).toBeUndefined();
+    expect(finishMatch(win, 'pickup', WIN)).toBeUndefined();
+    const answered = answerScene(win, 0)!.career;
+    expect(canPlay(answered, STAGES[1]!.id)).toBe(true);
+  });
+
+  it('finishMatch never replaces a pending scene', () => {
+    const win = finishMatch(newCareer(), 'rival', WIN)!.career;
+    // Una carriera scritta a mano, come un salvataggio vecchio: la scena in sospeso resta.
+    const forced = finishMatch({ ...win, ladder: 1 }, STAGES[1]!.id, WIN);
+    expect(forced?.career.story.pending ?? 'campetto').toBe('campetto');
+  });
+});
+
+describe('endingDue', () => {
+  const RICH = { money: 10 ** 9 };
+  /** Tutta la scala vinta, ogni scena risposta con la prima voce. */
+  const finished = (): CareerState => {
+    let c = newCareer();
+    for (const s of STAGES) {
+      c = finishMatch(c, s.id, WIN)!.career;
+      if (s.id !== 'final') c = answerScene(c, 0)!.career;
+    }
+    return { ...c, ...RICH };
+  };
+
+  it('waits for the final scene to be answered', () => {
+    const c = finished();
+    expect(c.story.pending).toBe('echo');
+    expect(endingDue(c)).toBe(false);
+    const done = answerScene(c, 0)!.career;
+    expect(endingDue(done)).toBe(true);
+    expect(endingDue({ ...done, endingSeen: true })).toBe(false);
+  });
+
+  it('never comes before the end of the ladder, even with the goal reached', () => {
+    let c = newCareer();
+    for (const s of STAGES.slice(0, -1)) {
+      c = finishMatch(c, s.id, WIN)!.career;
+      c = answerScene(c, 0)!.career;
+    }
+    const goal = { ...c, ...RICH, fame: 10 ** 9 };
+    expect(goalReached(goal)).toBe(true);
+    expect(endingDue(goal)).toBe(false);
   });
 });
 

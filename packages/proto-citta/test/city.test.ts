@@ -13,6 +13,7 @@ import {
 } from '../src/city/map';
 import { finishMatch, newCareer, nextStage, type CareerState } from '../src/sim/career/career';
 import { PICKUP, STAGES } from '../src/sim/career/content';
+import { skipScene } from './support/story';
 
 const overlap = (a: Rect, b: Rect) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -141,7 +142,7 @@ describe('walking', () => {
 
 describe('guide', () => {
   const win = (c: CareerState) =>
-    finishMatch(c, nextStage(c)!.id, { goals: 5, assists: 0 })!.career;
+    finishMatch(skipScene(c), nextStage(c)!.id, { goals: 5, assists: 0 })!.career;
 
   it('early stages are at the pitch, later ones at the stadium', () => {
     expect(venueOf(PICKUP)).toBe('pitch');

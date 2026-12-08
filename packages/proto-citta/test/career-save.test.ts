@@ -3,12 +3,13 @@ import { buy, finishDrill, finishMatch, newCareer, nextStage } from '../src/sim/
 import { answerScene } from '../src/sim/career/story';
 import { newStory } from '../src/sim/career/story-content';
 import { deserialize, migrate, serialize, type Migrations } from '../src/sim/career/save';
+import { skipScene } from './support/story';
 
 function played() {
   let c = newCareer();
   for (let i = 0; i < 4; i++)
-    c = finishMatch(c, nextStage(c)!.id, { goals: 4, assists: 2 })!.career;
-  c = finishMatch(c, nextStage(c)!.id, { goals: 1, assists: 0 })!.career;
+    c = finishMatch(skipScene(c), nextStage(c)!.id, { goals: 4, assists: 2 })!.career;
+  c = finishMatch(skipScene(c), nextStage(c)!.id, { goals: 1, assists: 0 })!.career;
   c = buy(c, 'boots_drib_1');
   c = finishDrill(c, 'control', 5).career;
   return { ...c, places: ['home', 'pitch'], endingSeen: true };

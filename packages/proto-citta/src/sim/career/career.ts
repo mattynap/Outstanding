@@ -81,8 +81,9 @@ export function playableStages(c: CareerState): StageDef[] {
   return [PICKUP, ...STAGES.slice(0, c.ladder + 1)];
 }
 
+/** Con una scena della trama in sospeso non si gioca: la scena viene prima. */
 export function canPlay(c: CareerState, stageId: string): boolean {
-  return playableStages(c).some((s) => s.id === stageId);
+  return !c.story.pending && playableStages(c).some((s) => s.id === stageId);
 }
 
 function equippedItem(c: CareerState, kind: ItemKind): ItemDef | undefined {
@@ -167,7 +168,7 @@ export function finishMatch(
     ladder: advanced ? c.ladder + 1 : c.ladder,
     record: { ...c.record, [stage.id]: { played: old.played + 1, won: old.won + (won ? 1 : 0) } },
     trophies: trophy ? [...c.trophies, trophy] : c.trophies,
-    story: scene ? { ...c.story, pending: scene } : c.story,
+    story: scene && !c.story.pending ? { ...c.story, pending: scene } : c.story,
     totals: {
       ...c.totals,
       matches: c.totals.matches + 1,
@@ -311,6 +312,14 @@ export const isStrongest = (c: CareerState): boolean => strongRanking(c)[0]!.me;
 /** Il traguardo: primo in tutte e due le classifiche. */
 export function goalReached(c: CareerState): boolean {
   return isRichest(c) && isStrongest(c);
+}
+
+/**
+ * La scheda del finale: traguardo raggiunto, scala finita e ultima scena risposta. Così non
+ * compare mai prima della scena della finale, e dopo di lei si raggiunge col traguardo.
+ */
+export function endingDue(c: CareerState): boolean {
+  return goalReached(c) && !c.endingSeen && !c.story.pending && nextStage(c) === undefined;
 }
 
 export function markEndingSeen(c: CareerState): CareerState {

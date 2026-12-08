@@ -26,6 +26,7 @@ import { answerScene } from '../src/sim/career/story';
 import { SCENES, type SceneId } from '../src/sim/career/story-content';
 import type { Skills } from '../src/sim/types';
 import { findPlan, lcg, randomPlan, runPlan } from './support/search-bot';
+import { skipScene } from './support/story';
 
 const flat = (v: number): Skills => ({ shooting: v, dribbling: v, passing: v, control: v });
 const PLANS = 100;
@@ -66,7 +67,7 @@ function playLadder(prepares: boolean, maxMatches: number, answers = true) {
     const stage = nextStage(c) ?? playableStages(c).at(-1)!;
     const goals = searchedGoals(stage, effectiveSkills(c));
     if (goals < stage.target) lost.push(stage.id);
-    c = finishMatch(c, stage.id, { goals, assists: 0 })!.career;
+    c = finishMatch(answers ? c : skipScene(c), stage.id, { goals, assists: 0 })!.career;
     matches++;
     while (answers && c.story.pending) {
       due.push(c.story.pending);

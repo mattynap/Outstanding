@@ -4,7 +4,7 @@ import { session } from '../game/session';
 import {
   buy,
   equip,
-  goalReached,
+  endingDue,
   markEndingSeen,
   missingToRichest,
   type CareerState,
@@ -153,8 +153,8 @@ class CityHud {
   }
 
   private refreshEnding(c: CareerState): void {
-    // Il finale aspetta che il titolo sia chiuso.
-    const due = goalReached(c) && !c.endingSeen && !title.open;
+    // Il finale aspetta che il titolo sia chiuso e che la scena della finale abbia risposta.
+    const due = endingDue(c) && !title.open;
     if (due === !this.ending.hidden) return;
     this.ending.hidden = !due;
     // Sotto il finale la barra non si raggiunge, nemmeno da tastiera o lettore di schermo.

@@ -88,11 +88,22 @@ describe('answerScene', () => {
     expect(r.career.story.bonds.rival).toBe(CAREER.bondLimit);
   });
 
+  it('clamps bonds to the negative limit', () => {
+    const c = pending();
+    const r = answerScene(
+      { ...c, story: { ...c.story, bonds: { coach: 0, rival: -CAREER.bondLimit, press: 0 } } },
+      1,
+    )!;
+    expect(r.career.story.bonds.rival).toBe(-CAREER.bondLimit);
+  });
+
   it('pays money as a share of the stage prize, never below zero', () => {
     const c = pending();
     const rich = answerScene({ ...c, money: 1000 }, 0)!;
     const stage = STAGES.find((s) => s.id === 'rival')!;
-    const cost = Math.round(stage.money * -0.3);
+    const effect = SCENES.find((s) => s.id === 'campetto')!.choices[0]!.effect;
+    if (effect?.kind !== 'money') throw new Error('campetto choice 0 must cost money');
+    const cost = Math.round(stage.money * effect.share);
     expect(rich.outcome.money).toBe(cost);
     expect(rich.career.money).toBe(1000 + cost);
     const poor = answerScene({ ...c, money: 5 }, 0)!;

@@ -364,9 +364,9 @@ export const CAREER = {
   maxSkill: 99,
   /** Con le scarpe si può superare il tetto di allenamento, non questo. */
   maxEffectiveSkill: 100,
-  // Tappa persa: quota del premio pagata comunque. Tappa già vinta e rigiocata: quota del premio.
   // Tetto di ogni rapporto della trama, in positivo e in negativo.
   bondLimit: 8,
+  // Tappa persa: quota del premio pagata comunque. Tappa già vinta e rigiocata: quota del premio.
   lossShare: 0.15,
   replayShare: 0.4,
   // Esercizio: riuscite richieste su `tries` tentativi, punti alla soglia e per ogni riuscita in più.

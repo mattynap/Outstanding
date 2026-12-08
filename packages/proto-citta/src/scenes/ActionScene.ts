@@ -573,7 +573,8 @@ export class ActionScene extends Phaser.Scene {
     }
     const tapped = this.buttons.find((b) => inRect(b.rect, x, y))?.id;
     if (tapped === 'back') {
-      this.scene.start('city');
+      // La scena della trama viene prima della città: la tappa resta vinta comunque.
+      this.scene.start(session.career.story.pending ? 'story' : 'city');
     } else if (tapped === 'start') {
       if (d) this.drill = startDrill(d);
       else this.challenge = startChallenge(c);

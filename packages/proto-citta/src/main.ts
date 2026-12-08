@@ -3,6 +3,7 @@ import { session } from './game/session';
 import { keepStorage, registerOffline } from './platform/offline';
 import { ActionScene } from './scenes/ActionScene';
 import { CityScene } from './scenes/CityScene';
+import { StoryScene } from './scenes/StoryScene';
 import { title } from './ui/title';
 import './ui/ui.css';
 
@@ -16,7 +17,7 @@ new Phaser.Game({
   audio: { noAudio: true },
   input: { activePointers: 3 },
   scale: { mode: Phaser.Scale.RESIZE, width: window.innerWidth, height: window.innerHeight },
-  scene: [CityScene, ActionScene],
+  scene: [CityScene, ActionScene, StoryScene],
 });
 
 title.show();

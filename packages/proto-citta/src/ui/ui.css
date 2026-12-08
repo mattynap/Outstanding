@@ -451,6 +451,7 @@
   box-shadow: 0 3px 0 rgb(0 0 0 / 35%);
   pointer-events: auto;
   overscroll-behavior: contain;
+  outline: none;
 }
 .story-speaker {
   font-size: 0.8125rem;
@@ -468,7 +469,8 @@
   margin: 0;
   font-size: 0.875rem;
   font-weight: 700;
-  color: var(--good);
+  /* Neutro: la riga mescola guadagni e perdite, le frecce dicono il verso. */
+  color: var(--dim);
 }
 .story-choice,
 .story-next {

@@ -1,10 +1,17 @@
 import type { StoryPanel } from '../view/storyView';
 import { button, el } from './dom';
 
+/** Lo spazio libero fra titolo e scheda, in pixel CSS: lì si vede la stanza. */
+export interface StoryGap {
+  top: number;
+  bottom: number;
+}
+
 /** Il pannello della scena: titolo in alto, centro libero (si vede il canvas), battuta e risposte in basso. */
 class StoryUi {
   private root = el('div', 'story');
   private titleEl = el('h2', 'story-title');
+  private gap = el('div', 'story-gap');
   private card = el('div', 'story-card');
 
   onNext: () => void = () => {};
@@ -14,8 +21,10 @@ class StoryUi {
   constructor() {
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-live', 'polite');
-    this.root.append(el('div', 'story-top', this.titleEl), el('div', 'story-gap'), this.card);
+    this.root.append(el('div', 'story-top', this.titleEl), this.gap, this.card);
     this.root.hidden = true;
+    // Il fuoco va alla scheda, non alla prima risposta: nessuna risposta sembra già scelta.
+    this.card.tabIndex = -1;
     document.getElementById('ui')!.append(this.root);
   }
 
@@ -24,6 +33,26 @@ class StoryUi {
   }
 
   show(panel: StoryPanel): void {
+    this.render(panel);
+    this.card.focus({ preventScroll: true });
+  }
+
+  /**
+   * Lo spazio libero più stretto fra i pannelli dati: la stanza si sistema una volta sola e non
+   * salta da un passo all'altro. Tutto avviene prima del disegno: a schermo resta il pannello
+   * mostrato dopo.
+   */
+  measure(panels: readonly StoryPanel[]): StoryGap {
+    let gap: StoryGap = { top: 0, bottom: window.innerHeight };
+    for (const p of panels) {
+      this.render(p);
+      const r = this.gap.getBoundingClientRect();
+      gap = { top: Math.max(gap.top, r.top), bottom: Math.min(gap.bottom, r.bottom) };
+    }
+    return gap;
+  }
+
+  private render(panel: StoryPanel): void {
     this.root.hidden = false;
     this.titleEl.textContent = panel.title;
     this.root.setAttribute('aria-label', panel.title);
@@ -43,16 +72,16 @@ class StoryUi {
         parts.push(b);
       }
     } else if (panel.button) {
-      // Il pulsante di chiusura è quello della reazione: il solo che non apre un passo nuovo.
-      const done = panel.effects !== undefined;
-      parts.push(
-        button('btn btn-main story-next', panel.button, () =>
-          done ? this.onDone() : this.onNext(),
-        ),
-      );
+      const done = panel.final === true;
+      const b = button('btn btn-main story-next', panel.button, () => {
+        // Un solo passo per pulsante, anche col doppio tocco.
+        b.disabled = true;
+        if (done) this.onDone();
+        else this.onNext();
+      });
+      parts.push(b);
     }
     this.card.replaceChildren(...parts);
-    this.card.querySelector('button')?.focus({ preventScroll: true });
   }
 
   hide(): void {

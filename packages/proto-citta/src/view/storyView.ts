@@ -18,6 +18,8 @@ export interface StoryPanel {
   choices?: { index: number; label: string }[];
   effects?: string;
   button?: string;
+  /** Vero solo nella reazione: il pulsante chiude la scena invece di aprire il passo dopo. */
+  final?: boolean;
 }
 
 // Frecce come simboli: le parole (nomi dei rapporti e delle abilità) vengono da `src/text/`.
@@ -75,6 +77,7 @@ export function storyPanel(
         line: text.reactions[outcome?.choice ?? 0]!,
         effects: outcome ? outcomeLine(outcome) : '',
         button: STORY_UI.go,
+        final: true,
       };
   }
 }

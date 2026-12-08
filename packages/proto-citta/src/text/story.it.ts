@@ -217,3 +217,15 @@ export const STORY_UI: {
     },
   },
 };
+
+/** Scritte in pixel sopra le scene: solo lettere maiuscole, spazi e punto esclamativo. */
+export const STORY_SIGNS = {
+  ring: 'DLIN DLIN!',
+  viral: 'VIRALE!',
+  call: 'DRIN DRIN!',
+  outburst: 'SFOGO!',
+  zero: 'ZERO!',
+  champion: 'CAMPIONISSIMO!',
+  arrivals: 'BENTORNATO!',
+  final: 'FINALE!',
+} as const;

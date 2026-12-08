@@ -7,8 +7,15 @@ export type Track = <T extends Phaser.GameObjects.GameObject>(o: T) => T;
  * Strumenti di regia comuni alle scene. Con movimento ridotto ogni passo si applica subito,
  * nell'ordine in cui è scritto: resta solo il fotogramma finale, senza effetti.
  */
-export function director(scene: Phaser.Scene, still: boolean, track: Track, zoom: number) {
+export function director(
+  scene: Phaser.Scene,
+  still: boolean,
+  track: Track,
+  zoom: number | (() => number),
+) {
   const cam = scene.cameras.main;
+  // Lo zoom può cambiare a scena aperta (rotazione, tastiera): si legge al momento del colpo.
+  const zoomNow = () => (typeof zoom === 'number' ? zoom : zoom());
   const at = (ms: number, fn: () => void) => {
     if (still) fn();
     else scene.time.delayedCall(ms, fn);
@@ -83,8 +90,8 @@ export function director(scene: Phaser.Scene, still: boolean, track: Track, zoom
       cam.flash(strong ? 180 : 90, 255, 250, 225);
       cam.shake(strong ? 320 : 160, strong ? 0.012 : 0.006);
       if (strong) {
-        cam.zoomTo(zoom * 1.12, 260, 'Quad.easeOut');
-        scene.time.delayedCall(1300, () => cam.zoomTo(zoom, 500, 'Sine.easeInOut'));
+        cam.zoomTo(zoomNow() * 1.12, 260, 'Quad.easeOut');
+        scene.time.delayedCall(1300, () => cam.zoomTo(zoomNow(), 500, 'Sine.easeInOut'));
       }
     });
   return { at, move, loop, hitStop, banner, impact };

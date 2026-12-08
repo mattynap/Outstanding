@@ -36,6 +36,7 @@ describe('storyView', () => {
     expect(p.speaker).toBe(CAST_TEXT.coach);
     expect(p.button).toBe(STORY_UI.next);
     expect(p.choices).toBeUndefined();
+    expect(p.final).toBeUndefined();
   });
 
   it('sceglie la versione fredda se il rapporto di openBy è negativo', () => {
@@ -78,6 +79,10 @@ describe('storyView', () => {
     expect(p.line).toBe(STORY_TEXT.bell.reactions[1]);
     expect(p.effects).toBe(outcomeLine(o));
     expect(p.button).toBe(STORY_UI.go);
+    // Solo la reazione chiude la scena, anche quando non è cambiato niente.
+    expect(p.final).toBe(true);
+    const none: StoryOutcome = { scene: 'bell', choice: 0, bonds: {}, money: 0 };
+    expect(storyPanel(scene('bell'), newStory(), 'react', none).final).toBe(true);
   });
 
   it('outcomeLine: rapporti, soldi e abilità cambiati', () => {

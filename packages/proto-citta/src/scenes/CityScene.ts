@@ -91,6 +91,8 @@ export class CityScene extends Phaser.Scene {
   private near: PlaceDef | undefined;
   private goal: PlaceId = 'pitch';
   private reducedMotion = false;
+  /** Vero dopo aver chiesto il passaggio alla scena della trama: la città non si aggiorna più. */
+  private leaving = false;
 
   private player!: Phaser.GameObjects.Image;
   private shadow!: Phaser.GameObjects.Graphics;
@@ -116,6 +118,7 @@ export class CityScene extends Phaser.Scene {
     this.near = undefined;
     this.move = { x: 0, y: 0 };
     this.locks.clear();
+    this.leaving = false;
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     this.drawGround();
@@ -170,6 +173,7 @@ export class CityScene extends Phaser.Scene {
     const stop = session.onChange(() => this.refreshCareer());
     this.refreshCareer();
     this.checkDoor();
+    this.storyDue();
 
     if (import.meta.env.DEV) {
       (window as unknown as { __city?: unknown }).__city = {
@@ -196,6 +200,8 @@ export class CityScene extends Phaser.Scene {
       window.removeEventListener('pagehide', release);
       document.removeEventListener('visibilitychange', release);
       session.cityPos = { ...this.pos };
+      // A città ferma (scena della trama aperta) «nuova carriera» non deve muovere una scena spenta.
+      title.onNew = () => {};
       hud.unmount();
       this.input.off('pointerdown', this.onDown, this);
       this.input.off('pointermove', this.onMove, this);
@@ -205,6 +211,8 @@ export class CityScene extends Phaser.Scene {
   }
 
   override update(_time: number, deltaMs: number): void {
+    // Una scena in attesa si apre appena il titolo è chiuso: all'avvio o dopo «Continua».
+    if (this.leaving || this.storyDue()) return;
     // Una scheda aperta ferma il giocatore: il pollice sta scorrendo un elenco.
     if (hud.sheetOpen && this.stick) this.stick = undefined;
     this.move = this.stick
@@ -255,6 +263,15 @@ export class CityScene extends Phaser.Scene {
     this.vel = { x: 0, y: 0 };
     this.followCamera(1);
     this.checkDoor();
+  }
+
+  /** Con una scena della trama in attesa la città non si usa: si passa prima dalla scena. */
+  private storyDue(): boolean {
+    if (this.leaving) return true;
+    if (title.open || !session.career.story.pending) return false;
+    this.leaving = true;
+    this.scene.start('story');
+    return true;
   }
 
   private refreshCareer(): void {

@@ -162,15 +162,18 @@ const LOCKERS = [40, 70, 100, 130] as const;
 
 /** Scarpino infangato visto di lato, punta a destra: tomaia chiara, suola nera, fango. */
 function boot(p: Pix, x0: number, y0: number, rnd: () => number) {
-  const rows = ['.###....', '.#####..', '########'];
+  // Tomaia alta due righe con i lacci, fascia, suola nera coi tacchetti: si legge anche nel buio.
+  const rows = ['..###....', '.######..', '#########', '#########'];
   rows.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
       if (row[x] !== '#') continue;
-      const mud = rnd() < (y === 2 ? 0.5 : 0.18);
-      p.set(x0 + x, y0 + y, mud ? 0x6b5434 : y === 2 ? 0x1b1b1f : x === 3 ? 0x1b1b1f : 0xd9d4c8);
+      const mud = rnd() < (y === 3 ? 0.35 : y === 2 ? 0.2 : 0.08);
+      let c = y === 3 ? 0x1b1b1f : y === 2 ? 0xb9b2a6 : y === 0 ? 0xfbf8f0 : 0xeeeae0;
+      if (y === 1 && (x === 3 || x === 5)) c = 0x1b1b1f;
+      p.set(x0 + x, y0 + y, mud ? 0x6b5434 : c);
     }
   });
-  for (let x = 0; x < 8; x += 2) p.set(x0 + x, y0 + 3, 0x8a8f9a);
+  for (let x = 1; x < 9; x += 2) p.set(x0 + x, y0 + 4, 0x8a8f9a);
 }
 
 function paintLocker(ours: number): Pix {
@@ -269,8 +272,8 @@ function paintLocker(ours: number): Pix {
       fill(p, x0 + 12, 22, 4, 2, shade(shirt, 0.6));
       fill(p, x0 + 14 + 3, 24, 1, 10, shade(shirt, 0.88));
     }
-    boot(p, x0 + 4, 57, rnd);
-    boot(p, x0 + 15, 57, rnd);
+    boot(p, x0 + 3, 56, rnd);
+    boot(p, x0 + 15, 56, rnd);
   }
   // Asciugamano umido buttato sull'anta dell'ultimo armadietto: gocciola.
   fill(p, 132, 5, 13, 3, (x, y) => (y === 5 ? 0xb9d6e2 : x % 3 === 0 ? 0x7ea4b6 : 0x9cc2d4));
@@ -462,8 +465,11 @@ function paintStudio(ours: number): Pix {
     for (let x = 16; x < 144; x++) if (dither(x, y) < 0.35) p.set(x, y, 0xc9d6e6);
   fill(p, 0, 93, ROOM_W, 3, (x) => (x % 16 === 0 ? 0x9aa3ac : 0xb9c1c8));
   // Sul bancone: fogli annotati, auricolare col filo arricciato, tazza macchiata.
-  fill(p, 27, 64, 13, 4, (_x, y) => (y === 67 ? 0xd9dde2 : 0xfbfbf6));
-  fill(p, 33, 65, 12, 3, (x, y) => (y === 67 || x === 44 ? 0xd9dde2 : 0xfbfbf6));
+  // Fogli color carta, col bordo in ombra: sul bancone bianco si staccano.
+  fill(p, 26, 63, 15, 6, (x, y) => (y === 68 || x === 26 ? 0x8a8f9a : 0xf3ead2));
+  fill(p, 32, 64, 14, 5, (x, y) =>
+    y === 68 || x === 45 ? 0x8a8f9a : y === 67 ? 0xd9cfb4 : 0xf6efdc,
+  );
   for (const [x, y, w] of [
     [28, 65, 5],
     [35, 66, 7],
@@ -478,6 +484,8 @@ function paintStudio(ours: number): Pix {
   for (let i = 0; i < 9; i++)
     p.set(105 + i, 64 + (i % 3 === 1 ? -1 : 0), i % 2 ? 0x9aa3ac : 0x6f777e);
   fill(p, 118, 66, 9, 1, 0xb9c1c8);
+  // Tazza col contorno scuro: bianca sul bianco si perdeva.
+  fill(p, 118, 58, 8, 8, 0x1a2340);
   fill(p, 119, 59, 6, 6, (x, y) => (x === 124 ? 0xc9c1b4 : y === 59 ? 0x5a3820 : 0xf2efe6));
   fill(p, 125, 60, 2, 3, (_x, y) => (y === 61 ? 0x1a2340 : 0xc9c1b4));
   p.set(121, 60, 0x8a5a36);
@@ -693,12 +701,20 @@ function paintStreet(ours: number): Pix {
     p.set(x + 2, 62, 0x5a8a3a);
   }
   // Porta disegnata a vernice sul muretto, sbiadita e colata.
-  const paint = 0xd6d0c2;
-  for (let x = 64; x <= 97; x++) if (dither(x, 54) < 0.8) p.set(x, 54, paint);
-  for (const px of [64, 97])
-    for (let y = 54; y < 62; y++) if (dither(px, y) < 0.85) p.set(px, y, paint);
-  for (let y = 56; y < 61; y += 2)
-    for (let x = 66; x < 96; x += 3) if (dither(x, y) < 0.35) p.set(x, y, 0xaca598);
+  // Pali e traversa pieni, due pixel, con l'ombra della vernice sotto: si legge da lontano.
+  const paint = 0xf0ece0;
+  const under = 0x9a9486;
+  for (let x = 63; x <= 98; x++) {
+    p.set(x, 54, paint);
+    p.set(x, 55, dither(x, 55) < 0.85 ? paint : under);
+  }
+  for (const px of [63, 97])
+    for (let y = 54; y < 62; y++) {
+      p.set(px, y, paint);
+      p.set(px + 1, y, dither(px + 1, y) < 0.8 ? paint : under);
+    }
+  for (let y = 57; y < 61; y += 2)
+    for (let x = 66; x < 96; x += 3) if (dither(x, y) < 0.6) p.set(x, y, 0xc4beb0);
   p.set(71, 55, paint);
   p.set(71, 56, paint);
   p.set(88, 55, paint);

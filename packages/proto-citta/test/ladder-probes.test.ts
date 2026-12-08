@@ -149,7 +149,8 @@ describe('carriera giocata azione per azione', () => {
   it.each([true, false])(
     'rispondendo a ogni scena (si allena: %s) la trama si chiude con le diciannove scene in ordine',
     (prepares) => {
-      const { career, due } = playLadder(prepares, 60);
+      const { career, due, lost } = playLadder(prepares, 60);
+      expect(lost).toEqual([]);
       expect(goalReached(career)).toBe(true);
       const ids = SCENES.map((x) => x.id);
       expect(due).toEqual(ids);

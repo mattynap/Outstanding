@@ -40,8 +40,8 @@ export const STORY_TEXT: Record<SceneId, SceneText> = {
   delivery: {
     title: 'Consegna fatta, ma senza sorriso',
     open: {
-      warm: 'Bertazzi indica la busta sul muretto. «Il pallone l’hai recapitato, ma nemmeno un sorriso? Qui aspettavano anche la ricevuta.»',
-      cold: 'Bertazzi indica la busta sul muretto, senza sorridere. «Hai recapitato il pallone e basta. Qui aspettavano anche un grazie, oltre alla ricevuta.»',
+      warm: 'Bertazzi indica la busta sul muretto. «Il pallone l’hai consegnato, ma senza un sorriso. Qui aspettavano la ricevuta e un grazie.»',
+      cold: 'Bertazzi indica la busta sul muretto, senza sorridere. «Il pallone l’hai consegnato, e basta. Qui aspettavano la ricevuta e un grazie, non il muso lungo.»',
     },
     second: 'Un cronista del giornalino si appoggia al muretto, penna in mano. Aspetta di sapere cosa scrivere di te.',
     choices: [
@@ -65,8 +65,8 @@ export const STORY_TEXT: Record<SceneId, SceneText> = {
       'Niente posa, torni a lavorare sui piedi',
     ],
     reactions: [
-      'Dario stringe il gruppo attorno alla coppa e prenota la prima copia. La foto, stavolta, sta larga.',
-      'La foto gira per tutto il quartiere prima di cena. Dario ti abbassa il braccio, senza sorridere.',
+      'Dario stringe il gruppo attorno alla coppa e prenota la prima copia. La foto, stavolta, li contiene tutti.',
+      'La foto gira nelle chat del quartiere. Dario ti abbassa il braccio, senza sorridere.',
       'Dario fotografa il tuo posto vuoto. Tu riparti a dribblare fra due bottiglie, mentre la foto resta incompleta.',
     ],
   },
@@ -98,7 +98,7 @@ export const STORY_TEXT: Record<SceneId, SceneText> = {
     second: 'Bertazzi entra e si ferma davanti ai calzettoni. Alza un sopracciglio, poi guarda te.',
     choices: [
       '«Ne compro un paio anche al Mister»',
-      '«Domani li metto alle mani»',
+      '«Domani li indosso. Anche sulle mani.»',
       'Li riponi e prepari gli esercizi',
     ],
     reactions: [
@@ -154,7 +154,7 @@ export const STORY_TEXT: Record<SceneId, SceneText> = {
       '«Tre domande tecniche, poi torno dal Mister»',
     ],
     reactions: [
-      'Moscardi ti lascia parlare. Perdi il compenso della breve promozione concordata, ma in paese si commuovono.',
+      'Moscardi ti lascia parlare. Il saluto non era in scaletta e salta un piccolo compenso, ma in paese si commuovono.',
       'Moscardi chiude il collegamento in malo modo. Salvemini ti porta all’incontro promozionale, stavolta pagato.',
       'Salvemini controlla l’orologio. Moscardi rinuncia alla sua ultima rima, e il Mister, sentita la radio, apprezza.',
     ],
@@ -169,7 +169,7 @@ export const STORY_TEXT: Record<SceneId, SceneText> = {
     choices: [
       '«Offro il primo giro alla squadra»',
       '«Pago col prossimo titolo, segni pure»',
-      '«Salto il dolce, finanzio una seduta tecnica»',
+      '«Salto il dolce, vado a tirare»',
     ],
     reactions: [
       'Bertazzi chiama gli altri al tavolo. Salvemini raccoglie lo scontrino e non commenta.',
@@ -202,10 +202,10 @@ export const STORY_TEXT: Record<SceneId, SceneText> = {
       warm: 'Bertazzi collega col gesso una scarpa a una stella, sulla lavagna mobile. «La strada non si accorcia guardando in alto. Chi viene a spostare i coni?»',
       cold: 'Bertazzi collega col gesso una scarpa a una stella, senza voltarsi. «La strada non si accorcia guardando in alto. I coni li sposti tu, o hai di meglio?»',
     },
-    second: 'Dario, in tuta, aspetta accanto ai coni. Guarda la lavagna, poi guarda te.',
+    second: 'Dario, in tuta, aspetta accanto ai coni. Fuori dal cancello aspetta un cronista. Guarda la lavagna, poi guarda te.',
     choices: [
       '«Li sposto con Dario, saltiamo l’intervista»',
-      '«Disegni anche dove parcheggeremo la coppa»',
+      '«Mister, disegni anche dove parcheggeremo la coppa»',
       '«Pago una seduta, lavoriamo sugli appoggi»',
     ],
     reactions: [
@@ -221,7 +221,7 @@ export const STORY_TEXT: Record<SceneId, SceneText> = {
     choices: [
       '«Pago un tavolo anche per gli avversari»',
       '«Fotografa: la coppa mangia prima di tutti»',
-      '«Una foto allo sponsor, poi mangiamo»',
+      '«Una foto per lo sponsor, poi mangiamo»',
     ],
     reactions: [
       'Dario sposta la coppa per fare posto ai piatti. Gli avversari, al tavolo accanto, alzano il bicchiere.',
@@ -248,10 +248,10 @@ export const STORY_TEXT: Record<SceneId, SceneText> = {
     ],
   },
   replay: {
-    title: 'L’ottava versione dello stesso passaggio',
+    title: 'La settima versione dello stesso passaggio',
     open: {
       warm: 'Moscardi ferma un’animazione tattica, già coperta di frecce. «Con questa spiegazione siamo alla settima versione dello stesso passaggio. All’ottava entra anche il cameraman.»',
-      cold: 'Moscardi ferma un’animazione tattica coperta di frecce, e ti guarda storto. «Settima versione dello stesso passaggio. Dicono sia colpa tua; all’ottava sarà colpa del cameraman.»',
+      cold: 'Moscardi ferma un’animazione tattica coperta di frecce, e ti guarda storto. «Settima versione dello stesso passaggio, e dicono che lo sbagli tu. All’ottava entra anche il cameraman.»',
     },
     second: 'Bertazzi, seduto accanto, tiene il pennarello. La spia rossa è accesa: lo studio aspetta una tua mossa.',
     choices: [
@@ -293,7 +293,7 @@ export const STORY_TEXT: Record<SceneId, SceneText> = {
     second: 'Salvemini sistema due pennarelli sul tavolo. Fuori, i fotografi aspettano che qualcuno firmi.',
     choices: [
       '«Scrivo: per chi ci apriva il cancello»',
-      '«Scrivo il mio nome grande così»',
+      '«Scrivo il mio nome, a lettere enormi»',
       '«Uno spazio allo sponsor, compenso alla firma»',
     ],
     reactions: [
@@ -351,7 +351,7 @@ export const STORY_TEXT: Record<SceneId, SceneText> = {
     second: 'Sul podio salgono tutti: Bertazzi, Dario, Salvemini. I pannelli si spengono uno alla volta, le telecamere aspettano te.',
     choices: [
       '«Mister, venga qui: questo posto è suo»',
-      '«Tino, ne manca una: quella per Dario»',
+      '«Annuncia anche il secondo posto di Dario»',
       '«Pago una copia del trofeo per Dario»',
     ],
     reactions: [

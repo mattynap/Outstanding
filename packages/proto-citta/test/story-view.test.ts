@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { SCENES } from '../src/sim/career/story-content';
 import { newStory, sceneById, type StoryOutcome } from '../src/sim/career/story';
 import { endingStory, nextStep, outcomeLine, storyPanel, type StoryStep } from '../src/view/storyView';
 import { CAST_TEXT, STORY_TEXT, STORY_UI } from '../src/text/story.it';
@@ -19,13 +20,17 @@ describe('storyView', () => {
     expect(nextStep(scene('bell'), 'react')).toBeUndefined();
   });
 
-  it('ogni scena ha la sua seconda battuta e un parlante che è nel cast', () => {
-    for (const id of ['delivery', 'connection', 'echo', 'pasta']) {
-      expect(walk(id)).toEqual(['open', 'second', 'choose', 'react']);
-      const sc = scene(id);
-      expect(storyPanel(sc, newStory(), 'open').speaker).toBe(CAST_TEXT[sc.cast[0]!]);
-    }
-    expect(storyPanel(scene('connection'), newStory(), 'open').speaker).toBe(CAST_TEXT.pundit);
+  it('ogni scena ha la seconda battuta e il parlante atteso', () => {
+    for (const sc of SCENES) expect(walk(sc.id), sc.id).toEqual(['open', 'second', 'choose', 'react']);
+    const expected: Record<string, string> = {
+      delivery: 'Aldo Bertazzi',
+      selfie: 'Dario Ferrante',
+      connection: 'Tino Moscardi',
+      receipt: 'Gigi Salvemini',
+      echo: 'Tino Moscardi',
+    };
+    for (const [id, name] of Object.entries(expected))
+      expect(storyPanel(scene(id), newStory(), 'open').speaker, id).toBe(name);
   });
 
   it('echo: il rapporto con la Stampa sceglie la versione della prima battuta', () => {

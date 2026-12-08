@@ -195,8 +195,8 @@ Dopo: L’osservatore (`scout`) · Luogo: street · Parla: Aldo Bertazzi · Font
 
 **Prima battuta** (cambia con il rapporto Mister)
 
-- **Mister ≥ 0:** Bertazzi indica la busta sul muretto. «Il pallone l’hai recapitato, ma nemmeno un sorriso? Qui aspettavano anche la ricevuta.»
-- **Mister < 0:** Bertazzi indica la busta sul muretto, senza sorridere. «Hai recapitato il pallone e basta. Qui aspettavano anche un grazie, oltre alla ricevuta.»
+- **Mister ≥ 0:** Bertazzi indica la busta sul muretto. «Il pallone l’hai consegnato, ma senza un sorriso. Qui aspettavano la ricevuta e un grazie.»
+- **Mister < 0:** Bertazzi indica la busta sul muretto, senza sorridere. «Il pallone l’hai consegnato, e basta. Qui aspettavano la ricevuta e un grazie, non il muso lungo.»
 
 **Seconda battuta**
 
@@ -222,8 +222,8 @@ Dopo: Torneo del campetto (`street_cup`) · Luogo: street · Parla: Dario Ferran
 
 | Risposta | Voce | Effetto | Reazione |
 |---|---|---|---|
-| «Pago le stampe, una per ciascuno» | Cuore (Bandiera) | Rivale ▲ · Soldi −10% del premio della tappa | Dario stringe il gruppo attorno alla coppa e prenota la prima copia. La foto, stavolta, sta larga. |
-| «Scatta mentre alzo la coppa sopra Dario» | Provocazione (Ribelle) | Rivale ▼ · Stampa ▲ | La foto gira per tutto il quartiere prima di cena. Dario ti abbassa il braccio, senza sorridere. |
+| «Pago le stampe, una per ciascuno» | Cuore (Bandiera) | Rivale ▲ · Soldi −10% del premio della tappa | Dario stringe il gruppo attorno alla coppa e prenota la prima copia. La foto, stavolta, li contiene tutti. |
+| «Scatta mentre alzo la coppa sopra Dario» | Provocazione (Ribelle) | Rivale ▼ · Stampa ▲ | La foto gira nelle chat del quartiere. Dario ti abbassa il braccio, senza sorridere. |
 | Niente posa, torni a lavorare sui piedi | Mestiere (Professionista) | Rivale ▼ · Dribbling +1 | Dario fotografa il tuo posto vuoto. Tu riparti a dribblare fra due bottiglie, mentre la foto resta incompleta. |
 
 ## 11. I calzettoni decidono la formazione
@@ -242,7 +242,7 @@ Dopo: Giovanili: esordio (`youth_1`) · Luogo: locker · Parla: Dario Ferrante �
 | Risposta | Voce | Effetto | Reazione |
 |---|---|---|---|
 | «Ne compro un paio anche al Mister» | Cuore (Bandiera) | Rivale ▲ · Soldi −10% del premio della tappa | Dario ride. Bertazzi infila i calzettoni nuovi nel cassetto dei ricambi, e non dice niente. |
-| «Domani li metto alle mani» | Provocazione (Ribelle) | Mister ▼ · Rivale ▲ | Dario applaude. Bertazzi libera la lavagna senza partecipare, con un’occhiata che pesa più di una multa. |
+| «Domani li indosso. Anche sulle mani.» | Provocazione (Ribelle) | Mister ▼ · Rivale ▲ | Dario applaude. Bertazzi libera la lavagna senza partecipare, con un’occhiata che pesa più di una multa. |
 | Li riponi e prepari gli esercizi | Mestiere (Professionista) | Rivale ▼ · Passaggio +1 | Dario recupera i calzettoni, deluso. Bertazzi ti passa i coni: per oggi la formazione la decidono gli esercizi. |
 
 ## 12. Sole o nuvola, scegli tu
@@ -278,7 +278,7 @@ Dopo: Provino in provincia (`pro_trial`) · Luogo: press · Parla: Tino Moscardi
 
 | Risposta | Voce | Effetto | Reazione |
 |---|---|---|---|
-| «Saluto chi mi accompagnava agli allenamenti» | Cuore (Bandiera) | Stampa ▲ · Soldi −10% del premio della tappa | Moscardi ti lascia parlare. Perdi il compenso della breve promozione concordata, ma in paese si commuovono. |
+| «Saluto chi mi accompagnava agli allenamenti» | Cuore (Bandiera) | Stampa ▲ · Soldi −10% del premio della tappa | Moscardi ti lascia parlare. Il saluto non era in scaletta e salta un piccolo compenso, ma in paese si commuovono. |
 | «Prima il provino, poi il vostro teatrino» | Provocazione (Ribelle) | Stampa ▼ · Soldi +20% del premio della tappa | Moscardi chiude il collegamento in malo modo. Salvemini ti porta all’incontro promozionale, stavolta pagato. |
 | «Tre domande tecniche, poi torno dal Mister» | Mestiere (Professionista) | Mister ▲ · Stampa ▼ | Salvemini controlla l’orologio. Moscardi rinuncia alla sua ultima rima, e il Mister, sentita la radio, apprezza. |
 
@@ -299,7 +299,7 @@ Dopo: Provincia: prima giornata (`pro_1`) · Luogo: trattoria · Parla: Gigi Sal
 |---|---|---|---|
 | «Offro il primo giro alla squadra» | Cuore (Bandiera) | Mister ▲ · Soldi −20% del premio della tappa | Bertazzi chiama gli altri al tavolo. Salvemini raccoglie lo scontrino e non commenta. |
 | «Pago col prossimo titolo, segni pure» | Provocazione (Ribelle) | Mister ▼ · Stampa ▲ | Salvemini paga davvero. La tua promessa finisce sul giornale locale, con tanto di cifra sbagliata. |
-| «Salto il dolce, finanzio una seduta tecnica» | Mestiere (Professionista) | Stampa ▼ · Tiro +1 | Nessuno ti fa una domanda, nessuno scrive una riga. Il pomeriggio lavori sulle conclusioni, a stomaco quasi pieno. |
+| «Salto il dolce, vado a tirare» | Mestiere (Professionista) | Stampa ▼ · Tiro +1 | Nessuno ti fa una domanda, nessuno scrive una riga. Il pomeriggio lavori sulle conclusioni, a stomaco quasi pieno. |
 
 ## 15. La stella sulla lavagna
 
@@ -312,12 +312,12 @@ Dopo: Provincia: scontro diretto (`pro_3`) · Luogo: locker · Parla: Aldo Berta
 
 **Seconda battuta**
 
-- Dario, in tuta, aspetta accanto ai coni. Guarda la lavagna, poi guarda te.
+- Dario, in tuta, aspetta accanto ai coni. Fuori dal cancello aspetta un cronista. Guarda la lavagna, poi guarda te.
 
 | Risposta | Voce | Effetto | Reazione |
 |---|---|---|---|
 | «Li sposto con Dario, saltiamo l’intervista» | Cuore (Bandiera) | Rivale ▲ · Stampa ▼ | Dario prende metà dei coni. Il cronista, fuori dal cancello, riparte da solo. |
-| «Disegni anche dove parcheggeremo la coppa» | Provocazione (Ribelle) | Mister ▼ · Stampa ▲ | Dario fotografa la lavagna. Bertazzi cancella la stella col dorso della mano. |
+| «Mister, disegni anche dove parcheggeremo la coppa» | Provocazione (Ribelle) | Mister ▼ · Stampa ▲ | Dario fotografa la lavagna. Bertazzi cancella la stella col dorso della mano. |
 | «Pago una seduta, lavoriamo sugli appoggi» | Mestiere (Professionista) | Mister ▲ · Soldi −20% del premio della tappa · Passaggio +1 | Bertazzi sostituisce lo slogan con tre movimenti da provare. Per oggi, i coni li sposta lui. |
 
 ## 16. Il piatto gira, la coppa resta
@@ -336,16 +336,16 @@ Dopo: Coppa di provincia (`province_cup`) · Luogo: trattoria · Parla: Dario Fe
 |---|---|---|---|
 | «Pago un tavolo anche per gli avversari» | Cuore (Bandiera) | Rivale ▲ · Soldi −20% del premio della tappa | Dario sposta la coppa per fare posto ai piatti. Gli avversari, al tavolo accanto, alzano il bicchiere. |
 | «Fotografa: la coppa mangia prima di tutti» | Provocazione (Ribelle) | Rivale ▼ · Stampa ▲ | Salvemini inoltra la foto. Dario serve gli altri e non ti aspetta. |
-| «Una foto allo sponsor, poi mangiamo» | Mestiere (Professionista) | Stampa ▼ · Soldi +20% del premio della tappa | Arriva il compenso. Il cronista, arrivato tardi, trova soltanto piatti vuoti. |
+| «Una foto per lo sponsor, poi mangiamo» | Mestiere (Professionista) | Stampa ▼ · Soldi +20% del premio della tappa | Arriva il compenso. Il cronista, arrivato tardi, trova soltanto piatti vuoti. |
 
-## 17. L’ottava versione dello stesso passaggio
+## 17. La settima versione dello stesso passaggio
 
 Dopo: Massima serie: big match (`top_2`) · Luogo: tv · Parla: Tino Moscardi · Fonte: C33, «Il replay che alimenta il dibattito infinito», catalogo riga 106
 
 **Prima battuta** (cambia con il rapporto Stampa)
 
 - **Stampa ≥ 0:** Moscardi ferma un’animazione tattica, già coperta di frecce. «Con questa spiegazione siamo alla settima versione dello stesso passaggio. All’ottava entra anche il cameraman.»
-- **Stampa < 0:** Moscardi ferma un’animazione tattica coperta di frecce, e ti guarda storto. «Settima versione dello stesso passaggio. Dicono sia colpa tua; all’ottava sarà colpa del cameraman.»
+- **Stampa < 0:** Moscardi ferma un’animazione tattica coperta di frecce, e ti guarda storto. «Settima versione dello stesso passaggio, e dicono che lo sbagli tu. All’ottava entra anche il cameraman.»
 
 **Seconda battuta**
 
@@ -373,7 +373,7 @@ Dopo: Sfida scudetto (`title`) · Luogo: locker · Parla: Dario Ferrante · Font
 | Risposta | Voce | Effetto | Reazione |
 |---|---|---|---|
 | «Scrivo: per chi ci apriva il cancello» | Cuore (Bandiera) | Rivale ▲ · Soldi −10% del premio della tappa | Paghi la stampa. Dario chiama il custode e gli consegna la maglia di persona. |
-| «Scrivo il mio nome grande così» | Provocazione (Ribelle) | Rivale ▼ · Stampa ▲ | I fotografi si avvicinano. Dario lascia cadere il pennarello e si volta. |
+| «Scrivo il mio nome, a lettere enormi» | Provocazione (Ribelle) | Rivale ▼ · Stampa ▲ | I fotografi si avvicinano. Dario lascia cadere il pennarello e si volta. |
 | «Uno spazio allo sponsor, compenso alla firma» | Mestiere (Professionista) | Stampa ▼ · Soldi +20% del premio della tappa | Salvemini chiude l’accordo in un minuto. I cronisti rinunciano alla dedica personale e passano oltre. |
 
 ## 19. Il podio parla tre volte
@@ -392,5 +392,5 @@ Dopo: Finale mondiale (`final`) · Luogo: podium · Parla: Tino Moscardi · Font
 | Risposta | Voce | Effetto | Reazione |
 |---|---|---|---|
 | «Mister, venga qui: questo posto è suo» | Cuore (Bandiera) | Mister ▲ · Stampa ▼ | Bertazzi sale e tiene la coppa con te. Le telecamere perdono il tuo primo piano, ma il Mister lo nota. |
-| «Tino, ne manca una: quella per Dario» | Provocazione (Ribelle) | Rivale ▼ · Stampa ▲ | Moscardi riprende fiato. Dario incrocia le braccia sotto il palco e non risponde. |
+| «Annuncia anche il secondo posto di Dario» | Provocazione (Ribelle) | Rivale ▼ · Stampa ▲ | Moscardi riprende fiato. Dario incrocia le braccia sotto il palco e non risponde. |
 | «Pago una copia del trofeo per Dario» | Mestiere (Professionista) | Rivale ▲ · Soldi −20% del premio della tappa | Salvemini prende nota. Dario sale a reggere l’originale insieme a te, e per una volta non dice niente. |

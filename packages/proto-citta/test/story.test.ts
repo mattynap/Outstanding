@@ -42,7 +42,7 @@ describe('SCENES', () => {
       (c.effects ?? []).reduce((n, e) => n + (e.kind === 'money' ? e.share : 0), 0),
       (c.effects ?? []).some((e) => e.kind === 'skill') ? 1 : 0,
     ];
-    for (const scene of SCENES.filter((s) => NEW_SCENES.includes(s.id))) {
+    for (const scene of SCENES) {
       const v = scene.choices.map(vector);
       for (const [i, a] of v.entries()) {
         for (const [j, b] of v.entries()) {

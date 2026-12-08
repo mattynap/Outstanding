@@ -172,10 +172,13 @@ export function kit(scene: Phaser.Scene, place: PlaceKind, tools: Tools, still: 
   };
   const mark = (x: number, y: number) =>
     later(0, () => {
-      const m = scene.add
-        .image(x, y, textTexture(scene, '!', GOLD))
-        .setDepth(60)
-        .setScale(2);
+      // Segno di scena: se il passo cambia prima dei 900 ms lo toglie `cut`.
+      const m = trackSign(
+        scene.add
+          .image(x, y, textTexture(scene, '!', GOLD))
+          .setDepth(60)
+          .setScale(2),
+      );
       move(m, { y: y - 3 }, 160, 0, 'Back.easeOut');
       later(900, () => m.destroy());
     });
@@ -190,7 +193,8 @@ export function kit(scene: Phaser.Scene, place: PlaceKind, tools: Tools, still: 
   /** Lampo di una macchina fotografica: compare e si spegne `times` volte. */
   const flashAt = (x: number, y: number, times = 1, delay = 0) =>
     later(delay, () => {
-      const f = keep(scene.add.image(x, y, 'prop-flash').setDepth(70));
+      // Segno, non attore: `cut` ne ferma il tween e lo toglie, invece di lasciarlo acceso a metà.
+      const f = trackSign(scene.add.image(x, y, 'prop-flash').setDepth(70));
       if (still) {
         f.destroy();
         return;
@@ -218,6 +222,8 @@ export function kit(scene: Phaser.Scene, place: PlaceKind, tools: Tools, still: 
     scene,
     still,
     ...tools,
+    /** Come quello del regista, ma un passo nuovo annulla i colpi non ancora partiti. */
+    impact: (strong: boolean, delay: number) => later(delay, () => tools.impact(strong, 0)),
     later,
     clearSigns,
     cut,

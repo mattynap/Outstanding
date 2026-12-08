@@ -168,7 +168,8 @@ export function finishMatch(
     ladder: advanced ? c.ladder + 1 : c.ladder,
     record: { ...c.record, [stage.id]: { played: old.played + 1, won: old.won + (won ? 1 : 0) } },
     trophies: trophy ? [...c.trophies, trophy] : c.trophies,
-    story: scene && !c.story.pending ? { ...c.story, pending: scene } : c.story,
+    // `canPlay` esclude già le partite con una scena in sospeso: qui non c'è nulla da sovrascrivere.
+    story: scene ? { ...c.story, pending: scene } : c.story,
     totals: {
       ...c.totals,
       matches: c.totals.matches + 1,

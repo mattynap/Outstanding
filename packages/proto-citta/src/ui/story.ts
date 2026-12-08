@@ -50,6 +50,7 @@ class StoryUi {
       label: this.root.getAttribute('aria-label'),
       children: [...this.card.childNodes],
       scroll: this.card.scrollTop,
+      focus: document.activeElement,
     };
     // Si misura col vuoto elastico: lo spazio riservato alla stanza lo fissa solo `reserve`.
     this.gap.style.flex = '';
@@ -65,6 +66,10 @@ class StoryUi {
     else this.root.setAttribute('aria-label', saved.label);
     this.card.replaceChildren(...saved.children);
     this.card.scrollTop = saved.scroll;
+    // Staccare i nodi toglie il fuoco: chi usa la tastiera lo ritrova sullo stesso pulsante.
+    const f = saved.focus;
+    if (f instanceof HTMLElement && f !== document.activeElement && this.card.contains(f))
+      f.focus({ preventScroll: true });
     return gap;
   }
 

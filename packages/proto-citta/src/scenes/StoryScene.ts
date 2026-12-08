@@ -89,6 +89,8 @@ export class StoryScene extends Phaser.Scene {
       (window as unknown as { __story?: unknown }).__story = {
         step: this.step,
         sceneId: this.def.id,
+        // Per le prove nel browser: quanti segni di scena («!», lampi, scritte) sono a schermo.
+        signs: () => this.children.list.filter((o) => o.name === 'story-sign').length,
       };
   }
 

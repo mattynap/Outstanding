@@ -128,8 +128,11 @@ describe('a pending scene comes first', () => {
   it('finishMatch never replaces a pending scene', () => {
     const win = finishMatch(newCareer(), 'rival', WIN)!.career;
     // Una carriera scritta a mano, come un salvataggio vecchio: la scena in sospeso resta.
-    const forced = finishMatch({ ...win, ladder: 1 }, STAGES[1]!.id, WIN);
-    expect(forced?.career.story.pending ?? 'campetto').toBe('campetto');
+    const start = { ...win, ladder: 1 };
+    const snapshot = structuredClone(start);
+    expect(win.story.pending).toBe('campetto');
+    expect(finishMatch(start, STAGES[1]!.id, WIN)).toBeUndefined();
+    expect(start).toEqual(snapshot);
   });
 });
 
@@ -192,6 +195,17 @@ describe('answerScene', () => {
       0,
     )!;
     expect(r.career.story.bonds.rival).toBe(CAREER.bondLimit);
+  });
+
+  it('reports only the bond changes that really happened', () => {
+    const c = pending();
+    const r = answerScene(
+      { ...c, story: { ...c.story, bonds: { coach: 0, rival: CAREER.bondLimit, press: 0 } } },
+      0,
+    )!;
+    expect(r.outcome.bonds.rival).toBeUndefined();
+    const free = answerScene(c, 0)!;
+    expect(free.outcome.bonds.rival).toBe(1);
   });
 
   it('clamps bonds to the negative limit', () => {

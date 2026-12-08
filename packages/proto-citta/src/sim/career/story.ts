@@ -39,9 +39,13 @@ export function answerScene(
   const def = scene.choices[choice]!;
 
   const bonds = { ...c.story.bonds };
+  // Negli esiti va solo ciò che è cambiato davvero: un legame già al limite non mostra freccia.
+  const moved: StoryOutcome['bonds'] = {};
   for (const b of BOND_IDS) {
     const d = def.bonds[b];
-    if (d) bonds[b] = Math.max(-CAREER.bondLimit, Math.min(CAREER.bondLimit, bonds[b] + d));
+    if (!d) continue;
+    bonds[b] = Math.max(-CAREER.bondLimit, Math.min(CAREER.bondLimit, bonds[b] + d));
+    if (bonds[b] !== c.story.bonds[b]) moved[b] = d;
   }
 
   let money = c.money;
@@ -61,7 +65,7 @@ export function answerScene(
   const story: StoryState = { ...rest, bonds, answers: { ...c.story.answers, [scene.id]: choice } };
   return {
     career: { ...c, money, skills, story },
-    outcome: { scene: scene.id, choice, bonds: def.bonds, money: money - c.money, skill },
+    outcome: { scene: scene.id, choice, bonds: moved, money: money - c.money, skill },
   };
 }
 

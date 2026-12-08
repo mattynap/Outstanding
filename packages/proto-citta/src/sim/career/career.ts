@@ -11,8 +11,9 @@ import {
   type SkillId,
   type StageDef,
 } from './content';
+import { newStory, sceneAfter, type SceneId, type StoryState } from './story-content';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface CareerState {
   version: number;
@@ -30,6 +31,7 @@ export interface CareerState {
   places: string[];
   totals: { matches: number; wins: number; goals: number; assists: number; drills: number };
   endingSeen: boolean;
+  story: StoryState;
 }
 
 export function newCareer(): CareerState {
@@ -47,6 +49,7 @@ export function newCareer(): CareerState {
     places: [],
     totals: { matches: 0, wins: 0, goals: 0, assists: 0, drills: 0 },
     endingSeen: false,
+    story: newStory(),
   };
 }
 
@@ -128,6 +131,8 @@ export interface MatchReport {
   tierUp: boolean;
   /** Il traguardo è stato raggiunto con questa partita. */
   goalReached: boolean;
+  /** Scena della trama da mostrare dopo questa vittoria. */
+  scene?: SceneId;
 }
 
 /** Premio in soldi per un esito, senza sponsor. */
@@ -153,6 +158,7 @@ export function finishMatch(
   const trophy =
     advanced && stage.trophy && !c.trophies.includes(stage.trophy) ? stage.trophy : undefined;
   const before = { tier: tierOf(c), goal: goalReached(c) };
+  const scene = advanced ? sceneAfter(c.story, stage.id) : undefined;
   const old = c.record[stage.id] ?? { played: 0, won: 0 };
   const career: CareerState = {
     ...c,
@@ -161,6 +167,7 @@ export function finishMatch(
     ladder: advanced ? c.ladder + 1 : c.ladder,
     record: { ...c.record, [stage.id]: { played: old.played + 1, won: old.won + (won ? 1 : 0) } },
     trophies: trophy ? [...c.trophies, trophy] : c.trophies,
+    story: scene ? { ...c.story, pending: scene } : c.story,
     totals: {
       ...c.totals,
       matches: c.totals.matches + 1,
@@ -181,6 +188,7 @@ export function finishMatch(
       trophy,
       tierUp: tierOf(career) > before.tier,
       goalReached: !before.goal && goalReached(career),
+      scene,
     },
   };
 }

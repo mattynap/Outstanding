@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buy, finishDrill, finishMatch, newCareer, nextStage } from '../src/sim/career/career';
+import { answerScene } from '../src/sim/career/story';
+import { newStory } from '../src/sim/career/story-content';
 import { deserialize, migrate, serialize, type Migrations } from '../src/sim/career/save';
 
 function played() {
@@ -116,5 +118,39 @@ describe('migrazioni del salvataggio', () => {
   it('un passo non può decidere la versione: la scrive la catena', () => {
     const liar: Migrations = { 1: (old) => ({ ...old, version: 9 }) };
     expect(migrate({ version: 1 }, 2, liar)).toEqual({ version: 2 });
+  });
+
+  describe('story', () => {
+    it('reads a version 1 save with a new story', () => {
+      const c = deserialize(JSON.stringify({ version: 1, ladder: 5 }))!;
+      expect(c.version).toBe(2);
+      expect(c.ladder).toBe(5);
+      expect(c.story).toEqual(newStory());
+    });
+
+    it('round trips pending and answers', () => {
+      let c = finishMatch(newCareer(), 'rival', { goals: 9, assists: 0 })!.career;
+      c = answerScene(c, 1)!.career;
+      for (const id of ['scout', 'street_cup', 'youth_trial'])
+        c = finishMatch(c, id, { goals: 9, assists: 0 })!.career;
+      expect(c.story.pending).toBe('bell');
+      expect(deserialize(serialize(c))).toEqual(c);
+    });
+
+    it('repairs a tampered story', () => {
+      const read = (ladder: number, story: unknown) =>
+        deserialize(JSON.stringify({ version: 2, ladder, story }))!.story;
+      expect(read(9, { pending: 'nope' }).pending).toBeUndefined();
+      expect(read(9, { pending: 'bell', answers: { bell: 0 } }).pending).toBeUndefined();
+      // 'youth_trial' è la quarta tappa: con ladder 3 non è vinta.
+      expect(read(3, { pending: 'bell' }).pending).toBeUndefined();
+      expect(read(4, { pending: 'bell' }).pending).toBe('bell');
+      const bonds = read(0, { bonds: { coach: 'x', rival: 99, press: -99 } }).bonds;
+      expect(bonds).toEqual({ coach: 0, rival: 8, press: -8 });
+      const answers = read(4, {
+        answers: { nope: 0, campetto: 3, bell: 1, contract: 0, zero: 1 },
+      }).answers;
+      expect(answers).toEqual({ bell: 1 });
+    });
   });
 });

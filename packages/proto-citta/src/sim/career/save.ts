@@ -1,5 +1,6 @@
 import { CAREER, ITEMS, SKILL_IDS, STAGES, type ItemKind } from './content';
 import { newCareer, SAVE_VERSION, type CareerState } from './career';
+import { BOND_IDS, SCENES, newStory, type SceneId, type StoryState } from './story-content';
 
 export function serialize(c: CareerState): string {
   return JSON.stringify(c);
@@ -17,7 +18,10 @@ const strings = (v: unknown): string[] =>
 export type Migrations = Record<number, (old: Json) => Json>;
 
 /** Una funzione per ogni cambio di formato: porta dalla versione dell'indice alla successiva. */
-const MIGRATIONS: Migrations = {};
+const MIGRATIONS: Migrations = {
+  // La versione 1 non ha la trama: `sanitize` ne crea una nuova.
+  1: (old) => ({ ...old, story: undefined }),
+};
 
 /**
  * Porta un salvataggio alla versione `target` un passo per volta. `undefined` se la versione non è
@@ -51,6 +55,26 @@ export function deserialize(text: string): CareerState | undefined {
   if (!isObj(raw)) return undefined;
   const data = migrate(raw, SAVE_VERSION, MIGRATIONS);
   return data && sanitize(data);
+}
+
+function sanitizeStory(raw: unknown, ladder: number): StoryState {
+  const story = newStory();
+  const d = isObj(raw) ? raw : {};
+  const bondsIn = isObj(d.bonds) ? d.bonds : {};
+  for (const b of BOND_IDS)
+    story.bonds[b] = int(bondsIn[b], -CAREER.bondLimit, CAREER.bondLimit, 0);
+  const won = (id: SceneId) =>
+    STAGES.findIndex((s) => s.id === SCENES.find((x) => x.id === id)!.after) < ladder;
+  const answersIn = isObj(d.answers) ? d.answers : {};
+  for (const scene of SCENES) {
+    const a = answersIn[scene.id];
+    if (typeof a === 'number' && Number.isInteger(a) && a >= 0 && a <= 2 && won(scene.id)) {
+      story.answers[scene.id] = a;
+    }
+  }
+  const pending = SCENES.find((s) => s.id === d.pending)?.id;
+  if (pending && story.answers[pending] === undefined && won(pending)) story.pending = pending;
+  return story;
 }
 
 function sanitize(d: Json): CareerState {
@@ -103,5 +127,6 @@ function sanitize(d: Json): CareerState {
       drills: count('drills'),
     },
     endingSeen: d.endingSeen === true,
+    story: sanitizeStory(d.story, ladder),
   };
 }

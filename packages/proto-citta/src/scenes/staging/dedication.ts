@@ -4,17 +4,16 @@ import { PROP_KEYS, bench } from '../../pixel/props';
 import { ROOM_H, ROOM_W } from '../../pixel/rooms';
 import { KEEPER, type Kit, type Staging } from './kit';
 
-/** Il nome scritto in grande: tratti di pennarello sulla maglia (x, y, larghezza, altezza). */
+/**
+ * La firma in grande: un ghirigoro di pennarello sulla maglia, senza lettere leggibili
+ * (x, y, larghezza, altezza). Un'onda che si stringe, poi una sottolineatura.
+ */
 const BIG_NAME: readonly (readonly [number, number, number, number])[] = [
-  [61, 50, 2, 8],
-  [63, 50, 4, 2],
-  [63, 54, 4, 2],
-  [69, 50, 2, 8],
-  [71, 56, 4, 2],
-  [77, 50, 2, 8],
-  [79, 50, 3, 2],
-  [79, 54, 3, 2],
-  [79, 56, 3, 2],
+  ...Array.from({ length: 22 }, (_, i) => {
+    const x = 60 + i;
+    return [x, Math.round(53 + 3 * Math.sin(i / 1.6) * (1 - i / 30)), 1, 2] as const;
+  }),
+  [62, 58, 20, 1],
 ];
 const INK = 0x1b1b1f;
 
@@ -133,7 +132,7 @@ export function dedication(k: Kit): Staging {
         pose(rival, 'smile');
       } else if (choice === 1) {
         // Il nome enorme; i fotografi si avvicinano, Dario lascia cadere il pennarello.
-        name.forEach((n, i) => move(n, { alpha: 1 }, 60, 100 + i * 90));
+        name.forEach((n, i) => move(n, { alpha: 1 }, 40, 100 + i * 35));
         outside();
         impact(false, 900);
         later(900, () => {

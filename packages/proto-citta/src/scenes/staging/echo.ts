@@ -17,8 +17,8 @@ export function echo(k: Kit): Staging {
   const panels = PODIUM_PANELS.map(({ x, y }) =>
     keep(scene.add.image(x, y, PROP_KEYS['panel-on']).setOrigin(0).setDepth(2).setAlpha(0)),
   );
-  // Il trofeo sul piedistallo, a destra.
-  const trophyAt = { x: 137, y: 56 };
+  // La coppa aspetta sul primo gradino, il tuo: a 390 px il bordo destro della stanza non si vede.
+  const trophyAt = { x: 80, y: 62 };
   const trophy = keep(
     scene.add.image(trophyAt.x, trophyAt.y, PROP_KEYS.trophy).setOrigin(0.5, 1).setDepth(5),
   );
@@ -34,7 +34,7 @@ export function echo(k: Kit): Staging {
   const FRONT = ROOM_H + 8;
   const agentX = 124;
   const agent = person(CAST_LOOK.agent, agentX, FRONT, 'idle', 30);
-  const hostX = 28;
+  const hostX = 36;
   const host = person(CAST_LOOK.pundit, hostX, FRONT, 'hold', 32);
   const g = hand(hostX, FRONT);
   const mic = keep(

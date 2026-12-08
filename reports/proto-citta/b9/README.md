@@ -7,7 +7,9 @@ scena (le scene precedenti risposte con la prima scelta), poi `window.__session.
 
 I file `fondale-*` e `oggetti.png` sono le anteprime di fondali e oggetti di scena. In questo
 blocco sono rigenerati `fondale-street`, `fondale-locker` e `fondale-tv` (ritocchi) e `oggetti.png`
-(telefono grande, coni, sedia, bicchiere, giornale, piatto vuoto, freccia).
+(telefono grande, coni, sedia, bicchiere, giornale, piatto vuoto, freccia). Dopo la revisione:
+`fondale-podium` senza piedistallo (la coppa sta sul primo gradino) e `busti.png`, tutte le
+espressioni dei quattro busti con la bocca storta e la mano sotto il mento corrette.
 
 ## Schermate
 
@@ -24,8 +26,8 @@ Passo «open», 1,7 secondi dopo l'ingresso. Reazione: passo «react» con la ri
 | chalk | `scena-chalk-390.png` | `scena-chalk-360.png` | 3ª: lavagna cancellata, tre movimenti |
 | pasta | `scena-pasta-390.png` | `scena-pasta-360.png` | 3ª: dopo la foto, piatti vuoti |
 | replay | `scena-replay-390.png` | `scena-replay-360.png` | 2ª: la freccia grande punta all'uscita |
-| dedication | `scena-dedication-390.png` | `scena-dedication-360.png` | 2ª: nome grande, Dario si volta |
-| echo | `scena-echo-390.png` | `scena-echo-360.png` | 3ª: Dario sale a reggere la coppa |
+| dedication | `scena-dedication-390.png` | `scena-dedication-360.png` | 2ª: firma a ghirigoro, Dario si volta |
+| echo | `scena-echo-390.png` | `scena-echo-360.png` | 3ª: Dario sale a reggere la coppa dal primo gradino |
 
 Altre: `finale-dopo-echo.png` (scheda del finale dopo la scena `echo`, nome del profilo con la
 classe nuova), `ridotto-echo-reazione.png` (movimento ridotto, reazione di echo).
@@ -43,6 +45,8 @@ classe nuova), `ridotto-echo-reazione.png` (movimento ridotto, reazione di echo)
 | Ricarica a metà scena (receipt, passo «second») | scena ancora in sospeso, riapre dal passo «open» |
 | Movimento ridotto (selfie, replay, echo) | due schermate a 700 ms di distanza identiche in open, choose e react |
 | Stanza ferma fra i passi a 390x844 e 360x640 (echo) | stessa posizione in open, choose e react |
+| Risposta entro 150 ms dal «!» della gag (delivery, socks, switch) | segni a schermo 1 durante la gag, 0 dopo la risposta e dopo 1 s |
+| Fuoco su una risposta, poi cambio di formato (390x844 → 360x640) | il fuoco resta sulla stessa risposta |
 | Console in tutte le prove | nessun errore |
 
 ## Impaginazione della scena
@@ -65,3 +69,13 @@ di prima (stanza centrata nel vuoto).
   (avversari arancioni).
 - echo: troppo affollata e lo zoom dell'impatto tagliava le teste.
 - connection: il microfono verso di te sembrava un'asta (ora inclinato).
+
+## Correzioni dopo la revisione (2026-12-08)
+
+- Personaggi dentro la fascia visibile a 390 px: in echo Moscardi passa a x 36 e la coppa sta sul
+  primo gradino (tolto il piedistallo al bordo); in chalk il Mister a x 118 e la lavagna a x 70;
+  in switch il cronista a x 120.
+- dedication: le tre lettere finte sulla maglia diventano un ghirigoro con sottolineatura.
+- Busti: la bocca storta del dubbio arrivava in diagonale fino alla guancia e, con la mano di
+  traverso sul viso, si leggeva come un taglio. Ora è un mezzo sorriso corto e la mano sta sotto il
+  mento (solo nella copia di proto-citta).

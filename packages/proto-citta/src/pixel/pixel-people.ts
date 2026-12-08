@@ -190,10 +190,9 @@ function drawBust(look: BustLook, face: Face): Pix {
     for (let x = 16; x <= 20; x++) p.set(x, 16, lip);
     for (let x = 17; x <= 19; x++) p.set(x, 17, 0x3a1515);
   } else if (face.mouth === 'side') {
-    p.set(18, 17, lip);
-    p.set(19, 16, lip);
-    p.set(20, 16, lip);
-    p.set(21, 15, lip);
+    // Diverge da packages/app: la diagonale fino alla guancia si leggeva come un taglio sul viso.
+    for (let x = 17; x <= 19; x++) p.set(x, 16, lip);
+    p.set(20, 15, lip);
   } else
     for (let y = 15; y <= 18; y++)
       for (let x = 15; x <= 21; x++) {
@@ -214,7 +213,9 @@ function drawBust(look: BustLook, face: Face): Pix {
   } else if (face.arms === 'slam') {
     arm(5, 28, 8, 40);
     arm(29, 28, 26, 40);
-  } else if (face.arms === 'chin') arm(28, 38, 17, 19);
+  } else if (face.arms === 'chin')
+    // Diverge da packages/app: la mano sotto il mento, non di traverso sulla guancia.
+    arm(27, 38, 17, 21);
   else if (face.arms === 'phone') {
     for (let y = 30; y <= 36; y++)
       for (let x = 16; x <= 20; x++)

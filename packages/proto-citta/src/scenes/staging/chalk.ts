@@ -13,10 +13,10 @@ export function chalk(k: Kit): Staging {
   const rival = person(CAST_LOOK.rival, 40, 72, 'idle', 10);
   scene.add.image(0, 64, bench(scene)).setOrigin(0).setDepth(20);
   // Lavagna mobile a terra, a destra; il Mister le sta accanto, girato verso di lei.
-  const board = { x: 83, y: 59 };
+  const board = { x: 70, y: 59 };
   scene.add.image(board.x, board.y, PROP_KEYS.chalkboard).setOrigin(0).setDepth(24);
   const at = (x: number, y: number) => ({ x: board.x + x, y: board.y + y });
-  const coachX = 130;
+  const coachX = 118;
   const coachY = 104;
   const coach = person(CAST_LOOK.coach, coachX, coachY, 'idle', 26);
   coach.sprite.setFlipX(true);

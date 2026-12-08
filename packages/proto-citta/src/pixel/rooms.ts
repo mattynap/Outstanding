@@ -1283,14 +1283,6 @@ function paintPodium(ours: number): Pix {
   step(34, 26, 68, '2');
   step(100, 26, 72, '3');
   step(60, 40, 62, '1');
-  // Piedistallo della coppa, a destra della pedana.
-  shadow(p, 137, 90, 9, 2, 0.6);
-  fill(p, 131, 86, 13, 4, (_x, y) => (y === 86 ? 0x4a5058 : 0x23262c));
-  fill(p, 133, 58, 9, 28, (x, y) =>
-    y === 60 || y === 83 ? 0xc99a3b : x === 133 ? 0x4a5058 : x === 141 ? 0x15171c : 0x2a2e33,
-  );
-  fill(p, 131, 56, 13, 2, (_x, y) => (y === 56 ? 0xd9dde4 : 0x8a8f9e));
-
   // Transenne in primo piano.
   const barrier = (x0: number, x1: number) => {
     for (let x = x0; x <= x1; x++) {

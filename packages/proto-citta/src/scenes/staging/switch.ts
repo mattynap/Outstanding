@@ -8,7 +8,8 @@ import { REPORTER, type Kit, type Staging } from './kit';
 export function switchScene(k: Kit): Staging {
   const { scene, still, move, loop, later, cut, keep, person, pose, play, talkUp, enter } = k;
   const { hand, mark, flashAt, lowered } = k;
-  const peekX = 136;
+  // Dentro la fascia che si vede anche a 390 px.
+  const peekX = 120;
   const reporter = person(REPORTER, ROOM_W + BUST_W, 72, 'doubt', 9);
   reporter.sprite.setFlipX(true);
   const coach = person(CAST_LOOK.coach, 76, 72, 'idle', 10);

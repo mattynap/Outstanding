@@ -5,6 +5,14 @@ Tutte le modifiche rilevanti del progetto. Formato ispirato a
 
 ## [Non rilasciato]
 
+### Prototipo città, scene nuove (blocco B9)
+
+- Diciannove scene della trama, una per tappa: alle otto di prima se ne aggiungono undici, ognuna
+  con il suo fondale, i suoi personaggi e una reazione animata diversa per ogni risposta.
+- Nessuna partita con una scena in sospeso; la scheda del finale arriva solo dopo l'ultima scena.
+- Stanza della scena subito sotto il titolo, senza vuoti sopra e sotto.
+- Prove nel browser a 390×844 e 360×640 in `reports/proto-citta/b9/`.
+
 ### Prototipo città, trama a scene (blocco B8)
 
 - Otto scene della trama dopo le tappe chiave, con tre risposte ciascuna, rapporti con Mister,

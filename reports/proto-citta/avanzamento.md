@@ -351,3 +351,34 @@ rapporti, soglie dei toni.
 5. Le revisioni del blocco sono state fatte senza Codex per credito esaurito il 2026-12-06 (tranne
    una delega dell'8 dicembre).
 6. Prova su iPhone non ancora fatta.
+
+## B9 Scene nuove (2026-12-08)
+
+Fatto, in `packages/proto-citta`:
+
+- Undici scene nuove (consegna, selfie, calzettoni, cartello, collegamento, scontrino, lavagna,
+  pasta, replay, dedica, podio): ora le scene sono diciannove, una per tappa. Ognuna ha il suo
+  fondale, i suoi personaggi, gli oggetti giusti, un gesto d'ingresso e una reazione diversa per
+  ognuna delle tre risposte.
+- Regie in `src/scenes/staging/`, un file per scena, strumenti comuni in `kit.ts`.
+- Oggetti nuovi: telefono grande con lo schermo acceso, coni, sedia, bicchiere, giornale, piatto
+  vuoto, freccia. Ritocchi ai fondali di campetto, spogliatoio e salotto TV.
+- Flusso: con una scena in sospeso non si gioca un'altra partita, e una partita non sostituisce mai
+  la scena in attesa. La scheda del finale compare solo a scala finita e senza scene in sospeso,
+  cioè dopo la scena del podio.
+- Impaginazione: la stanza sta subito sotto il titolo, la scheda subito sotto la stanza, e la
+  stanza non si sposta fra i passi.
+- Nome del profilo nel finale con una classe sua; quattro testi ritoccati (`testi-scene.md`
+  aggiornato).
+
+Verificato: test del pacchetto (569 verdi), tipi, lint e build; carriera intera nel browser con le
+19 scene, doppio tocco, ricarica a metà scena e movimento ridotto in `reports/proto-citta/b9/`.
+
+### Limiti noti del blocco
+
+1. Con movimento ridotto i coriandoli del podio e le alternanze (cartello, piatto) non compaiono:
+   si vede il fotogramma finale.
+2. A 390 px si vede solo la parte centrale della stanza (x 15–144): le regie tengono i personaggi
+   dentro quella fascia.
+3. I testi delle undici scene nuove aspettano la lettura del tester.
+4. Prova su iPhone non ancora fatta.

@@ -190,7 +190,8 @@ func plan_match() -> void:
 				await shot("match-3b-goal")
 		touch(0, o + Vector2(0, -60), false)
 		await until(func() -> bool: return scene().phase() != "action")
-		print("azione ", n + 1, " ", scene().challenge.results[-1])
+		var c: Dictionary = scene().cur
+		print("azione ", n + 1, " fase ", scene().phase(), " tick ", c.tick, " palla ", c.ball.owner, " ", c.ball.pos.round(), " gioc ", c.player.pos.round(), " kick ", c.player.get("kick", {}).get("phase", "-"), " compagno ", c.mate.pos.round(), " esiti ", scene().challenge.results.size())
 		await wait(0.3)
 		if n == 0:
 			await shot("match-4-transition")
@@ -265,3 +266,29 @@ func plan_talk() -> void:
 	await wait(0.6)
 	print("fumetto ", scene().bubble.visible, " ", scene().bubble.text.left(30))
 	await shot("city-talk")
+
+
+func plan_mate() -> void:
+	get_tree().change_scene_to_file("res://scenes/action.tscn")
+	await wait(0.4)
+	await tap(center_of(scene().panel_buttons.get_child(0)))
+	await until(func() -> bool: return scene().phase() == "action")
+	await shot("mate-0-start")
+	var from: Vector2 = scene().cur.mate.pos
+	var o := Vector2(100, 620)
+	touch(0, o, true)
+	await frames(2)
+	drag(0, o, o + Vector2(40, -45))
+	await wait(1.2)
+	print("compagno da ", from, " a ", scene().cur.mate.pos, " giocatore ", scene().cur.player.pos)
+	await shot("mate-1-run")
+	var b: Vector2 = scene()._hotspots().pass.pos
+	touch(1, b, true)
+	await frames(2)
+	touch(1, b, false)
+	await until(func() -> bool: return scene().cur.ball.owner == "mate" or scene().phase() != "action", 3.0)
+	print("palla a ", scene().cur.ball.owner, " compagno ", scene().cur.mate.pos)
+	await shot("mate-2-received")
+	await until(func() -> bool: return scene().phase() != "action", 6.0)
+	touch(0, o, false)
+	print("esito ", scene().challenge.results[-1] if scene().challenge.results.size() > 0 else "nessuno")

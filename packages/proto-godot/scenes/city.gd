@@ -46,6 +46,8 @@ const DUSK_S := 14.0
 const DAYLIGHT_S := 12.0
 
 const WALKERS := 6
+## Larghezza del marciapiede attorno alle strade, in metri.
+const SIDEWALK := 1.3
 const WALKER_KITS := ["kit_mate", "kit_defender", "kit_keeper"]
 ## Passo dei passanti in m/s e raggio lasciato attorno agli ostacoli, in pixel.
 const WALK_SPEED := 2.4
@@ -654,20 +656,102 @@ func _draw_overlay() -> void:
 		overlay.draw_circle(knob, 20, Color(1, 1, 1, 0.75))
 
 
+## Da un rettangolo in metri al suo rettangolo sullo schermo.
+static func _box(r: Rect2) -> Rect2:
+	return Rect2(wx(r.position.x), wy(r.end.y), wx(r.size.x), wy(r.position.y) - wy(r.end.y))
+
+
+## Vero su strade, marciapiedi e luoghi: lì non crescono ciuffi né fiori.
+static func _paved(p: Vector2) -> bool:
+	for r: Rect2 in CityMap.ROADS:
+		if r.grow(SIDEWALK).has_point(p):
+			return true
+	for place: Dictionary in CityMap.PLACES:
+		if place.rect.grow(0.6).has_point(p):
+			return true
+	return false
+
+
 func _draw_ground(g: Node2D) -> void:
-	g.draw_rect(Rect2(0, 0, WORLD_W, SKY), Pal.rgb(0x23512b))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	# Orizzonte: tetti e chiome lontane dietro una siepe.
+	g.draw_rect(Rect2(0, 0, WORLD_W, SKY), Pal.rgb(0x8fc7e8))
+	var x := -10.0
+	while x < WORLD_W:
+		var w := rng.randf_range(34, 70)
+		var h := rng.randf_range(26, 74)
+		if rng.randf() < 0.45:
+			Pal.fill_ellipse(g, Vector2(x + w / 2, SKY - h * 0.45), w, h * 0.9, Pal.rgb(0x2f6b3c))
+		else:
+			var tone: int = [0xc9b9a6, 0xb7c0c9, 0xd8c7a0, 0xbfa9b8][rng.randi() % 4]
+			g.draw_rect(Rect2(x, SKY - h, w, h), Pal.rgb(tone))
+			g.draw_rect(Rect2(x - 2, SKY - h - 6, w + 4, 8), Pal.shade(tone, 0.6))
+			for k in int(w / 16):
+				g.draw_rect(Rect2(x + 6 + k * 16, SKY - h + 10, 7, 9), Pal.rgb(0x5d7f96))
+		x += w + rng.randf_range(-6, 10)
+	g.draw_rect(Rect2(0, SKY - 12, WORLD_W, 12), Pal.rgb(0x245a30))
+	g.draw_rect(Rect2(0, SKY - 12, WORLD_W, 3), Pal.rgb(0x2f7340))
+
 	g.draw_rect(Rect2(0, SKY, WORLD_W, WORLD_H - SKY), Pal.rgb(GRASS))
 	g.draw_rect(Rect2(0, WORLD_H, WORLD_W, GROUND), Pal.rgb(GRASS_DARK))
-	# Scacchi d'erba: danno il senso del movimento anche lontano dagli edifici.
-	for x in range(0, int(CityMap.WIDTH), 4):
-		for y in range(0, int(CityMap.HEIGHT), 4):
-			if (x + y) % 8 == 0:
-				g.draw_rect(Rect2(wx(x), wy(y + 4), wx(4), wy(y) - wy(y + 4)), Pal.rgb(GRASS_DARK))
+	# Fasce di prato rasato, appena accennate.
+	for y in range(0, int(CityMap.HEIGHT), 4):
+		g.draw_rect(_box(Rect2(0, y, CityMap.WIDTH, 2)), Pal.rgb(GRASS_DARK, 0.45))
+	# Ciuffi e fiori sparsi sul prato.
+	var petals := [0xf4f1e6, 0xf2d24b, 0xe58fb0, 0xb9a2e8]
+	for i in 520:
+		var m := Vector2(rng.randf() * CityMap.WIDTH, rng.randf() * CityMap.HEIGHT)
+		var kind := rng.randi() % 6
+		var tint: int = petals[rng.randi() % petals.size()]
+		if _paved(m):
+			continue
+		var at := Vector2(roundf(wx(m.x)), roundf(wy(m.y)))
+		if kind < 4:
+			g.draw_rect(Rect2(at.x, at.y - 5, 2, 5), Pal.rgb(0x2a6a33))
+			g.draw_rect(Rect2(at.x + 3, at.y - 7, 2, 7), Pal.rgb(0x4d9a52))
+			g.draw_rect(Rect2(at.x + 6, at.y - 4, 2, 4), Pal.rgb(0x2a6a33))
+		else:
+			g.draw_rect(Rect2(at.x + 1, at.y - 6, 2, 6), Pal.rgb(0x2a6a33))
+			g.draw_rect(Rect2(at.x - 2, at.y - 10, 8, 4), Pal.rgb(tint))
+			g.draw_rect(Rect2(at.x, at.y - 12, 4, 8), Pal.rgb(tint))
+			g.draw_rect(Rect2(at.x, at.y - 10, 4, 4), Pal.rgb(0xe0a020))
+
+	# Vialetti di pietra dalla porta di ogni luogo al marciapiede.
+	var stone := Pal.rgb(0xcbbf9f)
+	var stone_dark := Pal.rgb(0xa99c7c)
+	for place: Dictionary in CityMap.PLACES:
+		var door := CityMap.door(place)
+		var edge: float = 20.0 - SIDEWALK if door.x < 22.0 else 24.0 + SIDEWALK
+		var from := minf(door.x, edge)
+		var path := Rect2(from, door.y - 0.75, absf(edge - door.x), 1.5)
+		if path.size.x > 0.5:
+			g.draw_rect(_box(path), stone)
+			var d := 0.4
+			while d < path.size.x - 0.5:
+				g.draw_rect(_box(Rect2(from + d, door.y - 0.75 + (0.15 if int(d) % 2 else 0.8), 0.7, 0.5)), stone_dark)
+				d += 1.1
+		var apron := Rect2(door.x - 1.9, door.y - 0.75, 3.8, 1.65)
+		g.draw_rect(_box(apron), stone)
+		g.draw_rect(_box(apron), stone_dark, false, 2)
+
+	# Marciapiedi con cordolo, poi l'asfalto.
 	for r: Rect2 in CityMap.ROADS:
-		g.draw_rect(
-			Rect2(wx(r.position.x), wy(r.end.y), wx(r.size.x), wy(r.position.y) - wy(r.end.y)),
-			Pal.rgb(ROAD)
-		)
+		g.draw_rect(_box(r.grow(SIDEWALK)), Pal.rgb(0xb9b3a6))
+	for r: Rect2 in CityMap.ROADS:
+		var walk := r.grow(SIDEWALK)
+		var vertical := r.size.y > r.size.x
+		var d := 0.0
+		while d < (walk.size.y if vertical else walk.size.x):
+			if vertical:
+				g.draw_rect(_box(Rect2(walk.position.x, walk.position.y + d, walk.size.x, 0.08)), Pal.rgb(0x9c968a))
+			else:
+				g.draw_rect(_box(Rect2(walk.position.x + d, walk.position.y, 0.08, walk.size.y)), Pal.rgb(0x9c968a))
+			d += 1.3
+	for r: Rect2 in CityMap.ROADS:
+		g.draw_rect(_box(r.grow(0.18)), Pal.rgb(0x7d7868))
+	for r: Rect2 in CityMap.ROADS:
+		g.draw_rect(_box(r), Pal.rgb(ROAD))
 	var line := Pal.rgb(ROAD_LINE, 0.8)
 	for r: Rect2 in CityMap.ROADS:
 		var vertical := r.size.y > r.size.x
@@ -675,20 +759,25 @@ func _draw_ground(g: Node2D) -> void:
 		var d := 1.0
 		while d < length:
 			if vertical:
-				g.draw_rect(
-					Rect2(
-						wx(r.position.x + r.size.x / 2) - 2,
-						wy(r.position.y + d + 1.2),
-						4,
-						wy(0) - wy(1.2)
-					),
-					line
-				)
+				g.draw_rect(_box(Rect2(r.position.x + r.size.x / 2 - 0.08, r.position.y + d, 0.16, 1.2)), line)
 			else:
-				g.draw_rect(
-					Rect2(wx(r.position.x + d), wy(r.position.y + r.size.y / 2) - 2, wx(1.2), 4), line
-				)
+				g.draw_rect(_box(Rect2(r.position.x + d, r.position.y + r.size.y / 2 - 0.1, 1.2, 0.2)), line)
 			d += 3.0
+	# Incroci puliti e strisce pedonali sui quattro lati.
+	var zebra := Pal.rgb(0xeeeae0, 0.92)
+	for hy: float in [18.0, 38.0]:
+		g.draw_rect(_box(Rect2(20, hy, 4, 4)), Pal.rgb(ROAD))
+		for k in 5:
+			var o := 0.25 + k * 0.76
+			g.draw_rect(_box(Rect2(20 + o, hy - 2.0, 0.42, 1.5)), zebra)
+			if hy + 6.0 < 52.0:
+				g.draw_rect(_box(Rect2(20 + o, hy + 4.5, 0.42, 1.5)), zebra)
+			g.draw_rect(_box(Rect2(18.0, hy + o, 1.5, 0.42)), zebra)
+			g.draw_rect(_box(Rect2(24.5, hy + o, 1.5, 0.42)), zebra)
+	# Tombini.
+	for m: Vector2 in [Vector2(21, 9), Vector2(23, 29), Vector2(10, 20), Vector2(34, 40), Vector2(21, 47)]:
+		Pal.fill_ellipse(g, Vector2(wx(m.x), wy(m.y)), 20, 12, Pal.rgb(0x3f3b47))
+		Pal.stroke_ellipse(g, Vector2(wx(m.x), wy(m.y)), 20, 12, Pal.rgb(0x2c2933), 2.0)
 
 
 func _add_place(p: Dictionary) -> void:
@@ -713,9 +802,10 @@ func _add_place(p: Dictionary) -> void:
 		glow.draw.connect(_draw_glow.bind(glow, n, p))
 		n.add_child(glow)
 		glows.append(glow)
-	_sign(n, T.PLACE[p.id], Vector2(cx, top + (-2 if open_air else 2)), false)
+	# L'insegna sta sulla gronda: non copre porta e tenda.
+	_sign(n, T.PLACE[p.id], Vector2(cx, top - 2), not open_air)
 	if p.min_tier > 0:
-		_sign(n, T.CLOSED_SIGN, Vector2(cx, top - 2), true, Pal.ACCENT)
+		_sign(n, T.CLOSED_SIGN, Vector2(cx, top - 30), true, Pal.ACCENT)
 
 
 func _sign(parent: Node2D, text: String, at: Vector2, above: bool, color := Color.WHITE) -> void:
@@ -745,28 +835,133 @@ func _draw_place(n: Node2D, p: Dictionary) -> void:
 		n.draw_arc(Vector2(cx, mid), 22, 0, TAU, 32, line, 2)
 		n.draw_rect(Rect2(cx - 26, back + 2, 52, 5), Pal.rgb(0xf7f7f2))
 		n.draw_rect(Rect2(cx - 26, base - 7, 52, 5), Pal.rgb(0xf7f7f2))
+		# Strisce d'erba, recinzione a pali e due fari.
+		for k in range(0, int(width / 24)):
+			if k % 2 == 0:
+				n.draw_rect(Rect2(left + k * 24, back + 8, 24, base - back - 16), Pal.rgb(0x2a6e30, 0.6))
+		n.draw_rect(Rect2(left + 6, back + 6, width - 12, base - back - 12), line, false, 2)
+		n.draw_line(Vector2(left + 6, mid), Vector2(left + width - 6, mid), line, 2)
+		n.draw_arc(Vector2(cx, mid), 22, 0, TAU, 32, line, 2)
 		n.draw_rect(Rect2(left, back, width, base - back), Pal.INK, false, 3)
+		var post_x := left
+		while post_x <= left + width:
+			n.draw_rect(Rect2(post_x - 2, base - 16, 4, 16), Pal.rgb(0xcfd6d0))
+			post_x += 26.0
+		n.draw_rect(Rect2(left, base - 15, width, 2), Pal.rgb(0xcfd6d0))
+		n.draw_rect(Rect2(left, base - 8, width, 2), Pal.rgb(0xcfd6d0))
+		for fx: float in [left + 8, left + width - 8]:
+			n.draw_rect(Rect2(fx - 2, back - 54, 4, 60), Pal.rgb(0x8b9299))
+			n.draw_rect(Rect2(fx - 10, back - 62, 20, 10), Pal.INK)
+			n.draw_rect(Rect2(fx - 8, back - 60, 16, 6), Pal.rgb(0xfff2b0))
 		return
 	var s: Dictionary = STYLE[p.id]
 	var rise: float = p.wall * RISE
+	var depth := base - back
+	# Ombra lunga verso destra.
+	n.draw_colored_polygon(
+		PackedVector2Array([
+			Vector2(left + width, base), Vector2(left + width + 26, base - 10),
+			Vector2(left + width + 26, back - rise * 0.35), Vector2(left + width, back - rise * 0.5),
+		]),
+		Color(0, 0, 0, 0.2)
+	)
 	n.draw_rect(Rect2(left + 6, base, width, 8), Color(0, 0, 0, 0.22))
-	n.draw_rect(Rect2(left, back - rise, width, base - back), Pal.rgb(s.roof))
-	n.draw_rect(Rect2(left, back - rise, width, 6), Pal.shade(s.roof, 0.8))
+	# Tetto a tegole, con colmo chiaro e gronda scura.
+	n.draw_rect(Rect2(left, back - rise, width, depth), Pal.rgb(s.roof))
+	var ty := back - rise + 9.0
+	while ty < base - rise - 4:
+		n.draw_rect(Rect2(left, ty, width, 2), Pal.shade(s.roof, 0.82))
+		ty += 9.0
+	n.draw_rect(Rect2(left, back - rise, width, 5), Pal.shade(s.roof, 1.25))
+	n.draw_rect(Rect2(left - 3, base - rise - 5, width + 6, 7), Pal.shade(s.roof, 0.68))
+	# Comignolo o macchina dell'aria, secondo il luogo.
+	var top_x := left + width * 0.72
+	var top_y := back - rise + depth * 0.3
+	if p.id == "home":
+		n.draw_rect(Rect2(top_x, top_y - 16, 14, 22), Pal.rgb(0x8a5a48))
+		n.draw_rect(Rect2(top_x - 2, top_y - 19, 18, 5), Pal.rgb(0x5a3a2e))
+	else:
+		n.draw_rect(Rect2(top_x, top_y - 6, 26, 14), Pal.rgb(0xaab2b8))
+		n.draw_rect(Rect2(top_x + 3, top_y - 3, 20, 3), Pal.rgb(0x6c757c))
+		n.draw_rect(Rect2(top_x + 3, top_y + 3, 20, 3), Pal.rgb(0x6c757c))
+	# Facciata: corsi orizzontali, zoccolo e lesene agli angoli.
 	n.draw_rect(Rect2(left, base - rise, width, rise), Pal.rgb(s.wall))
-	n.draw_rect(Rect2(left, base - 8, width, 8), Pal.shade(s.wall, 0.82))
-	# Finestre ai lati della porta.
-	var first := maxf(10, rise * 0.22)
-	var win_h := minf(18, rise * 0.3)
-	for k: float in [0.2, 0.8]:
-		var win := Rect2(left + width * k - 10, base - rise + first, 20, win_h)
+	var course := base - rise + 10.0
+	while course < base - 10:
+		n.draw_rect(Rect2(left, course, width, 1), Pal.shade(s.wall, 0.9))
+		course += 10.0
+	n.draw_rect(Rect2(left, base - 9, width, 9), Pal.shade(s.wall, 0.72))
+	n.draw_rect(Rect2(left, base - rise, 6, rise), Pal.shade(s.wall, 1.1))
+	n.draw_rect(Rect2(left + width - 6, base - rise, 6, rise), Pal.shade(s.wall, 0.86))
+	if p.id == "gym" or p.id == "stadium":
+		# Fascia colorata sotto la gronda.
+		n.draw_rect(Rect2(left, base - rise + 4, width, 7), Pal.ACCENT)
+		n.draw_rect(Rect2(left, base - rise + 11, width, 2), Pal.INK)
+	for win: Rect2 in _windows(p):
+		if p.id == "home":
+			# Persiane.
+			n.draw_rect(Rect2(win.position.x - 7, win.position.y, 6, win.size.y), Pal.shade(s.roof, 1.1))
+			n.draw_rect(Rect2(win.end.x + 1, win.position.y, 6, win.size.y), Pal.shade(s.roof, 1.1))
+		n.draw_rect(win.grow(2), Pal.rgb(0xf4f1e6))
 		n.draw_rect(win, Pal.rgb(0x9fd3e6))
-		n.draw_rect(win, Pal.INK, false, 2)
+		n.draw_rect(Rect2(win.position.x, win.position.y, win.size.x, win.size.y * 0.4), Pal.rgb(0xc4e6f2))
+		if p.id == "shop" or p.id == "dealer":
+			# Vetrina: la merce in fila.
+			var goods := [0xd94f4f, 0xe8c547, 0x4a74cc, 0x5fb573]
+			for k in int(win.size.x / 12):
+				n.draw_rect(Rect2(win.position.x + 4 + k * 12, win.end.y - 9, 7, 7), Pal.rgb(goods[k % 4]))
+		else:
+			n.draw_rect(Rect2(win.position.x + win.size.x / 2 - 1, win.position.y, 2, win.size.y), Pal.rgb(0xf4f1e6))
+		n.draw_rect(win.grow(2), Pal.INK, false, 2)
+		n.draw_rect(Rect2(win.position.x - 4, win.end.y + 2, win.size.x + 8, 3), Pal.shade(s.wall, 0.7))
+		if p.id == "home" or p.id == "estate":
+			# Fioriera sul davanzale.
+			n.draw_rect(Rect2(win.position.x - 2, win.end.y - 2, win.size.x + 4, 4), Pal.rgb(0x7a4f30))
+			for k in int(win.size.x / 6):
+				n.draw_rect(Rect2(win.position.x + k * 6, win.end.y - 6, 4, 4), Pal.rgb(0xe0567a if k % 2 else 0xf2d24b))
+	# Porta con tenda a righe, pomello e gradino.
 	var door_h := minf(30, rise - 8)
 	var door := Rect2(cx - 11, base - door_h, 22, door_h)
+	n.draw_rect(Rect2(cx - 17, base - 3, 34, 5), Pal.rgb(0xb9b3a6))
 	n.draw_rect(door, Pal.rgb(s.door))
+	n.draw_rect(Rect2(cx - 7, base - door_h + 4, 14, door_h * 0.4), Pal.shade(s.door, 1.35))
+	n.draw_rect(Rect2(cx + 5, base - door_h * 0.45, 3, 3), Pal.ACCENT)
 	n.draw_rect(door, Pal.INK, false, 2)
-	n.draw_rect(Rect2(left, back - rise, width, base - back + rise), Pal.INK, false, 3)
-	n.draw_line(Vector2(left, base - rise), Vector2(left + width, base - rise), Pal.INK, 3)
+	var aw := Rect2(cx - 22, base - door_h - 11, 44, 9)
+	for k in 6:
+		n.draw_rect(Rect2(aw.position.x + k * 7.4, aw.position.y, 7.4, aw.size.y), Pal.rgb(s.roof) if k % 2 == 0 else Pal.rgb(0xf4f1e6))
+	n.draw_rect(aw, Pal.INK, false, 2)
+	n.draw_rect(Rect2(left, back - rise, width, depth + rise), Pal.INK, false, 3)
+	n.draw_line(Vector2(left - 3, base - rise + 2), Vector2(left + width + 3, base - rise + 2), Pal.INK, 2)
+	# Siepi ai lati della porta.
+	for side: float in [-1.0, 1.0]:
+		var hx := cx + side * (width * 0.5 - 22) - 16
+		n.draw_rect(Rect2(hx, base - 12, 32, 13), Pal.INK)
+		n.draw_rect(Rect2(hx + 2, base - 10, 28, 10), Pal.rgb(0x2f6f3a))
+		n.draw_rect(Rect2(hx + 4, base - 10, 10, 4), Pal.rgb(0x4d9a52))
+
+
+## Finestre della facciata: una o due file secondo l'altezza, mai sopra la porta.
+func _windows(p: Dictionary) -> Array[Rect2]:
+	var r: Rect2 = p.rect
+	var left := wx(r.position.x)
+	var width := wx(r.size.x)
+	var base := wy(r.position.y)
+	var rise: float = p.wall * RISE
+	var out: Array[Rect2] = []
+	var wide: bool = p.id == "shop" or p.id == "dealer"
+	var w := 56.0 if wide else 22.0
+	var h := minf(20, rise * 0.34)
+	var rows := 2 if rise > 62 else 1
+	var per_side := 1 if wide else maxi(1, int((width / 2 - 34) / 44))
+	for row in rows:
+		var y := base - rise + maxf(16, rise * 0.24) + row * (h + 14)
+		for side: float in [-1.0, 1.0]:
+			for k in per_side:
+				var span := width / 2 - 30
+				var wx_ := left + width / 2 + side * (30 + span * (k + 0.5) / per_side)
+				out.append(Rect2(roundf(wx_ - w / 2), roundf(y), w, h))
+	return out
 
 
 func _draw_glow(g: Node2D, n: Node2D, p: Dictionary) -> void:
@@ -776,16 +971,30 @@ func _draw_glow(g: Node2D, n: Node2D, p: Dictionary) -> void:
 	var base := wy(r.position.y)
 	var rise: float = p.wall * RISE
 	g.draw_set_transform(-n.position)
-	for k: float in [0.2, 0.8]:
-		var win := Rect2(left + width * k - 8, base - rise + maxf(10, rise * 0.22) + 2, 16, minf(18, rise * 0.3) - 4)
+	for win: Rect2 in _windows(p):
 		g.draw_rect(win, Pal.rgb(0xffe08a))
 	# Chiazza di luce davanti alla porta.
 	Pal.fill_ellipse(g, Vector2(left + width / 2, base + 6), 46, 14, Color(1, 0.88, 0.55, 0.28))
 
 
 func _draw_tree(t: Node2D) -> void:
-	Pal.fill_ellipse(t, Vector2.ZERO, 34, 12, Color(0, 0, 0, 0.22))
+	Pal.fill_ellipse(t, Vector2(6, 0), 40, 13, Color(0, 0, 0, 0.22))
 	t.draw_rect(Rect2(-4, -22, 8, 22), Pal.rgb(0x6b4a2f))
-	t.draw_circle(Vector2(0, -38), 22, Pal.INK)
-	t.draw_circle(Vector2(0, -38), 19, Pal.rgb(0x2f6f3a))
-	t.draw_circle(Vector2(-5, -43), 10, Pal.rgb(0x3f8a4b))
+	t.draw_rect(Rect2(-4, -22, 3, 22), Pal.rgb(0x86603f))
+	if int(t.position.x + t.position.y) % 3 == 0:
+		# Abete: tre palchi a punta.
+		for k in 3:
+			var w := 44.0 - k * 11.0
+			var y := -18.0 - k * 17.0
+			t.draw_colored_polygon(PackedVector2Array([Vector2(-w / 2 - 3, y + 2), Vector2(w / 2 + 3, y + 2), Vector2(0, y - 29)]), Pal.INK)
+			t.draw_colored_polygon(PackedVector2Array([Vector2(-w / 2, y), Vector2(w / 2, y), Vector2(0, y - 24)]), Pal.rgb(0x25603a))
+			t.draw_colored_polygon(PackedVector2Array([Vector2(-w / 2, y), Vector2(0, y), Vector2(0, y - 24)]), Pal.rgb(0x2f7a48))
+		return
+	t.draw_circle(Vector2(0, -40), 24, Pal.INK)
+	t.draw_circle(Vector2(-14, -30), 15, Pal.INK)
+	t.draw_circle(Vector2(14, -30), 15, Pal.INK)
+	t.draw_circle(Vector2(0, -40), 21, Pal.rgb(0x2f6f3a))
+	t.draw_circle(Vector2(-14, -30), 12, Pal.rgb(0x2a6434))
+	t.draw_circle(Vector2(14, -30), 12, Pal.rgb(0x2a6434))
+	t.draw_circle(Vector2(-6, -46), 11, Pal.rgb(0x4d9a52))
+	t.draw_circle(Vector2(8, -36), 6, Pal.rgb(0x3f8a4b))

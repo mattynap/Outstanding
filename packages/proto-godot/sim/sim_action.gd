@@ -52,6 +52,9 @@ static func step(state: Dictionary, input: Dictionary, params: Dictionary) -> Di
 		else:
 			var total = Pass.pass_windup_ticks(s.skills.passing, params)
 			var target: Vector2 = s.mate.pos
+			if params.mate.has("run"):
+				# Compagno in corsa: la palla va dove sarà, non dove sta.
+				target = Pass.lead_target(s.ball.pos, s.mate, Pass.pass_speed(s.skills.passing, params), params)
 			var blocked = Pass.pass_lane_blocked(s, s.ball.pos, target, params)
 			s.player.kick = {"kind": "pass", "phase": "windup", "ticksLeft": total + 1, "total": total, "target": target, "laneBlocked": blocked}
 		s.events.append({"type": "windup", "by": "player"})
@@ -126,6 +129,8 @@ static func step(state: Dictionary, input: Dictionary, params: Dictionary) -> Di
 			elif kick.total > 0:
 				s.player.erase("kick")
 
+	if params.mate.has("run"):
+		Mate.step_mate_move(s, params)
 	Mate.step_mate_kick(s, params)
 	update_keeper(s, params)
 	if s.ball.owner == "player":

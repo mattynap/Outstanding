@@ -36,11 +36,20 @@ const EDGE_MARGIN := 4.0
 const GOAL_MARGIN := 1.0
 const SIDE_MARGIN := 0.5
 const TOTAL_ACTIONS := 5
+## Smarcamento del compagno: velocità, ogni quanto ci ripensa, griglia dei posti e pesi.
+const MATE_RUN := {
+	"speed": 5.2, "rethinkTicks": 12, "arrive": 0.3, "grid": 2.5,
+	"sideMargin": 3.0, "deepest": 17.0, "nearest": 6.0,
+	"laneSlack": 1.6, "laneCost": 8.0, "shotCost": 3.0,
+	"freeCap": 6.0, "freeGain": 0.5,
+	"minFromPlayer": 7.0, "crowdCost": 1.0, "maxFromPlayer": 16.0, "farCost": 0.4,
+	"rangeShare": 0.55, "rangeCost": 0.6, "travelCost": 0.05, "stay": 0.6, "returnEdge": 3.0,
+}
 ## Metri di campo visibili in larghezza.
-const VIEW_METERS := 15.0
+const VIEW_METERS := 21.0
 ## Quota di schermo, dall'alto, a cui la telecamera tiene il giocatore e la porta al più vicino.
-const CAM_PLAYER := 0.5
-const CAM_GOAL_TOP := 0.24
+const CAM_PLAYER := 0.6
+const CAM_GOAL_TOP := 0.2
 const CAM_SMOOTH := 0.12
 ## Pubblico dietro la porta: di base, per punto di fama, al massimo.
 const CROWD := {"base": 9, "per_fame": 3, "max": 40}
@@ -128,6 +137,7 @@ func _ready() -> void:
 	safe = Game.safe_margins()
 	params = SimParams.defaults()
 	params.challenge.target = Game.STAGE.target
+	params.mate["run"] = MATE_RUN
 	challenge = SimChallenge.create_challenge()
 	_compute_camera()
 	var view := get_viewport_rect().size
@@ -150,7 +160,7 @@ func phase() -> String:
 func _compute_camera() -> void:
 	var view := get_viewport_rect().size
 	px = view.x / VIEW_METERS
-	sprite_k = maxf(1.0, roundf(px / 13.0))
+	sprite_k = maxf(1.0, roundf(px / 12.0))
 
 
 func _on_resize() -> void:
@@ -478,7 +488,8 @@ func _start_action() -> void:
 	var setup: Dictionary = SimChallenge.current_scenario(challenge, params).setup
 	cur = SimAction.create_action(setup, Game.skills, params)
 	prev = cur
-	cam_x = 0.0
+	# La telecamera parte già sul giocatore: nessuna azione comincia fuori inquadratura.
+	cam_x = cur.player.pos.x
 	cam_y = -1.0
 	router.release_all()
 	buffered = {}

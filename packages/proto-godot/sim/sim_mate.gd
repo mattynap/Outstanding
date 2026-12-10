@@ -70,11 +70,90 @@ static func step_mate_kick(s: Dictionary, params: Dictionary) -> void:
 	m.kick = next
 	s.events.append({"type": "shot", "by": "mate"})
 
+## Solo della prova Godot (params.mate.run): il compagno senza palla cerca il posto migliore
+## per ricevere e tirare, e ci corre. Il TypeScript originale lo tiene fermo.
+static func step_mate_move(s: Dictionary, params: Dictionary) -> void:
+	var m = s.mate
+	var run = params.mate.run
+	if s.ball.owner == "mate" or m.has("kick"):
+		m.vel = Vector2.ZERO
+		return
+	var target: Vector2
+	var pass_state = s.ball.get("pass")
+	if pass_state != null and pass_state.from == "player":
+		# Palla in arrivo: le va incontro.
+		target = pass_state.target
+	else:
+		m.runTicks = m.get("runTicks", 0) - 1
+		if m.runTicks <= 0 or not m.has("runTo"):
+			m.runTo = best_spot(s, params)
+			m.runTicks = run.rethinkTicks
+		target = m.runTo
+	var to: Vector2 = target - m.pos
+	if to.length() <= run.arrive:
+		m.vel = Vector2.ZERO
+		return
+	var step: Vector2 = to.normalized() * minf(run.speed * params.dt, to.length())
+	m.pos += step
+	m.vel = step / params.dt
+
+
+static func nearest_to_segment(s: Dictionary, from: Vector2, to: Vector2) -> float:
+	var best := INF
+	for d in s.defenders:
+		if d.stunnedTicks <= 0:
+			best = minf(best, V.dist_point_segment(d.pos, from, to))
+	return best
+
+
+## Il posto migliore: linea di passaggio libera, specchio della porta libero, lontano dai
+## difensori, né addosso al giocatore né fuori portata, dentro il raggio di tiro.
+static func best_spot(s: Dictionary, params: Dictionary) -> Vector2:
+	var m = s.mate
+	var run = params.mate.run
+	var f = params.field
+	var goal := Vector2(0, f.goalLineY)
+	var best: Vector2 = m.pos
+	var best_score := -INF
+	var x: float = -f.halfWidth + run.sideMargin
+	while x <= f.halfWidth - run.sideMargin:
+		var y: float = f.goalLineY - run.deepest
+		while y <= f.goalLineY - run.nearest:
+			var c := Vector2(x, y)
+			var score := 0.0
+			if nearest_to_segment(s, s.ball.pos, c) <= params.pass.interceptRadius + run.laneSlack:
+				score -= run.laneCost
+			if nearest_to_segment(s, c, goal) <= params.defender.blockRadius + run.laneSlack:
+				score -= run.shotCost
+			var free := INF
+			for d in s.defenders:
+				free = minf(free, c.distance_to(d.pos))
+			score += minf(free, run.freeCap) * run.freeGain
+			var dp: float = c.distance_to(s.player.pos)
+			score -= maxf(0.0, run.minFromPlayer - dp) * run.crowdCost
+			score -= maxf(0.0, dp - run.maxFromPlayer) * run.farCost
+			score -= maxf(0.0, c.distance_to(goal) - params.mate.shootRange * run.rangeShare) * run.rangeCost
+			score -= c.distance_to(m.pos) * run.travelCost
+			if m.has("runTo") and c.distance_to(m.runTo) < 0.1:
+				score += run.stay
+			if score > best_score:
+				best_score = score
+				best = c
+			y += run.grid
+		x += run.grid
+	return best
+
+
 static func step_mate_hold(s: Dictionary, params: Dictionary) -> void:
 	var m = s.mate
 	m.holdTicks = max(0, m.holdTicks - 1)
 	if m.holdTicks > 0 or m.has("kick"):
 		return
+	# Solo della prova Godot: se il giocatore è messo meglio davanti alla porta, gliela ridà.
+	var goal := Vector2(0, params.field.goalLineY)
+	var better: bool = params.mate.has("run") and s.player.pos.distance_to(goal) + params.mate.run.returnEdge < m.pos.distance_to(goal)
+	if better and not Pass.pass_lane_blocked(s, s.ball.pos, s.player.pos, params):
+		m.recalled = true
 	if not m.recalled:
 		var aim = mate_aim(s, params)
 		if mate_shot_free(s, aim, params):

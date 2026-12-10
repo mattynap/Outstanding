@@ -83,6 +83,14 @@ var lamp_lights: Array[PointLight2D] = []
 var glows: Array[Node2D] = []
 ## Passanti: nodo, sprite, agente di navigazione, posizione in metri, animazione, pausa.
 var walkers: Array[Dictionary] = []
+## Raggio, in metri, entro cui si può parlare con un passante.
+const TALK_RADIUS := 2.2
+const TALK_S := 4.0
+var talk_btn: Button
+var chat_near := -1
+var bubble: Label
+var bubble_left := 0.0
+var bubble_of := -1
 
 
 static func wx(x: float) -> float:
@@ -362,6 +370,19 @@ func _build_hud() -> void:
 	enter_btn.pressed.connect(_open_sheet)
 	hud.add_child(enter_btn)
 
+	talk_btn = Pal.button(T.TALK, true)
+	_dock_bottom(talk_btn, 16, 24 + safe.bottom)
+	talk_btn.pressed.connect(_talk)
+	talk_btn.hide()
+	hud.add_child(talk_btn)
+	bubble = Pal.wrapped("", 13, Pal.INK)
+	bubble.theme = Game.theme
+	bubble.add_theme_stylebox_override("normal", Pal.box(Color.WHITE, Pal.INK, 4, 8))
+	bubble.custom_minimum_size = Vector2(210, 0)
+	bubble.z_index = 4000
+	bubble.hide()
+	world.add_child(bubble)
+
 	closed_label = Pal.label("", 14, Pal.DIM)
 	closed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	closed_label.add_theme_stylebox_override("normal", Pal.box(Pal.INK))
@@ -420,6 +441,7 @@ func _process(delta: float) -> void:
 	player.position = Vector2(roundf(wx(p.x)), roundf(wy(p.y)))
 	sprite.region_rect = Animator.frame_rect(anim.frame)
 	camera.position = _camera_target(p)
+	_update_talk(delta)
 	var door := CityMap.door(CityMap.place_by_id("pitch"))
 	var bob := sin(Time.get_ticks_msec() / 260.0) * 4.0
 	marker.position = Vector2(wx(door.x), wy(door.y) - 54 + bob)
@@ -471,9 +493,47 @@ func _check_door(force := false) -> void:
 	_show_invite()
 
 
+## Il passante fermo ad ascoltare dice la sua battuta in un fumetto sopra la testa.
+func _talk() -> void:
+	if chat_near < 0:
+		return
+	var w: Dictionary = walkers[chat_near]
+	w.going = false
+	w.wait = TALK_S + 0.5
+	w.facing = pos - w.pos
+	bubble.text = T.CHAT[chat_near % T.CHAT.size()]
+	bubble.size = Vector2(210, 0)
+	bubble_of = chat_near
+	bubble_left = TALK_S
+	bubble.show()
+	Sfx.play("tap")
+	_show_invite()
+
+
+func _update_talk(delta: float) -> void:
+	var best := -1
+	var best_d := TALK_RADIUS
+	for i in walkers.size():
+		var d: float = pos.distance_to(walkers[i].pos)
+		if d < best_d:
+			best = i
+			best_d = d
+	if best != chat_near:
+		chat_near = best
+		_show_invite()
+	if bubble_left > 0.0:
+		bubble_left -= delta
+		var at: Vector2 = walkers[bubble_of].node.position
+		bubble.position = (at - Vector2(bubble.size.x / 2.0, bubble.size.y + 44 * SPRITE)).round()
+		if bubble_left <= 0.0:
+			bubble.hide()
+			_show_invite()
+
+
 func _show_invite() -> void:
 	enter_btn.hide()
 	closed_label.hide()
+	talk_btn.visible = near.is_empty() and not sheet_open and chat_near >= 0 and bubble_left <= 0.0
 	if near.is_empty() or sheet_open:
 		return
 	var name: String = T.PLACE[near.id]
@@ -537,6 +597,7 @@ func _open_sheet() -> void:
 ## Spesa andata a buon fine: la scheda si ridisegna con soldi e abilità nuovi.
 func _spend(action: Callable) -> void:
 	if action.call():
+		Sfx.play("coin")
 		Input.vibrate_handheld(30)
 		_refresh()
 		_open_sheet()

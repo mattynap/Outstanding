@@ -57,10 +57,14 @@ static func box(bg: Color, border := LINE, radius := 4, margin := 10) -> StyleBo
 	return s
 
 
+const FONT_SCALE := 1.3
+
+
 static func label(text: String, size := 16, color := TEXT) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
+	# Il font pixel è stretto: a parità di numero si legge più piccolo di un font normale.
+	l.add_theme_font_size_override("font_size", roundi(size * FONT_SCALE))
 	l.add_theme_color_override("font_color", color)
 	return l
 
@@ -76,6 +80,7 @@ static func button(text: String, primary := false) -> Button:
 	b.text = text
 	b.custom_minimum_size = Vector2(0, 48)
 	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(func() -> void: Sfx.play("tap"))
 	if primary:
 		for state in ["normal", "hover", "pressed"]:
 			b.add_theme_stylebox_override(state, box(ACCENT, INK, 4, 12))

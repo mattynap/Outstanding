@@ -172,12 +172,11 @@ func safe_margins() -> Dictionary:
 
 
 func _make_theme() -> Theme:
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray(["Menlo", "SF Mono", "Consolas", "monospace"])
-	font.font_weight = 700
+	# Font pixel incluso nell'app (OFL, vedi ASSETS.md): senza sfumatura resta netto.
+	var font: FontFile = load("res://assets/fonts/Jersey15-Regular.ttf")
 	var t := Theme.new()
 	t.default_font = font
-	t.default_font_size = 16
+	t.default_font_size = 20
 	t.set_color("font_color", "Label", Pal.TEXT)
 	t.set_constant("line_spacing", "Label", 4)
 	t.set_stylebox("panel", "PanelContainer", Pal.box(Pal.INK))

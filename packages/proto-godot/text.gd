@@ -88,6 +88,16 @@ const TRAIN_LINE := "Una seduta alza un’abilità di %d punti."
 const SHOP_LINE := "Ogni oggetto si compra una volta."
 const ITEM := {"boots": "Scarpe da gara", "ball": "Pallone da allenamento"}
 const OWNED := "Già tuo"
+const TALK := "Parla"
+## Battute dei passanti: una a testa, a rotazione.
+const CHAT := [
+	"«Ti ho visto al campetto. Il sinistro c’è, il destro lo usi per salire sul tram.»",
+	"«Dario dice che ti batte bendato. Io ho scommesso un caffè su di te, non farmelo pagare.»",
+	"«Mio cugino giocava in Promozione. Poi ha scoperto la pizza fritta.»",
+	"«Al centro sportivo ti fanno sudare. Al negozio ti fanno spendere. Scegli tu come soffrire.»",
+	"«Quando vinci la sera accendono i lampioni per te. No, scherzo, li accendono lo stesso.»",
+	"«Il talento è importante. Ma pure salutare quando passi, eh.»",
+]
 const MAXED := "Al massimo"
 const PLAY := "Gioca"
 const SKIP := "Tocca per continuare"

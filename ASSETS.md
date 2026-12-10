@@ -8,6 +8,7 @@ Preferire CC0 o OFL. Nessun asset senza licenza chiara.
 | Barlow Condensed | Font  | Jeremy Tribby, via pacchetto npm `@fontsource/barlow-condensed`                    | SIL Open Font License 1.1 | App: titoli, numeri, pulsanti |
 | Inter            | Font  | Rasmus Andersson, via pacchetto npm `@fontsource/inter`                            | SIL Open Font License 1.1 | App: testi                    |
 | Jersey 15        | Font  | The Soft Type Project (Sarah Cadigan-Fried), pacchetto npm `@fontsource/jersey-15` | SIL Open Font License 1.1 | App: numeri grandi in pixel   |
+| Jersey 15 (file TTF) | Font | The Soft Type Project, da https://github.com/google/fonts (`ofl/jersey15`) | SIL Open Font License 1.1 | Prova Godot: tutta l'interfaccia |
 | Ionicons         | Icone | Ionic, pacchetto npm `ionicons`                                                    | MIT                       | App: icone dell'interfaccia   |
 
 I font sono inclusi nell'app al momento della build (solo alfabeto latino), non caricati da CDN.

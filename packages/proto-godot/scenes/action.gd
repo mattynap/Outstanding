@@ -36,6 +36,16 @@ const EDGE_MARGIN := 4.0
 const GOAL_MARGIN := 1.0
 const SIDE_MARGIN := 0.5
 const TOTAL_ACTIONS := 5
+## Metri di campo visibili in larghezza.
+const VIEW_METERS := 15.0
+## Quota di schermo, dall'alto, a cui la telecamera tiene il giocatore e la porta al più vicino.
+const CAM_PLAYER := 0.5
+const CAM_GOAL_TOP := 0.24
+const CAM_SMOOTH := 0.12
+## Pubblico dietro la porta: di base, per punto di fama, al massimo.
+const CROWD := {"base": 9, "per_fame": 3, "max": 40}
+const CROWD_SHIRTS := [0xd94f4f, 0x4a74cc, 0xe8c547, 0x5fb573, 0xe0e0e0, 0x9b6bd1]
+const CROWD_SKIN := [0xf0c9a0, 0xd9a877, 0xa9744a, 0x7a4f30]
 
 const GRASS_A := 0x2f7a35
 const GRASS_B := 0x2a6e30
@@ -69,6 +79,11 @@ var ball_at := Vector2.ZERO
 ## Dribbling riusciti nella partita: contano per la crescita.
 var dribbles := 0
 var skill_box: VBoxContainer
+var cam_y := -1.0
+var crowd: Node2D
+var fans: Array[Dictionary] = []
+## Il pubblico salta fino a questo istante (ms).
+var cheer_until := 0.0
 ## Comando in attesa che la palla torni sul piede: {"kind", "power"?, "ticks"}.
 var buffered := {}
 var buttons := {}
@@ -131,11 +146,11 @@ func phase() -> String:
 	return challenge.phase
 
 
-## Si vedono circa 24 m di larghezza; la profondità va dalla porta a metà schermo in giù.
+## Inquadratura stretta: i personaggi si leggono sul telefono, la telecamera segue in profondità.
 func _compute_camera() -> void:
 	var view := get_viewport_rect().size
-	px = minf(view.x / 24.0, (view.y * 0.62) / (28.0 * v_scale))
-	sprite_k = maxf(1.0, roundf(px / 16.0))
+	px = view.x / VIEW_METERS
+	sprite_k = maxf(1.0, roundf(px / 13.0))
 
 
 func _on_resize() -> void:
@@ -162,6 +177,11 @@ func _build_field() -> void:
 	pitch.z_index = -2
 	pitch.draw.connect(_draw_pitch)
 	field.add_child(pitch)
+	crowd = Node2D.new()
+	crowd.z_index = -2
+	crowd.draw.connect(_draw_crowd)
+	field.add_child(crowd)
+	_seat_fans()
 	shadows = Node2D.new()
 	shadows.z_index = -1
 	shadows.draw.connect(_draw_shadows)
@@ -377,6 +397,8 @@ func _sim_step() -> void:
 		# Colpo sotto le dita: dal browser su iPhone non si poteva.
 		if e.type in ["shot", "post", "parry", "tackle", "save"]:
 			Input.vibrate_handheld(40 if e.type == "post" else 18)
+		if e.type == "shot" or e.type == "pass":
+			Sfx.play("kick", 0.0 if e.type == "shot" else -5.0)
 		match e.type:
 			"shot":
 				# Nel tick del tiro la palla ha già volato: il contatto è al piede.
@@ -386,10 +408,13 @@ func _sim_step() -> void:
 					"at": now,
 				}
 			"post":
+				Sfx.play("post")
 				_note_bounce(cur.ball.vel.length() / params.rebound.postRestitution, now)
 			"parry":
+				Sfx.play("thud")
 				_note_bounce(e.speed, now)
 			"tackle":
+				Sfx.play("thud")
 				if e.has("speed"):
 					_note_bounce(e.speed, now)
 			"dribble":
@@ -419,7 +444,12 @@ func _end_action() -> void:
 	challenge = SimChallenge.record_outcome(challenge, cur.outcome, params)
 	if cur.outcome.kind == "goal":
 		Input.vibrate_handheld(90)
+		Sfx.play("cheer")
 		_celebrate()
+	elif cur.outcome.kind == "saved":
+		Sfx.play("ooh")
+	elif cur.outcome.kind == "lost":
+		Sfx.play("ooh", -4.0)
 	prev = cur
 	router.release_all()
 	buffered = {}
@@ -428,6 +458,7 @@ func _end_action() -> void:
 ## Gol: coriandoli dalla porta, scossa, lampo e scritta che salta fuori.
 func _celebrate() -> void:
 	shake = 9.0
+	cheer_until = float(Time.get_ticks_msec()) + 2200.0
 	confetti.position = fs(Vector2(0, params.field.goalLineY - 1.0))
 	confetti.restart()
 	flash.color.a = 0.5
@@ -448,6 +479,7 @@ func _start_action() -> void:
 	cur = SimAction.create_action(setup, Game.skills, params)
 	prev = cur
 	cam_x = 0.0
+	cam_y = -1.0
 	router.release_all()
 	buffered = {}
 	last_shot = {}
@@ -455,6 +487,8 @@ func _start_action() -> void:
 	late_kick = {}
 	late_kick_of = {}
 	dribble_note_until = 0.0
+	if phase() == "action":
+		Sfx.play("whistle", -6.0)
 	for body: String in BODIES:
 		poses[body] = _anim_step(Animator.init_anim(), body)
 
@@ -567,7 +601,16 @@ func _render(alpha: float) -> void:
 	var view := get_viewport_rect().size
 	var player_x: float = lerpf(prev.player.pos.x, cur.player.pos.x, alpha)
 	cam_x = _follow_x(player_x, view.x / (2.0 * px))
-	field.position = Vector2(roundf(view.x / 2.0 - cam_x * px), view.y * 0.1 + 33.0 * px * v_scale)
+	# In profondità la telecamera tiene il giocatore a metà schermo, ma non lascia mai la porta
+	# più in basso del suo posto: vicino all'area l'inquadratura si ferma.
+	var player_y: float = lerpf(prev.player.pos.y, cur.player.pos.y, alpha)
+	var goal_y: float = params.field.goalLineY + GOAL_HEIGHT
+	var wanted := minf(
+		view.y * CAM_PLAYER + player_y * px * v_scale, view.y * CAM_GOAL_TOP + goal_y * px * v_scale
+	)
+	cam_y = wanted if cam_y < 0 else lerpf(cam_y, wanted, CAM_SMOOTH)
+	field.position = Vector2(roundf(view.x / 2.0 - cam_x * px), roundf(cam_y))
+	crowd.queue_redraw()
 	if shake > 0.2:
 		field.position += Vector2(randf_range(-shake, shake), randf_range(-shake, shake)).round()
 		shake *= 0.86
@@ -786,6 +829,49 @@ func _draw_pitch() -> void:
 	for side: Array in [[fl, bl], [fr, br]]:
 		pitch.draw_line(side[0] - Vector2(0, h), side[1] - up, net, 1.0)
 		pitch.draw_line(side[0], side[1], net, 1.0)
+
+
+## Posti del pubblico dietro la porta: più fama, più gente. Sempre gli stessi a parità di fama.
+func _seat_fans() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var count: int = mini(CROWD.max, CROWD.base + Game.fame * CROWD.per_fame)
+	var line: float = params.field.goalLineY
+	for i in count:
+		fans.append({
+			"x": rng.randf_range(-7.2, 7.2), "y": line + 3.9 + rng.randf_range(0.0, 2.0),
+			"shirt": CROWD_SHIRTS[rng.randi() % CROWD_SHIRTS.size()],
+			"skin": CROWD_SKIN[rng.randi() % CROWD_SKIN.size()],
+			"phase": rng.randf_range(0.0, TAU),
+		})
+	fans.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.y > b.y)
+
+
+## Muretto, recinzione e spettatori: al gol saltano tutti insieme.
+func _draw_crowd() -> void:
+	var line: float = params.field.goalLineY
+	var now := float(Time.get_ticks_msec())
+	var a := fs(Vector2(-14, line + 12.0))
+	var b := fs(Vector2(14, line + 3.0))
+	crowd.draw_rect(Rect2(a, b - a), Pal.rgb(0x6b6470))
+	var cheering := now < cheer_until
+	var u := sprite_k
+	for f: Dictionary in fans:
+		var hop := absf(sin(now / 110.0 + f.phase)) * 6.0 * u if cheering else sin(now / 600.0 + f.phase) * 1.0
+		var p := (fs(Vector2(f.x, f.y)) - Vector2(0, hop)).round()
+		crowd.draw_rect(Rect2(p.x - 4 * u, p.y - 9 * u, 8 * u, 9 * u), Pal.rgb(f.shirt))
+		crowd.draw_rect(Rect2(p.x - 3 * u, p.y - 15 * u, 6 * u, 6 * u), Pal.rgb(f.skin))
+		if cheering:
+			crowd.draw_rect(Rect2(p.x - 6 * u, p.y - 14 * u, 2 * u, 6 * u), Pal.rgb(f.skin))
+			crowd.draw_rect(Rect2(p.x + 4 * u, p.y - 14 * u, 2 * u, 6 * u), Pal.rgb(f.skin))
+	# Recinzione davanti al pubblico: pali e due correnti.
+	var rail := Pal.rgb(0xcfd6d0)
+	var top := fs(Vector2(0, line + 3.0)).y
+	for i in 15:
+		var x := fs(Vector2(-14.0 + i * 2.0, 0)).x
+		crowd.draw_rect(Rect2(x - u, top - 12 * u, 2 * u, 12 * u), rail)
+	for h: float in [11.0, 5.0]:
+		crowd.draw_rect(Rect2(a.x, top - h * u, b.x - a.x, 2 * u), rail)
 
 
 ## Pali e traversa: stanno alla profondità della linea di porta.

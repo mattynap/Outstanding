@@ -252,3 +252,16 @@ func plan_spend() -> void:
 		print(id, " soldi ", Game.money, " abilita ", Game.skills, " oggetti ", Game.owned)
 		await shot("city-sheet-" + id)
 		scene()._close_sheet()
+
+
+func plan_talk() -> void:
+	await wait(1.0)
+	var w: Dictionary = scene().walkers[0]
+	scene().pos = w.pos + Vector2(1.2, -0.8)
+	scene().prev_pos = scene().pos
+	await wait(0.3)
+	print("parla visibile ", scene().talk_btn.visible, " vicino ", scene().chat_near)
+	scene()._talk()
+	await wait(0.6)
+	print("fumetto ", scene().bubble.visible, " ", scene().bubble.text.left(30))
+	await shot("city-talk")

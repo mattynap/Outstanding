@@ -57,6 +57,14 @@ di migrare non è presa: dipende dalla sua prova su iPhone.
   i rapporti pesano entro ±3 punti: Mister ±10% a punto sul costo dell'allenamento, Stampa ±5% a
   punto sui premi, Rivale da ±2 un tick in più o in meno prima del contrasto. Scheda «Come si gioca»
   al primo ingresso in città e da Casa (`Game.guide_seen`). Regole provate da `SHOTS_PLAN=rules`.
+- Città e interfaccia nello stile B (2026-12-10, Ciro ha visto la prova sull'iPhone e ha detto di
+  continuare): gli 8 edifici e 2 alberi sono illustrazioni con sfondo trasparente in `assets/city/<id>.png`
+  (parametro `background: transparent`, vista "RPG dall'alto e di fronte", riferimenti: casa
+  `d9fd34d7-99e5-49ee-8e20-4538c10863e9` e negozio `8c31d5d5-9964-4fe2-89ae-611d1aca37cc`); `city.gd`
+  le usa se esistono, altrimenti disegna dal codice. Font: Bangers per i titoli (da misura 18), Comic
+  Neue Bold per i testi; il font pixel Jersey 15 non è più in uso. Restano pixel: figure che camminano,
+  prato, strada, campo di gioco. Di sera le finestre degli edifici illustrati non si accendono.
+  Da rivedere in M12: motorino e utilitaria in vetrina alla concessionaria ricordano modelli veri.
 
 **Why:** serve a non rifare l'installazione e a ricordare i limiti già misurati.
 **How to apply:** prima di estendere la prova leggi `packages/proto-godot/README.md`.

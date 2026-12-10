@@ -51,20 +51,28 @@ static func box(bg: Color, border := LINE, radius := 4, margin := 10) -> StyleBo
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg
 	s.border_color = border
-	s.set_border_width_all(2)
-	s.set_corner_radius_all(radius)
+	# Stile fumetto: contorno spesso, angoli morbidi, ombra netta sotto.
+	s.set_border_width_all(3)
+	s.set_corner_radius_all(maxi(radius, 10))
+	s.shadow_color = Color(INK, 0.9 * bg.a)
+	s.shadow_size = 1
+	s.shadow_offset = Vector2(0, 3)
 	s.set_content_margin_all(margin)
 	return s
 
 
-const FONT_SCALE := 1.3
+const FONT_SCALE := 1.0
+## Sopra questa misura il testo è un titolo e usa il font da fumetto.
+const TITLE_FROM := 18
 
 
 static func label(text: String, size := 16, color := TEXT) -> Label:
 	var l := Label.new()
 	l.text = text
 	# Il font pixel è stretto: a parità di numero si legge più piccolo di un font normale.
-	l.add_theme_font_size_override("font_size", roundi(size * FONT_SCALE))
+	l.add_theme_font_size_override("font_size", roundi(size * FONT_SCALE * (1.25 if size >= TITLE_FROM else 1.0)))
+	if size >= TITLE_FROM:
+		l.add_theme_font_override("font", load("res://assets/fonts/Bangers-Regular.ttf"))
 	l.add_theme_color_override("font_color", color)
 	return l
 

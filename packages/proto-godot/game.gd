@@ -461,10 +461,10 @@ func safe_margins() -> Dictionary:
 
 func _make_theme() -> Theme:
 	# Font pixel incluso nell'app (OFL, vedi ASSETS.md): senza sfumatura resta netto.
-	var font: FontFile = load("res://assets/fonts/Jersey15-Regular.ttf")
+	var font: FontFile = load("res://assets/fonts/ComicNeue-Bold.ttf")
 	var t := Theme.new()
 	t.default_font = font
-	t.default_font_size = 20
+	t.default_font_size = 16
 	t.set_color("font_color", "Label", Pal.TEXT)
 	t.set_constant("line_spacing", "Label", 4)
 	t.set_stylebox("panel", "PanelContainer", Pal.box(Pal.INK))

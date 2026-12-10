@@ -8,7 +8,9 @@ Preferire CC0 o OFL. Nessun asset senza licenza chiara.
 | Barlow Condensed | Font  | Jeremy Tribby, via pacchetto npm `@fontsource/barlow-condensed`                    | SIL Open Font License 1.1 | App: titoli, numeri, pulsanti |
 | Inter            | Font  | Rasmus Andersson, via pacchetto npm `@fontsource/inter`                            | SIL Open Font License 1.1 | App: testi                    |
 | Jersey 15        | Font  | The Soft Type Project (Sarah Cadigan-Fried), pacchetto npm `@fontsource/jersey-15` | SIL Open Font License 1.1 | App: numeri grandi in pixel   |
-| Jersey 15 (file TTF) | Font | The Soft Type Project, da https://github.com/google/fonts (`ofl/jersey15`) | SIL Open Font License 1.1 | Prova Godot: tutta l'interfaccia |
+| Jersey 15 (file TTF) | Font | The Soft Type Project, da https://github.com/google/fonts (`ofl/jersey15`) | SIL Open Font License 1.1 | Prova Godot: non più in uso dal 2026-12-10 |
+| Bangers (file TTF) | Font | The Bangers Project Authors, da https://github.com/google/fonts (`ofl/bangers`) | SIL Open Font License 1.1 | Prova Godot: titoli |
+| Comic Neue Bold (file TTF) | Font | The Comic Neue Project Authors, da https://github.com/google/fonts (`ofl/comicneue`) | SIL Open Font License 1.1 | Prova Godot: testi dell'interfaccia |
 | Ionicons         | Icone | Ionic, pacchetto npm `ionicons`                                                    | MIT                       | App: icone dell'interfaccia   |
 
 I font sono inclusi nell'app al momento della build (solo alfabeto latino), non caricati da CDN.
@@ -38,7 +40,8 @@ sono la stessa SVG resa in PNG.
 ## Illustrazioni della prova Godot
 
 `packages/proto-godot/assets/story/*.jpg` (20 immagini: schermata iniziale e le 19 scene della
-trama) sono generate il 2026-12-10 con Higgsfield (modello GPT Image 2.6, piano Starter) da
+trama) e `packages/proto-godot/assets/city/*.png` (edifici e alberi della città, sfondo trasparente)
+sono generate il 2026-12-10 con Higgsfield (modello GPT Image 2.6, piano Starter) da
 descrizioni scritte per questo progetto, con una tavola dei personaggi come riferimento. Fonte:
 https://higgsfield.ai. Licenza: secondo il centro assistenza di Higgsfield l'azienda non rivendica
 la proprietà dei risultati e non ne limita l'uso commerciale, senza distinzione di piano

@@ -3,6 +3,7 @@ extends Node2D
 ## Rispetto a Phaser: profondità con l'ordinamento per y del motore, telecamera morbida di
 ## Camera2D, interfaccia con i contenitori di Godot.
 
+const ART := "res://assets/city/%s.png"
 const PPM := 26.0
 ## Schiacciamento verticale della vista di tre quarti.
 const TILT := 0.8
@@ -142,7 +143,12 @@ func _build_world() -> void:
 	for t: Vector2 in CityMap.TREES:
 		var tree := Node2D.new()
 		tree.position = Vector2(wx(t.x), wy(t.y))
-		tree.draw.connect(_draw_tree.bind(tree))
+		if ResourceLoader.exists(ART % "tree"):
+			# Due alberi: un pino alto ogni tre, aranci bassi per gli altri.
+			var pine := int(t.x + t.y) % 3 == 0
+			tree.add_child(_art_sprite("tree" if pine else "tree2", (4.6 if pine else 3.4) * PPM))
+		else:
+			tree.draw.connect(_draw_tree.bind(tree))
 		world.add_child(tree)
 		# Qualche foglia che cade dalla chioma, portata dal vento.
 		var leaves := _particles(3, 5.0, Color(0.55, 0.78, 0.4))
@@ -936,12 +942,20 @@ func _add_place(p: Dictionary) -> void:
 	var n := Node2D.new()
 	# Un pelo dietro la propria base: chi sta davanti alla porta copre la facciata.
 	n.position = Vector2(0, base - 1)
-	n.draw.connect(_draw_place.bind(n, p))
 	world.add_child(n)
 	var cx := wx(r.position.x) + wx(r.size.x) / 2
 	var open_air: bool = p.wall == 0.0
 	var top: float = back if open_air else base - p.wall * RISE
-	if not open_air:
+	# I luoghi che hanno un'illustrazione la usano al posto del disegno dal codice.
+	var illustrated := ResourceLoader.exists(ART % p.id)
+	if illustrated:
+		var art := _art_sprite(p.id, wx(r.size.x))
+		art.position = Vector2(cx, 1)
+		n.add_child(art)
+		top = base - art.texture.get_height() * art.scale.y + (26.0 if open_air else 8.0)
+	else:
+		n.draw.connect(_draw_place.bind(n, p))
+	if not open_air and not illustrated:
 		# Finestre e porta accese di sera: non prendono la tinta della notte.
 		var glow := Node2D.new()
 		var unshaded := CanvasItemMaterial.new()
@@ -955,6 +969,18 @@ func _add_place(p: Dictionary) -> void:
 	_sign(n, T.PLACE[p.id], Vector2(cx, top - 2), not open_air)
 	if p.min_tier > Game.tier():
 		_sign(n, T.CLOSED_SIGN, Vector2(cx, top - 30), true, Pal.ACCENT)
+
+
+## Illustrazione di un pezzo di città, larga `width` pixel, appoggiata sul bordo basso al centro.
+func _art_sprite(name: String, width: float) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = load(ART % name)
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	s.centered = false
+	var k := width / s.texture.get_width()
+	s.scale = Vector2(k, k)
+	s.offset = Vector2(-s.texture.get_width() / 2.0, -s.texture.get_height())
+	return s
 
 
 func _sign(parent: Node2D, text: String, at: Vector2, above: bool, color := Color.WHITE) -> void:

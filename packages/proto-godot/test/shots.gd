@@ -45,7 +45,8 @@ func shot(name: String) -> void:
 func touch(id: int, pos: Vector2, pressed: bool) -> void:
 	var e := InputEventScreenTouch.new()
 	e.index = id
-	e.position = pos
+	# I tocchi sono scritti in punti del gioco: a finestra più grande vanno portati in pixel.
+	e.position = get_tree().root.get_final_transform() * pos
 	e.pressed = pressed
 	Input.parse_input_event(e)
 
@@ -53,8 +54,9 @@ func touch(id: int, pos: Vector2, pressed: bool) -> void:
 func drag(id: int, from: Vector2, to: Vector2) -> void:
 	var e := InputEventScreenDrag.new()
 	e.index = id
-	e.position = to
-	e.relative = to - from
+	var xf := get_tree().root.get_final_transform()
+	e.position = xf * to
+	e.relative = xf.basis_xform(to - from)
 	Input.parse_input_event(e)
 
 
@@ -107,7 +109,7 @@ func plan_city() -> void:
 ## Ogni scena della trama alla prima battuta e alla scelta, più la schermata iniziale.
 func plan_stories() -> void:
 	get_tree().change_scene_to_file("res://scenes/title.tscn")
-	await wait(0.5)
+	await wait(4.4)
 	await shot("title")
 	for sc: Dictionary in StoryData.SCENES:
 		Game.story_id = sc.id
@@ -309,6 +311,67 @@ func plan_audio() -> void:
 	ok = ok and not Sfx._crowd.playing
 	print("in città il brusio tace ", not Sfx._crowd.playing)
 	print("AUDIO OK" if ok else "AUDIO FALLITA")
+
+
+## Apertura animata del titolo: quattro momenti, poi da capo con un tocco che la salta.
+func plan_opening() -> void:
+	get_tree().change_scene_to_file("res://scenes/title.tscn")
+	for t: Array in [[0.15, "1-sun"], [1.4, "2-boy"], [1.5, "3-wide"], [1.3, "4-title"]]:
+		await wait(t[0])
+		await shot("opening-" + t[1])
+	var done: bool = scene().opening == null
+	get_tree().change_scene_to_file("res://scenes/title.tscn")
+	await wait(0.4)
+	# Il tocco cade proprio dove comparirà «Gioca»: deve saltare l'apertura senza avviare la partita.
+	await tap(center_of(scene().find_children("*", "Button", true, false)[0]))
+	await wait(0.3)
+	var skipped: bool = scene().opening == null and scene().art.scale.is_equal_approx(Vector2.ONE)
+	await shot("opening-5-skipped")
+	print("apertura finita da sola ", done, ", saltata col tocco ", skipped, ", ancora sul titolo ", scene().name)
+	print("OPENING OK" if done and skipped and scene().name == "Title" else "OPENING FALLITA")
+
+
+## Ripresa di presentazione: apertura, città, una partita con gol ed esultanza, una scena di trama.
+## Da registrare con --write-movie; i tempi sono quelli che si vedono nel filmato.
+func plan_trailer() -> void:
+	Game.intro_seen = true
+	Game.guide_seen = true
+	get_tree().change_scene_to_file("res://scenes/title.tscn")
+	await wait(4.6)
+	var play: Button = scene().find_children("*", "Button", true, false)[0]
+	await tap(center_of(play))
+	await wait(0.8)
+	# Due passi in città verso il campetto.
+	await hold(Vector2(55, -10), 130)
+	await hold(Vector2(20, -55), 110)
+	get_tree().change_scene_to_file("res://scenes/action.tscn")
+	await wait(1.4)
+	await tap(center_of(scene().panel_buttons.get_child(0)))
+	await until(func() -> bool: return scene().phase() == "action")
+	await wait(0.2)
+	var o := Vector2(100, 620)
+	touch(0, o, true)
+	await frames(2)
+	drag(0, o, o + Vector2(0, -60))
+	await until(func() -> bool: return scene().cur.player.pos.y > 15.5 or scene().phase() != "action", 5.0)
+	if scene().phase() == "action":
+		var side := 1.0 if scene().cur.keeper.pos.x <= 0 else -1.0
+		drag(0, o + Vector2(0, -60), o + Vector2(side * 56, -60))
+		var b: Vector2 = scene()._hotspots().shoot.pos
+		touch(1, b, true)
+		await wait(0.4)
+		touch(1, b, false)
+	touch(0, o + Vector2(0, -60), false)
+	await until(func() -> bool: return scene().phase() != "action")
+	print("trailer esito ", scene().challenge.results[-1].cause)
+	await wait(3.2)
+	Game.story_id = "campetto"
+	get_tree().change_scene_to_file("res://scenes/story.tscn")
+	await wait(2.6)
+	await tap(center_of(scene().next_btn))
+	await wait(2.6)
+	await tap(center_of(scene().next_btn))
+	await wait(2.2)
 
 
 ## Gioca le cinque azioni con una tattica fissa: corre verso la porta e tira all'angolo.
@@ -531,7 +594,8 @@ func plan_resume_close() -> void:
 func plan_resume_open() -> void:
 	print("APERTO ", _state())
 	get_tree().change_scene_to_file("res://scenes/title.tscn")
-	await wait(0.5)
+	# L'apertura animata deve finire da sola e lasciare i pulsanti pronti.
+	await wait(4.4)
 	await shot("resume-1-title")
 	var play: Button = scene().find_children("*", "Button", true, false)[0]
 	await tap(center_of(play))

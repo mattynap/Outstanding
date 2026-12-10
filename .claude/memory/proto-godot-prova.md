@@ -96,6 +96,16 @@ di migrare non è presa: dipende dalla sua prova su iPhone.
   picco -1 dB. Prova `SHOTS_PLAN=audio`. Nessuno ha ancora ascoltato la musica: Ciro deve giudicarla
   sul telefono; se non piace, l'alternativa sono brani generati o comprati (spesa da confermare).
   Uscendo dalle prove a metà dissolvenza Godot segnala «1 resources still in use»: solo alla chiusura.
+- Area 4 «video e scene animate» (2026-12-10), senza spese: `ui/art_cam.gd` inquadra un punto di
+  un'illustrazione (posizione e scala, mai oltre il bordo); regia per passi in `STAGING` di
+  `scenes/story.gd`, per ora solo la scena «campetto» (prova da far approvare a Ciro prima di estenderla
+  alle altre 18); apertura animata del titolo (`OPENING` in `scenes/title.gd`, un tocco la salta).
+  Il riquadro mostra solo la parte dell'immagine ritagliata sullo schermo (circa 9% in meno per lato):
+  i soggetti sul bordo, come il ragazzino col telefono in «campetto», non si possono inquadrare.
+  Strati separati e personaggi che entrano richiedono nuove immagini (crediti Higgsfield: chiedere).
+  Ripresa di presentazione: `SHOTS_PLAN=trailer` con `--write-movie`; il filmato prende la misura della
+  finestra, che non può superare lo schermo del Mac: usare un `override.cfg` temporaneo a 750x1624.
+  Prima versione in `reports/proto-godot/ripresa-presentazione.mp4` (non versionata, 16 MB).
 - Le prove `SHOTS_PLAN` scrivono su `user://career-test.json`, non sulla carriera vera del Mac.
   Chiusura e riapertura: `SHOTS_PLAN=resume_close` poi `SHOTS_PLAN=resume_open` (due avvii distinti).
 - Mai `git stash` in questa repository per un confronto: porta via anche `export_presets.cfg` e i

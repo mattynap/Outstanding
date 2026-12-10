@@ -74,6 +74,12 @@ SHOTS_PLAN=audio $G --path packages/proto-godot --resolution 390x844 res://test/
 SHOTS_WIN=1 SHOTS_PLAN=match $G --path packages/proto-godot --resolution 390x844 --write-movie /tmp/cap.avi --fixed-fps 60 res://test/shots.tscn
 ffmpeg -hide_banner -nostats -i /tmp/cap.avi -vn -af ebur128=peak=true:framelog=quiet -f null -
 
+# Apertura animata del titolo: deve stampare OPENING OK
+SHOTS_PLAN=opening $G --path packages/proto-godot --resolution 390x844 res://test/shots.tscn
+# Ripresa di presentazione (25 s). Il filmato ha la misura della finestra: prima creare un
+# override.cfg temporaneo con window_width_override=750 e window_height_override=1624, poi toglierlo
+SHOTS_WIN=1 SHOTS_PLAN=trailer $G --path packages/proto-godot --write-movie /tmp/ripresa.avi --fixed-fps 60 res://test/shots.tscn
+
 # Chiusura e riapertura del salvataggio: due avvii, il secondo deve ritrovare la stessa carriera
 SHOTS_PLAN=resume_close $G --path packages/proto-godot --resolution 390x844 res://test/shots.tscn
 SHOTS_PLAN=resume_open $G --path packages/proto-godot --resolution 390x844 res://test/shots.tscn

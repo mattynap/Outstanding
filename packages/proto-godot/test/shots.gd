@@ -105,7 +105,7 @@ func plan_city() -> void:
 
 func plan_story() -> void:
 	Game.story_pending = true
-	Game.stage_won = true
+	Game.ladder = 1
 	Game.money = 60
 	var choice := int(OS.get_environment("SHOTS_CHOICE"))
 	get_tree().change_scene_to_file("res://scenes/story.tscn")
@@ -152,6 +152,10 @@ func until(test: Callable, max_sec := 20.0) -> void:
 
 ## Gioca le cinque azioni con una tattica fissa: corre verso la porta e tira all'angolo.
 func plan_match() -> void:
+	if OS.get_environment("SHOTS_STAGE") != "":
+		# Tappa avanzata: la scala è già salita fin lì.
+		Game.stage_id = OS.get_environment("SHOTS_STAGE")
+		Game.ladder = Career.STAGES.find(Career.stage_by_id(Game.stage_id))
 	get_tree().change_scene_to_file("res://scenes/action.tscn")
 	await wait(0.4)
 	await shot("match-1-intro")
@@ -162,7 +166,7 @@ func plan_match() -> void:
 		if OS.get_environment("SHOTS_WIN") != "" and n < 3:
 			# Gol forzati: il giocatore parte solo davanti alla porta, il tiro resta vero.
 			var free := {"player": Vector2(2, 15.5), "mate": Vector2(-8, 20), "defenders": []}
-			scene().cur = SimAction.create_action(free, Game.skills, scene().params)
+			scene().cur = SimAction.create_action(free, Game.effective_skills(), scene().params)
 			scene().prev = scene().cur
 		var o := Vector2(100, 620)
 		touch(0, o, true)
@@ -248,7 +252,7 @@ func plan_spend() -> void:
 		if id == "gym":
 			scene()._spend(Game.train.bind("shooting"))
 		if id == "shop":
-			scene()._spend(Game.buy.bind(Game.ITEMS[0]))
+			scene()._spend(Game.buy.bind("boots_shot_1"))
 		await wait(0.3)
 		print(id, " soldi ", Game.money, " abilita ", Game.skills, " oggetti ", Game.owned)
 		await shot("city-sheet-" + id)
@@ -292,3 +296,25 @@ func plan_mate() -> void:
 	await until(func() -> bool: return scene().phase() != "action", 6.0)
 	touch(0, o, false)
 	print("esito ", scene().challenge.results[-1] if scene().challenge.results.size() > 0 else "nessuno")
+
+
+## Scala intera: per ogni tappa gioca la partita vera con il risultato imposto, poi guarda la città.
+func plan_career() -> void:
+	for i in Career.STAGES.size():
+		var st: Dictionary = Career.STAGES[i]
+		Game.stage_id = st.id
+		var r: Dictionary = Game.finish_match(3, 1, {"own_goals": 3, "assists": 0, "dribbles": 1, "conceded": 1})
+		Game.story_pending = false
+		print(st.id, " livello ", Game.tier(), " soldi ", Game.money, " fama ", Game.fame, " tetto ", Game.skill_cap(), " trofeo ", r.trophy, " nuovo livello ", r.new_tier, " finita ", r.finished)
+	print("scala ", Game.ladder, " trofei ", Game.trophies)
+	get_tree().reload_current_scene()
+	await wait(0.6)
+	for id: String in ["agent", "stadium", "dealer"]:
+		scene().pos = CityMap.door(CityMap.place_by_id(id))
+		scene().prev_pos = scene().pos
+		await wait(0.4)
+		scene()._check_door(true)
+		scene()._open_sheet()
+		await wait(0.3)
+		await shot("career-" + id)
+		scene()._close_sheet()

@@ -4,18 +4,8 @@ extends Node
 
 signal changed
 
-const STAGE := {"id": "rival", "target": 3, "defenders": 1, "money": 40, "fame": 5}
-const LOSS_SHARE := 0.15
-const REPLAY_SHARE := 0.4
-const SKILL_CAP := 70
-## Centro sportivo: costo di una seduta e punti che dà all'abilità scelta.
-const TRAIN_COST := 15
-const TRAIN_GAIN := 2
-## Negozio: ogni oggetto si compra una volta e alza un'abilità.
-const ITEMS := [
-	{"id": "boots", "cost": 30, "skill": "shooting", "gain": 3},
-	{"id": "ball", "cost": 20, "skill": "control", "gain": 3},
-]
+const SAVE_PATH := "user://career.json"
+const SAVE_VERSION := 1
 const BOND_LIMIT := 8
 const BONDS := ["coach", "rival", "press"]
 ## Le tre risposte della scena «campetto» (story-content.ts).
@@ -24,14 +14,25 @@ const STORY_CHOICES := [
 	{"bonds": {"rival": -1, "press": 1}},
 	{"bonds": {"press": -1}, "skill": "control"},
 ]
+## L'unica scena della trama portata in Godot arriva dopo la prima vittoria su questa tappa.
+const STORY_STAGE := "rival"
 
-var money := 20
+var money := Career.START_MONEY
 var fame := 0
-var stage_won := false
+## Abilità allenate, senza le scarpe.
+var skills := {}
+## Tappe della scala già vinte: indice della prossima.
+var ladder := 0
+var owned: Array = []
+## Oggetto in uso per tipo: {"boots": id, "shirt": id, "home": id, "car": id}.
+var equipped := {}
+var trophies: Array = []
+var matches := 0
+var wins := 0
 var story_pending := false
-var skills := {"shooting": 40, "dribbling": 40, "passing": 40, "control": 40}
 var bonds := {"coach": 0, "rival": 0, "press": 0}
-var owned: Array[String] = []
+## Tappa che si sta per giocare o si è appena giocata.
+var stage_id := "rival"
 ## Posizione in città, in metri; si riparte da qui tornando da partita e scena.
 var city_pos := Vector2(10, 4.6)
 var theme: Theme
@@ -40,16 +41,187 @@ var theme: Theme
 func _ready() -> void:
 	theme = _make_theme()
 	RenderingServer.set_default_clear_color(Pal.BACKDROP)
+	reset(false)
+	load_career()
 
 
-func prize(won: bool) -> int:
+func reset(write := true) -> void:
+	money = Career.START_MONEY
+	fame = 0
+	skills = {}
+	for k in ["shooting", "dribbling", "passing", "control"]:
+		skills[k] = Career.START_SKILL
+	ladder = 0
+	owned = [Career.START_HOME]
+	equipped = {"home": Career.START_HOME}
+	trophies = []
+	matches = 0
+	wins = 0
+	story_pending = false
+	bonds = {"coach": 0, "rival": 0, "press": 0}
+	stage_id = "rival"
+	city_pos = Vector2(10, 4.6)
+	if write:
+		save()
+		changed.emit()
+
+
+# ------------------------------------------------------------------ scala
+
+
+func next_stage() -> Dictionary:
+	return Career.STAGES[ladder] if ladder < Career.STAGES.size() else {}
+
+
+## Livello di carriera: quello della prossima tappa, l'ultimo a scala finita.
+func tier() -> int:
+	return Career.STAGES[mini(ladder, Career.STAGES.size() - 1)].tier
+
+
+func has_won(id: String) -> bool:
+	for i in mini(ladder, Career.STAGES.size()):
+		if Career.STAGES[i].id == id:
+			return true
+	return false
+
+
+## Cosa si gioca in un luogo: la prossima tappa se è qui, le ultime già vinte, la partitella.
+func playable_at(place: String) -> Array:
+	var out: Array = []
+	var next := next_stage()
+	if not next.is_empty() and Career.venue(next) == place:
+		out.append(next)
+	var replays := 0
+	for i in range(mini(ladder, Career.STAGES.size()) - 1, -1, -1):
+		if Career.venue(Career.STAGES[i]) == place and replays < 2:
+			out.append(Career.STAGES[i])
+			replays += 1
+	if place == "pitch":
+		out.append(Career.PICKUP)
+	return out
+
+
+func stage() -> Dictionary:
+	return Career.stage_by_id(stage_id)
+
+
+func rival_name() -> String:
+	return Career.STAGE_TEXT[stage_id].rival
+
+
+# ------------------------------------------------------------------ oggetti e abilità
+
+
+func _equipped_item(kind: String) -> Dictionary:
+	return Career.item_by_id(equipped.get(kind, ""))
+
+
+## Abilità in campo: quelle allenate più le scarpe ai piedi.
+func effective_skills() -> Dictionary:
+	var out := skills.duplicate()
+	var boots := _equipped_item("boots")
+	if not boots.is_empty():
+		out[boots.skill] = mini(Career.MAX_EFFECTIVE_SKILL, out[boots.skill] + boots.bonus)
+	return out
+
+
+## Tetto dell'allenamento: livello di carriera più la casa.
+func skill_cap() -> int:
+	var home := _equipped_item("home")
+	return mini(Career.MAX_SKILL, Career.TIERS[tier()].skill_cap + home.get("cap", 0))
+
+
+func sponsor_share() -> float:
+	return _equipped_item("shirt").get("sponsor", 0.0)
+
+
+func city_speed() -> float:
+	return _equipped_item("car").get("speed", 1.0)
+
+
+func train_cost() -> int:
+	return Career.TIERS[tier()].train_cost
+
+
+func _raise(skill: String, by: int) -> int:
+	var next: int = maxi(skills[skill], mini(skill_cap(), skills[skill] + by))
+	var d: int = next - skills[skill]
+	skills[skill] = next
+	return d
+
+
+func train(skill: String) -> bool:
+	if money < train_cost() or skills[skill] >= skill_cap():
+		return false
+	money -= train_cost()
+	_raise(skill, Career.TRAIN_GAIN)
+	_commit()
+	return true
+
+
+## "ok", "owned", "locked" (livello troppo basso) o "money".
+func check_buy(id: String) -> String:
+	var item := Career.item_by_id(id)
+	if owned.has(id):
+		return "owned"
+	if item.min_tier > tier():
+		return "locked"
+	return "ok" if money >= item.price else "money"
+
+
+## Compra e mette subito in uso.
+func buy(id: String) -> bool:
+	if check_buy(id) != "ok":
+		return false
+	var item := Career.item_by_id(id)
+	money -= item.price
+	owned.append(id)
+	equipped[item.kind] = id
+	_commit()
+	return true
+
+
+func equip(id: String) -> bool:
+	if not owned.has(id):
+		return false
+	equipped[Career.item_by_id(id).kind] = id
+	_commit()
+	return true
+
+
+# ------------------------------------------------------------------ partita
+
+
+## Parametri di una tappa: difficoltà del livello, difensori e ordine degli scenari.
+func match_params(base: Dictionary) -> Dictionary:
+	var st := stage()
+	var d: Dictionary = Career.TIERS[st.tier]
+	var p := base.duplicate(true)
+	p.keeper.speed = d.keeper_speed
+	p.keeper.reactionTicks = d.keeper_reaction
+	p.defender.speed = d.defender_speed
+	p.defender.tackleDelayTicks = d.tackle_delay
+	p.mate.passing = d.mate_passing
+	p.mate.shotPower = d.mate_power
+	var all: Array = SimParams.scenarios_with(st.defenders, base.challenge.scenarios)
+	var from := 0
+	for i in all.size():
+		if all[i].id == st.first:
+			from = i
+	var ordered: Array = all.slice(from) + all.slice(0, from)
+	p.challenge.scenarios = ordered
+	p.challenge.secondScenarios = ordered
+	return p
+
+
+func prize(st: Dictionary, won: bool) -> int:
 	if not won:
-		return roundi(STAGE.money * LOSS_SHARE)
-	return roundi(STAGE.money * REPLAY_SHARE) if stage_won else STAGE.money
+		return 0 if st.kind == "pickup" else roundi(st.money * Career.LOSS_SHARE)
+	var replay: bool = st.kind != "pickup" and has_won(st.id)
+	return roundi(st.money * Career.REPLAY_SHARE) if replay else st.money
 
 
-## Chiude una partita: premi incassati, prima vittoria che apre la scena della trama.
-## Gol subiti: ogni palla persa è un contropiede che il rivale chiude in rete.
+## Gol subiti: ogni palla persa è un contropiede che l'avversario chiude in rete.
 static func conceded(results: Array) -> int:
 	var n := 0
 	for o: Dictionary in results:
@@ -58,14 +230,7 @@ static func conceded(results: Array) -> int:
 	return n
 
 
-func _raise(skill: String, by: int) -> int:
-	var next: int = mini(SKILL_CAP, skills[skill] + by)
-	var d: int = next - skills[skill]
-	skills[skill] = next
-	return d
-
-
-## Crescita dopo la partita: un punto per ciò che si è fatto davvero in campo.
+## Crescita dopo la partita: un punto per ciò che si è fatto davvero in campo, fino al tetto.
 func grow(stats: Dictionary) -> Dictionary:
 	var out := {}
 	var earned := {
@@ -82,40 +247,80 @@ func grow(stats: Dictionary) -> Dictionary:
 	return out
 
 
-func train(skill: String) -> bool:
-	if money < TRAIN_COST or skills[skill] >= SKILL_CAP:
-		return false
-	money -= TRAIN_COST
-	_raise(skill, TRAIN_GAIN)
-	changed.emit()
-	return true
-
-
-func buy(item: Dictionary) -> bool:
-	if money < item.cost or owned.has(item.id) or skills[item.skill] >= SKILL_CAP:
-		return false
-	money -= item.cost
-	owned.append(item.id)
-	_raise(item.skill, item.gain)
-	changed.emit()
-	return true
-
-
+## Chiude la partita della tappa in corso: premi, sponsor, salita di scala, trofeo, crescita.
 func finish_match(goals: int, against := 0, stats := {}) -> Dictionary:
+	var st := stage()
 	var won: bool = goals > against
-	var advanced := won and not stage_won
-	var gain := prize(won)
-	money += gain
+	var next := next_stage()
+	var advanced: bool = won and not next.is_empty() and next.id == st.id
+	var base := prize(st, won)
+	var sponsor := roundi(base * sponsor_share()) if won else 0
+	money += base + sponsor
+	matches += 1
+	if won:
+		wins += 1
+	var trophy := ""
+	var tier_before := tier()
 	if advanced:
-		fame += STAGE.fame
-		stage_won = true
-		story_pending = true
+		fame += st.fame
+		ladder += 1
+		if st.has("trophy"):
+			trophy = st.trophy
+			trophies.append(trophy)
+		if st.id == STORY_STAGE:
+			story_pending = true
 	var growth := grow(stats) if not stats.is_empty() else {}
-	changed.emit()
+	_commit()
 	return {
-		"won": won, "draw": goals == against, "money": gain,
-		"fame": STAGE.fame if advanced else 0, "growth": growth,
+		"won": won, "draw": goals == against, "money": base, "sponsor": sponsor,
+		"fame": st.fame if advanced else 0, "growth": growth, "trophy": trophy,
+		"advanced": advanced, "new_tier": tier() if tier() > tier_before else -1,
+		"finished": advanced and next_stage().is_empty(),
 	}
+
+
+# ------------------------------------------------------------------ salvataggio
+
+
+func _commit() -> void:
+	save()
+	changed.emit()
+
+
+func save() -> void:
+	var data := {
+		"version": SAVE_VERSION, "money": money, "fame": fame, "skills": skills, "ladder": ladder,
+		"owned": owned, "equipped": equipped, "trophies": trophies, "matches": matches,
+		"wins": wins, "story_pending": story_pending, "bonds": bonds,
+		"city_pos": [city_pos.x, city_pos.y],
+	}
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(data))
+
+
+## Carica la carriera salvata; un file assente, rotto o di un'altra versione lascia la nuova.
+func load_career() -> bool:
+	if OS.get_environment("SHOTS_PLAN") != "" or not FileAccess.file_exists(SAVE_PATH):
+		return false
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
+	if typeof(data) != TYPE_DICTIONARY or int(data.get("version", 0)) != SAVE_VERSION:
+		return false
+	money = int(data.money)
+	fame = int(data.fame)
+	for k: String in skills:
+		skills[k] = int(data.skills.get(k, Career.START_SKILL))
+	ladder = clampi(int(data.ladder), 0, Career.STAGES.size())
+	owned = Array(data.owned)
+	equipped = Dictionary(data.equipped)
+	trophies = Array(data.trophies)
+	matches = int(data.matches)
+	wins = int(data.wins)
+	story_pending = bool(data.story_pending)
+	for b: String in bonds:
+		bonds[b] = int(data.bonds.get(b, 0))
+	city_pos = Vector2(data.city_pos[0], data.city_pos[1])
+	return true
 
 
 ## Applica la risposta alla scena in attesa; negli esiti va solo ciò che è cambiato davvero.
@@ -132,13 +337,12 @@ func answer_scene(choice: int) -> Dictionary:
 		bonds[b] = next
 	var before := money
 	if def.has("money_share"):
-		money = maxi(0, money + roundi(STAGE.money * def.money_share))
+		money = maxi(0, money + roundi(Career.stage_by_id(STORY_STAGE).money * def.money_share))
 	var skill := ""
-	if def.has("skill") and skills[def.skill] < SKILL_CAP:
+	if def.has("skill") and _raise(def.skill, 1) > 0:
 		skill = def.skill
-		skills[skill] += 1
 	story_pending = false
-	changed.emit()
+	_commit()
 	return {"choice": choice, "bonds": moved, "money": money - before, "skill": skill}
 
 

@@ -66,6 +66,7 @@ var acc := 0.0
 var stick := {}
 var near := {}
 var sheet_open := false
+var reset_armed := false
 var leaving := false
 
 var world: Node2D
@@ -449,7 +450,10 @@ func _process(delta: float) -> void:
 	sprite.region_rect = Animator.frame_rect(anim.frame)
 	camera.position = _camera_target(p)
 	_update_talk(delta)
-	var door := CityMap.door(CityMap.place_by_id("pitch"))
+	# La freccia indica dove si gioca la prossima tappa.
+	var goal_stage := Game.next_stage()
+	var goal_place := "pitch" if goal_stage.is_empty() else Career.venue(goal_stage)
+	var door := CityMap.door(CityMap.place_by_id(goal_place))
 	var bob := sin(Time.get_ticks_msec() / 260.0) * 4.0
 	marker.position = Vector2(wx(door.x), wy(door.y) - 54 + bob)
 	overlay.queue_redraw()
@@ -471,7 +475,7 @@ func _stick_vector() -> Vector2:
 
 func _sim_step() -> void:
 	prev_pos = pos
-	var next := CityMap.move(pos, stick_move, CityMap.SPEED, DT)
+	var next := CityMap.move(pos, stick_move, CityMap.SPEED * Game.city_speed(), DT)
 	var vel := (next - pos) / DT
 	if stick_move.length() > 0:
 		facing = stick_move
@@ -544,7 +548,7 @@ func _show_invite() -> void:
 	if near.is_empty() or sheet_open:
 		return
 	var name: String = T.PLACE[near.id]
-	if near.min_tier == 0:
+	if near.min_tier <= Game.tier():
 		enter_btn.text = T.enter(name)
 		enter_btn.show()
 	else:
@@ -560,45 +564,120 @@ func _open_sheet() -> void:
 		sheet_box.remove_child(c)
 		c.queue_free()
 	sheet_box.add_child(Pal.label(T.PLACE[near.id], 20, Pal.ACCENT))
-	if near.id == "pitch":
-		sheet_box.add_child(Pal.label(T.REPLAYS if Game.stage_won else T.NEXT_STAGE, 13, Pal.DIM))
-		sheet_box.add_child(Pal.label(T.STAGE_NAME, 18))
-		sheet_box.add_child(Pal.wrapped(T.STAGE_LINE, 14, Pal.DIM))
-		var target: int = Game.STAGE.target
-		var detail := T.stage_detail(target, 5, Game.STAGE.defenders, T.money(Game.prize(true)))
-		sheet_box.add_child(Pal.wrapped(detail, 14))
-		var play := Pal.button(T.PLAY, true)
-		play.pressed.connect(_play)
-		sheet_box.add_child(play)
-	elif near.id == "home":
-		sheet_box.add_child(Pal.label(T.SKILLS_TITLE, 13, Pal.DIM))
-		for skill: String in Game.skills:
-			sheet_box.add_child(Pal.skill_row(T.SKILL[skill], Game.skills[skill], 0, Game.SKILL_CAP))
-	elif near.id == "gym":
-		sheet_box.add_child(Pal.wrapped(T.TRAIN_LINE % Game.TRAIN_GAIN, 14, Pal.DIM))
-		for skill: String in Game.skills:
-			sheet_box.add_child(Pal.skill_row(T.SKILL[skill], Game.skills[skill], 0, Game.SKILL_CAP))
-			var maxed: bool = Game.skills[skill] >= Game.SKILL_CAP
-			var b := Pal.button(T.MAXED if maxed else T.train(T.SKILL[skill], Game.TRAIN_COST), true)
-			b.disabled = maxed or Game.money < Game.TRAIN_COST
-			b.pressed.connect(_spend.bind(Game.train.bind(skill)))
-			sheet_box.add_child(b)
-	elif near.id == "shop":
-		sheet_box.add_child(Pal.wrapped(T.SHOP_LINE, 14, Pal.DIM))
-		for item: Dictionary in Game.ITEMS:
-			var has: bool = Game.owned.has(item.id)
-			var text := T.item(T.ITEM[item.id], T.SKILL[item.skill], item.gain, item.cost)
-			var b := Pal.button(T.ITEM[item.id] + " · " + T.OWNED if has else text, true)
-			b.disabled = has or Game.money < item.cost or Game.skills[item.skill] >= Game.SKILL_CAP
-			b.pressed.connect(_spend.bind(Game.buy.bind(item)))
-			sheet_box.add_child(b)
-	else:
-		sheet_box.add_child(Pal.wrapped(T.NO_STAGE, 15, Pal.DIM))
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 8)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_fill_sheet(list)
+	# Le schede lunghe (negozio, scala) scorrono dentro un'altezza fissa.
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.add_child(list)
+	sheet_box.add_child(scroll)
+	# L'altezza vera del contenuto si conosce solo dopo che è entrato nell'albero con il suo tema.
+	var limit := get_viewport_rect().size.y * 0.5
+	scroll.custom_minimum_size = Vector2(0, minf(list.get_combined_minimum_size().y + 4, limit))
 	var close := Pal.button(T.CLOSE)
 	close.pressed.connect(_close_sheet)
 	sheet_box.add_child(close)
 	sheet.show()
 	_show_invite()
+
+
+func _note(box: VBoxContainer, text: String, size := 14, color := Pal.DIM) -> void:
+	box.add_child(Pal.wrapped(text, size, color))
+
+
+func _fill_sheet(box: VBoxContainer) -> void:
+	var cap := Game.skill_cap()
+	match near.id:
+		"pitch", "stadium":
+			for st: Dictionary in Game.playable_at(near.id):
+				var text: Dictionary = Career.STAGE_TEXT[st.id]
+				var won := Game.has_won(st.id)
+				var tag := T.PLAY_AGAIN if won else (T.NEXT_STAGE if st.kind != "pickup" else "")
+				if tag != "":
+					_note(box, tag, 13, Pal.DIM if won else Pal.ACCENT)
+				box.add_child(Pal.label(text.name, 18))
+				_note(box, text.line)
+				_note(box, T.stage_detail(5, st.defenders, T.money(Game.prize(st, true))), 14, Pal.TEXT)
+				var play := Pal.button(T.PLAY, not won)
+				play.pressed.connect(_play.bind(st.id))
+				box.add_child(play)
+		"home":
+			_note(box, Career.ITEM_TEXT[Game.equipped.home], 16, Pal.TEXT)
+			_note(box, T.RECORD % [Game.matches, Game.wins])
+			_note(box, T.CAP % cap)
+			var worn := Game.effective_skills()
+			for skill: String in Game.skills:
+				box.add_child(Pal.skill_row(T.SKILL[skill], worn[skill], worn[skill] - Game.skills[skill], Career.MAX_EFFECTIVE_SKILL))
+			if not Game.trophies.is_empty():
+				_note(box, T.TROPHIES, 13, Pal.ACCENT)
+				for t: String in Game.trophies:
+					_note(box, "★ " + Career.TROPHY_TEXT[t], 14, Pal.TEXT)
+			var fresh := Pal.button(T.NEW_CAREER_SURE if reset_armed else T.NEW_CAREER)
+			fresh.pressed.connect(_new_career)
+			box.add_child(fresh)
+		"gym":
+			_note(box, T.TRAIN_LINE % Career.TRAIN_GAIN)
+			_note(box, T.CAP % cap)
+			for skill: String in Game.skills:
+				box.add_child(Pal.skill_row(T.SKILL[skill], Game.skills[skill], 0, cap))
+				var maxed: bool = Game.skills[skill] >= cap
+				var b := Pal.button(T.MAXED if maxed else T.train(T.SKILL[skill], Game.train_cost()), true)
+				b.disabled = maxed or Game.money < Game.train_cost()
+				b.pressed.connect(_spend.bind(Game.train.bind(skill)))
+				box.add_child(b)
+		"shop", "estate", "dealer":
+			for kind: String in Career.SELLS[near.id]:
+				_note(box, Career.KIND_TEXT[kind], 13, Pal.ACCENT)
+				for item: Dictionary in Career.ITEMS:
+					if item.kind != kind:
+						continue
+					var name: String = Career.ITEM_TEXT[item.id]
+					var state := Game.check_buy(item.id)
+					var b: Button
+					if state == "owned":
+						var on: bool = Game.equipped.get(kind, "") == item.id
+						b = Pal.button("%s · %s · %s" % [name, T.item_effect(item), T.IN_USE if on else T.USE])
+						b.disabled = on
+						b.pressed.connect(_spend.bind(Game.equip.bind(item.id)))
+					elif state == "locked":
+						b = Pal.button("%s · %s" % [name, T.LOCKED_FROM % T.TIER[item.min_tier]])
+						b.disabled = true
+					else:
+						b = Pal.button("%s · %s · %s" % [name, T.item_effect(item), T.money(item.price)], true)
+						b.disabled = state == "money"
+						b.pressed.connect(_spend.bind(Game.buy.bind(item.id)))
+					box.add_child(b)
+		"agent":
+			var next := Game.next_stage()
+			if next.is_empty():
+				_note(box, T.AGENT_DONE, 15, Pal.TEXT)
+			else:
+				_note(box, T.AGENT_NEXT % [Career.STAGE_TEXT[next.id].name, T.PLACE[Career.venue(next)]], 15, Pal.TEXT)
+			_note(box, T.LADDER, 13, Pal.ACCENT)
+			var last_tier := -1
+			for i in Career.STAGES.size():
+				var st: Dictionary = Career.STAGES[i]
+				if st.tier != last_tier:
+					last_tier = st.tier
+					_note(box, T.TIER[st.tier], 13, Pal.DIM)
+				var mark := "✓" if i < Game.ladder else ("►" if i == Game.ladder else "·")
+				var color := Pal.GOOD if i < Game.ladder else (Pal.ACCENT if i == Game.ladder else Pal.DIM)
+				_note(box, "%s %s · %s" % [mark, Career.STAGE_TEXT[st.id].name, T.money(st.money)], 14, color)
+		_:
+			_note(box, T.NO_STAGE, 15)
+
+
+## Due tocchi per cancellare la carriera: il primo arma, il secondo esegue.
+func _new_career() -> void:
+	if not reset_armed:
+		reset_armed = true
+		_open_sheet()
+		return
+	reset_armed = false
+	Game.reset()
+	get_tree().reload_current_scene()
 
 
 ## Spesa andata a buon fine: la scheda si ridisegna con soldi e abilità nuovi.
@@ -612,19 +691,21 @@ func _spend(action: Callable) -> void:
 
 func _close_sheet() -> void:
 	sheet_open = false
+	reset_armed = false
 	sheet.hide()
 	_show_invite()
 
 
-func _play() -> void:
+func _play(stage_id: String) -> void:
+	Game.stage_id = stage_id
 	leaving = true
 	Game.city_pos = pos
 	get_tree().change_scene_to_file("res://scenes/action.tscn")
 
 
 func _refresh() -> void:
-	var stage_goal := T.goal(T.PLACE.pitch, T.STAGE_NAME)
-	goal_label.text = T.TRIAL_DONE if Game.stage_won else stage_goal
+	var next := Game.next_stage()
+	goal_label.text = T.CAREER_DONE if next.is_empty() else T.goal(T.PLACE[Career.venue(next)], Career.STAGE_TEXT[next.id].name)
 	fame_label.text = T.fame(Game.fame)
 	money_label.text = T.money(Game.money)
 
@@ -634,7 +715,10 @@ func _draw_overlay() -> void:
 		return
 	# Freccia al bordo quando la porta della meta è fuori schermo.
 	var view := get_viewport_rect().size
-	var door := CityMap.door(CityMap.place_by_id("pitch"))
+	# La freccia indica dove si gioca la prossima tappa.
+	var goal_stage := Game.next_stage()
+	var goal_place := "pitch" if goal_stage.is_empty() else Career.venue(goal_stage)
+	var door := CityMap.door(CityMap.place_by_id(goal_place))
 	var s := Vector2(wx(door.x), wy(door.y)) - camera.get_screen_center_position() + view / 2.0
 	var inside := (
 		s.x > EDGE_SIDE and s.x < view.x - EDGE_SIDE and s.y > EDGE_TOP and s.y < view.y - EDGE_BOTTOM
@@ -809,7 +893,7 @@ func _add_place(p: Dictionary) -> void:
 		glows.append(glow)
 	# L'insegna sta sulla gronda: non copre porta e tenda.
 	_sign(n, T.PLACE[p.id], Vector2(cx, top - 2), not open_air)
-	if p.min_tier > 0:
+	if p.min_tier > Game.tier():
 		_sign(n, T.CLOSED_SIGN, Vector2(cx, top - 30), true, Pal.ACCENT)
 
 

@@ -76,11 +76,7 @@ const PLACE := {
 ## Livello da cui apre un luogo chiuso, per indice di livello.
 const TIER := ["Quartiere", "Giovanili", "Provincia", "Massima serie", "Mondo"]
 
-const STAGE_NAME := "La sfida del rivale"
-const STAGE_LINE := "«Cinque azioni. Segna più di me e il campetto è tuo.»"
-const RIVAL_SHORT := "Dario"
 const DRAW := "Pareggio"
-const COUNTER := "Contropiede: gol di Dario."
 const GROWTH := "Sei cresciuto"
 const NO_GROWTH := "Nessuna abilità cresciuta: gol, assist, dribbling riusciti e zero palle perse le alzano."
 const SKILLS_TITLE := "Le tue abilità"
@@ -116,7 +112,22 @@ const NEXT_STAGE := "Prossima tappa"
 const REPLAYS := "Già vinte"
 const NO_STAGE := "Qui non c’è niente da giocare, per ora."
 ## Solo della prova: la scala del prototipo qui finisce alla prima tappa.
-const TRIAL_DONE := "Fine della prova · al campetto si rigioca"
+const CAREER_DONE := "Hai vinto tutto · si rigioca dove vuoi"
+const PLAY_AGAIN := "Già vinta"
+const SPONSOR := "Sponsor"
+const TROPHY := "Trofeo"
+const NEW_TIER := "Sali di livello"
+const LADDER := "La tua scala"
+const TROPHIES := "Trofei"
+const RECORD := "Partite %d · vittorie %d"
+const CAP := "Tetto dell’allenamento: %d"
+const IN_USE := "In uso"
+const USE := "Usa"
+const NEW_CAREER := "Nuova carriera"
+const NEW_CAREER_SURE := "Tocca ancora per cancellare tutto"
+const AGENT_NEXT := "«La prossima è %s, %s. Fatti trovare pronto.»"
+const AGENT_DONE := "«Non c’è più niente da vincere. Goditela.»"
+const LOCKED_FROM := "Dal livello %s"
 
 const SKILL := {
 	"shooting": "Tiro",
@@ -179,17 +190,33 @@ static func fame(n: int) -> String:
 	return "Fama %d" % n
 
 
-static func stage_detail(target: int, total: int, defenders: int, prize: String) -> String:
+static func stage_detail(total: int, defenders: int, prize: String) -> String:
 	var who := "1 difensore" if defenders == 1 else "%d difensori" % defenders
 	return "%d azioni · %s · %s" % [total, who, prize]
 
 
-static func status(n: int, total: int, title: String, pts: int, against: int) -> String:
-	return "%d/%d · %s · Tu %d – %d %s" % [n, total, title, pts, against, RIVAL_SHORT]
+static func status(n: int, total: int, title: String, pts: int, against: int, rival: String) -> String:
+	return "%d/%d · %s · Tu %d – %d %s" % [n, total, title, pts, against, rival]
 
 
-static func score(pts: int, against: int) -> String:
-	return "Tu %d – %d %s" % [pts, against, RIVAL_SHORT]
+static func score(pts: int, against: int, rival: String) -> String:
+	return "Tu %d – %d %s" % [pts, against, rival]
+
+
+static func counter(rival: String) -> String:
+	return "Contropiede: gol di %s." % rival
+
+
+## Cosa dà un oggetto, in parole.
+static func item_effect(item: Dictionary) -> String:
+	match item.kind:
+		"boots":
+			return "%s +%d" % [SKILL[item.skill], item.bonus]
+		"shirt":
+			return "premi +%d%%" % roundi(item.sponsor * 100)
+		"home":
+			return "tetto +%d" % item.cap
+	return "in città ×%s" % str(item.speed)
 
 
 static func train(skill: String, cost: int) -> String:

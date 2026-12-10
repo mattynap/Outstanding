@@ -25,6 +25,13 @@ di migrare non è presa: dipende dalla sua prova su iPhone.
 - Comandi: il 2026-12-10 Ciro ha provato sull'iPhone lo swipe del tiro ("non parte sempre", comandi
   "non dei migliori") e ha scelto joystick + pulsanti fissi (Tiro a carica, Passa, Dribbling, mira dal
   joystick). Provati sul telefono: "mi piace come è gestito attualmente". Non tornare allo swipe.
+- Dal 2026-12-10 la prova ha la carriera intera di `proto-citta` (5 livelli, 19 tappe, oggetti,
+  salvataggio in `user://career.json`), in `career/career.gd` e `game.gd`. Differenze volute dal TS:
+  si vince segnando più gol di quanti se ne subiscono (palla persa = gol loro), il compagno si
+  smarca (`params.mate.run`), allenamento a pagamento al posto degli esercizi, una sola scena di trama.
+  Controllo dei numeri: `test/career_check.gd`.
+- Proporzioni: le figure si scalano sull'altezza reale (1,8 m su 31 pixel), mai con un moltiplicatore
+  fisso. Ciro ha bocciato giocatori più alti della porta.
 
 **Why:** serve a non rifare l'installazione e a ricordare i limiti già misurati.
 **How to apply:** prima di estendere la prova leggi `packages/proto-godot/README.md`.

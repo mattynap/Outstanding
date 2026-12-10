@@ -139,8 +139,7 @@ func _ready() -> void:
 	# Tutti i campioni del dito, non uno per fotogramma: servono a potenza e curva dello swipe.
 	Input.use_accumulated_input = false
 	safe = Game.safe_margins()
-	params = SimParams.defaults()
-	params.challenge.target = Game.STAGE.target
+	params = Game.match_params(SimParams.defaults())
 	params.mate["run"] = MATE_RUN
 	challenge = SimChallenge.create_challenge()
 	_compute_camera()
@@ -492,7 +491,7 @@ func _celebrate() -> void:
 ## Azione dello scenario corrente da capo: simulazione, camera, animazioni, effetti, input.
 func _start_action() -> void:
 	var setup: Dictionary = SimChallenge.current_scenario(challenge, params).setup
-	cur = SimAction.create_action(setup, Game.skills, params)
+	cur = SimAction.create_action(setup, Game.effective_skills(), params)
 	prev = cur
 	# La telecamera parte già sul giocatore: nessuna azione comincia fuori inquadratura.
 	cam_x = cur.player.pos.x
@@ -678,7 +677,7 @@ func _render(alpha: float) -> void:
 		var scenario: Dictionary = SimChallenge.current_scenario(challenge, params)
 		status_label.text = T.status(
 			challenge.index + 1, TOTAL_ACTIONS, T.SCENARIO[scenario.id],
-			SimChallenge.points(challenge), Game.conceded(challenge.results)
+			SimChallenge.points(challenge), Game.conceded(challenge.results), Game.rival_name()
 		)
 	_refresh_panel(view)
 	overlay.queue_redraw()
@@ -709,11 +708,12 @@ func _fill_panel(ph: String) -> void:
 	var rows: Array[String] = []
 	var buttons := []
 	var gold := false
-	var target: int = params.challenge.target
 	if ph == "intro":
-		title = T.STAGE_NAME
-		var prize := T.money(Game.prize(true))
-		lines = [T.STAGE_LINE, T.stage_detail(target, TOTAL_ACTIONS, Game.STAGE.defenders, prize)]
+		var st := Game.stage()
+		var text: Dictionary = Career.STAGE_TEXT[st.id]
+		title = text.name
+		var prize := T.money(Game.prize(st, true))
+		lines = [text.line, T.stage_detail(TOTAL_ACTIONS, st.defenders, prize)]
 		buttons = [["start", T.PLAY], ["back", T.BACK]]
 	elif ph == "transition":
 		var o: Dictionary = challenge.results[-1]
@@ -721,8 +721,8 @@ func _fill_panel(ph: String) -> void:
 		title = T.SCENARIO[SimChallenge.current_scenario(challenge, params).id]
 		var more: bool = challenge.index + 1 < list.size()
 		lines = [
-			T.outcome_text(o) + ("\n" + T.COUNTER if o.kind == "lost" else ""),
-			T.score(SimChallenge.points(challenge), Game.conceded(challenge.results)),
+			T.outcome_text(o) + ("\n" + T.counter(Game.rival_name()) if o.kind == "lost" else ""),
+			T.score(SimChallenge.points(challenge), Game.conceded(challenge.results), Game.rival_name()),
 			T.next(T.SCENARIO[list[challenge.index + 1].id]) if more else T.LAST,
 		]
 		gold = o.kind == "goal"
@@ -732,12 +732,20 @@ func _fill_panel(ph: String) -> void:
 		var won: bool = s.points > against
 		title = T.WON if won else (T.DRAW if s.points == against else T.LOST)
 		gold = won
-		lines = [T.score(s.points, against), T.goals(s.ownGoals, s.mateGoals, s.assists)]
+		lines = [T.score(s.points, against, Game.rival_name()), T.goals(s.ownGoals, s.mateGoals, s.assists)]
 		if not report.is_empty():
 			var money := T.NO_PRIZE
 			if report.money != 0:
 				money = ("Premio %s" if report.won else "Rimborso %s") % T.money(report.money)
+			if report.sponsor > 0:
+				money += " · %s %s" % [T.SPONSOR, T.money(report.sponsor)]
 			lines.append(money + (" · Fama +%d" % report.fame if report.fame > 0 else ""))
+			if report.trophy != "":
+				lines.append("%s: %s" % [T.TROPHY, Career.TROPHY_TEXT[report.trophy]])
+			if report.new_tier >= 0:
+				lines.append("%s: %s" % [T.NEW_TIER, T.TIER[report.new_tier]])
+			if report.finished:
+				lines.append(T.CAREER_DONE)
 			if not report.won:
 				lines.append(T.RETRY_NOTE)
 		for r: Dictionary in s.rows:
@@ -761,7 +769,7 @@ func _fill_panel(ph: String) -> void:
 		var growth: Dictionary = report.growth
 		skill_box.add_child(Pal.wrapped(T.GROWTH if not growth.is_empty() else T.NO_GROWTH, 13, Pal.ACCENT if not growth.is_empty() else Pal.DIM))
 		for skill: String in Game.skills:
-			skill_box.add_child(Pal.skill_row(T.SKILL[skill], Game.skills[skill], growth.get(skill, 0), Game.SKILL_CAP))
+			skill_box.add_child(Pal.skill_row(T.SKILL[skill], Game.skills[skill], growth.get(skill, 0), Game.skill_cap()))
 	panel_rows.visible = not rows.is_empty()
 	panel_hint.text = T.SKIP
 	panel_hint.visible = ph == "transition"

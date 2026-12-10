@@ -52,4 +52,10 @@ $G --headless --path packages/proto-godot --script res://test/parity.gd
 
 # Prova a schermo con tocchi simulati; SHOTS_PLAN: city, story, match
 SHOTS_DIR=/tmp/shots SHOTS_PLAN=city $G --path packages/proto-godot --resolution 390x844 res://test/shots.tscn
+
+# Chiusura e riapertura del salvataggio: due avvii, il secondo deve ritrovare la stessa carriera
+SHOTS_PLAN=resume_close $G --path packages/proto-godot --resolution 390x844 res://test/shots.tscn
+SHOTS_PLAN=resume_open $G --path packages/proto-godot --resolution 390x844 res://test/shots.tscn
 ```
+
+Le prove scrivono su `user://career-test.json`: la carriera di chi gioca sul Mac resta intatta.

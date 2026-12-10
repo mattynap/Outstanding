@@ -65,6 +65,20 @@ di migrare non è presa: dipende dalla sua prova su iPhone.
   Neue Bold per i testi; il font pixel Jersey 15 non è più in uso. Restano pixel: figure che camminano,
   prato, strada, campo di gioco. Di sera le finestre degli edifici illustrati non si accendono.
   Da rivedere in M12: motorino e utilitaria in vetrina alla concessionaria ricordano modelli veri.
+- Sessione di sviluppo autonomo del 2026-12-10 (sera), scelte della sessione da confermare giocando:
+  dopo una palla persa il difensore più vicino scappa con la palla (solo vista, `COUNTER` in
+  `scenes/action.gd`), scritta rossa «Gol di <rivale>», pannello in ritardo di 1,3 s e tocchi ignorati
+  per 0,45 s (`TAP_GUARD_MS`) perché i pollici sono ancora sui comandi; la linea di mira diventa rossa
+  e tronca con una ✕ se un difensore respingerebbe il tiro (`shot_block()`, stima con i difensori
+  proiettati a fine rincorsa: nelle prove automatiche 5 tiri respinti previsti su 5, nessun falso
+  allarme su 15 tiri). La città salva la posizione quando l'app va in secondo piano.
+- Le prove `SHOTS_PLAN` scrivono su `user://career-test.json`, non sulla carriera vera del Mac.
+  Chiusura e riapertura: `SHOTS_PLAN=resume_close` poi `SHOTS_PLAN=resume_open` (due avvii distinti).
+- Mai `git stash` in questa repository per un confronto: porta via anche `export_presets.cfg` e i
+  file estranei non committati. Per il prima/dopo usare un worktree o le schermate già salvate.
+- Installazione su iPhone senza rigenerare il progetto Xcode: `Godot --headless --export-pack "iOS"
+  export/ios/OutstandingProva.pck`, poi `xcodebuild` (comando in `export/ios/build.log`) e
+  `xcrun devicectl device install app`.
 
 **Why:** serve a non rifare l'installazione e a ricordare i limiti già misurati.
 **How to apply:** prima di estendere la prova leggi `packages/proto-godot/README.md`.

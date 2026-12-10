@@ -490,6 +490,7 @@ func _open_sheet() -> void:
 		return
 	sheet_open = true
 	for c in sheet_box.get_children():
+		sheet_box.remove_child(c)
 		c.queue_free()
 	sheet_box.add_child(Pal.label(T.PLACE[near.id], 20, Pal.ACCENT))
 	if near.id == "pitch":
@@ -502,6 +503,28 @@ func _open_sheet() -> void:
 		var play := Pal.button(T.PLAY, true)
 		play.pressed.connect(_play)
 		sheet_box.add_child(play)
+	elif near.id == "home":
+		sheet_box.add_child(Pal.label(T.SKILLS_TITLE, 13, Pal.DIM))
+		for skill: String in Game.skills:
+			sheet_box.add_child(Pal.skill_row(T.SKILL[skill], Game.skills[skill], 0, Game.SKILL_CAP))
+	elif near.id == "gym":
+		sheet_box.add_child(Pal.wrapped(T.TRAIN_LINE % Game.TRAIN_GAIN, 14, Pal.DIM))
+		for skill: String in Game.skills:
+			sheet_box.add_child(Pal.skill_row(T.SKILL[skill], Game.skills[skill], 0, Game.SKILL_CAP))
+			var maxed: bool = Game.skills[skill] >= Game.SKILL_CAP
+			var b := Pal.button(T.MAXED if maxed else T.train(T.SKILL[skill], Game.TRAIN_COST), true)
+			b.disabled = maxed or Game.money < Game.TRAIN_COST
+			b.pressed.connect(_spend.bind(Game.train.bind(skill)))
+			sheet_box.add_child(b)
+	elif near.id == "shop":
+		sheet_box.add_child(Pal.wrapped(T.SHOP_LINE, 14, Pal.DIM))
+		for item: Dictionary in Game.ITEMS:
+			var has: bool = Game.owned.has(item.id)
+			var text := T.item(T.ITEM[item.id], T.SKILL[item.skill], item.gain, item.cost)
+			var b := Pal.button(T.ITEM[item.id] + " · " + T.OWNED if has else text, true)
+			b.disabled = has or Game.money < item.cost
+			b.pressed.connect(_spend.bind(Game.buy.bind(item)))
+			sheet_box.add_child(b)
 	else:
 		sheet_box.add_child(Pal.wrapped(T.NO_STAGE, 15, Pal.DIM))
 	var close := Pal.button(T.CLOSE)
@@ -509,6 +532,14 @@ func _open_sheet() -> void:
 	sheet_box.add_child(close)
 	sheet.show()
 	_show_invite()
+
+
+## Spesa andata a buon fine: la scheda si ridisegna con soldi e abilità nuovi.
+func _spend(action: Callable) -> void:
+	if action.call():
+		Input.vibrate_handheld(30)
+		_refresh()
+		_open_sheet()
 
 
 func _close_sheet() -> void:

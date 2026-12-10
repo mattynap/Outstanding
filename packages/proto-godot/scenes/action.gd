@@ -66,6 +66,9 @@ var poses := {}
 var sprites := {}
 var body_at := {}
 var ball_at := Vector2.ZERO
+## Dribbling riusciti nella partita: contano per la crescita.
+var dribbles := 0
+var skill_box: VBoxContainer
 ## Comando in attesa che la palla torni sul piede: {"kind", "power"?, "ticks"}.
 var buffered := {}
 var buttons := {}
@@ -260,7 +263,9 @@ func _build_hud() -> void:
 	panel_bar.add_theme_stylebox_override("fill", fill)
 	panel_buttons = VBoxContainer.new()
 	panel_buttons.add_theme_constant_override("separation", 14)
-	for c: Control in [panel_title, panel_lines, panel_rows, panel_hint, panel_buttons, panel_bar]:
+	skill_box = VBoxContainer.new()
+	skill_box.add_theme_constant_override("separation", 6)
+	for c: Control in [panel_title, panel_lines, panel_rows, skill_box, panel_hint, panel_buttons, panel_bar]:
 		col.add_child(c)
 
 
@@ -339,7 +344,10 @@ func _after_transition() -> void:
 	if phase() != "summary" or not report.is_empty():
 		return
 	var s: Dictionary = SimChallenge.summarize(challenge, params)
-	report = Game.finish_match(s.points)
+	var against := Game.conceded(challenge.results)
+	report = Game.finish_match(s.points, against, {
+		"own_goals": s.ownGoals, "assists": s.assists, "dribbles": dribbles, "conceded": against,
+	})
 
 
 func _sim_step() -> void:
@@ -385,6 +393,8 @@ func _sim_step() -> void:
 				if e.has("speed"):
 					_note_bounce(e.speed, now)
 			"dribble":
+				if e.result == "beaten":
+					dribbles += 1
 				dribble_note.text = T.DRIBBLE[e.result]
 				var color := Pal.ACCENT if e.result == "beaten" else Color.WHITE
 				dribble_note.add_theme_color_override("font_color", color)
@@ -607,7 +617,8 @@ func _render(alpha: float) -> void:
 	if playing:
 		var scenario: Dictionary = SimChallenge.current_scenario(challenge, params)
 		status_label.text = T.status(
-			challenge.index + 1, TOTAL_ACTIONS, T.SCENARIO[scenario.id], SimChallenge.points(challenge)
+			challenge.index + 1, TOTAL_ACTIONS, T.SCENARIO[scenario.id],
+			SimChallenge.points(challenge), Game.conceded(challenge.results)
 		)
 	_refresh_panel(view)
 	overlay.queue_redraw()
@@ -650,16 +661,18 @@ func _fill_panel(ph: String) -> void:
 		title = T.SCENARIO[SimChallenge.current_scenario(challenge, params).id]
 		var more: bool = challenge.index + 1 < list.size()
 		lines = [
-			T.outcome_text(o),
-			T.score(SimChallenge.points(challenge), target),
+			T.outcome_text(o) + ("\n" + T.COUNTER if o.kind == "lost" else ""),
+			T.score(SimChallenge.points(challenge), Game.conceded(challenge.results)),
 			T.next(T.SCENARIO[list[challenge.index + 1].id]) if more else T.LAST,
 		]
 		gold = o.kind == "goal"
 	else:
 		var s: Dictionary = SimChallenge.summarize(challenge, params)
-		title = T.WON if s.won else T.LOST
-		gold = s.won
-		lines = [T.total(s.points, TOTAL_ACTIONS) + " · " + T.goals(s.ownGoals, s.mateGoals, s.assists)]
+		var against := Game.conceded(challenge.results)
+		var won: bool = s.points > against
+		title = T.WON if won else (T.DRAW if s.points == against else T.LOST)
+		gold = won
+		lines = [T.score(s.points, against), T.goals(s.ownGoals, s.mateGoals, s.assists)]
 		if not report.is_empty():
 			var money := T.NO_PRIZE
 			if report.money != 0:
@@ -668,7 +681,7 @@ func _fill_panel(ph: String) -> void:
 			if not report.won:
 				lines.append(T.RETRY_NOTE)
 		for r: Dictionary in s.rows:
-			var mark := T.POINT if r.point else T.NO_POINT
+			var mark := T.POINT if r.point else ("✕" if r.outcome.kind == "lost" else T.NO_POINT)
 			rows.append("%s %s: %s" % [mark, T.SCENARIO[r.scenario], T.outcome_text(r.outcome)])
 		buttons = [["back", T.BACK], ["again", T.AGAIN]]
 
@@ -680,6 +693,15 @@ func _fill_panel(ph: String) -> void:
 	panel_title.add_theme_color_override("font_color", Pal.ACCENT if gold else Color.WHITE)
 	panel_lines.text = "\n".join(lines)
 	panel_rows.text = "\n".join(rows)
+	for c in skill_box.get_children():
+		skill_box.remove_child(c)
+		c.queue_free()
+	skill_box.visible = ph == "summary" and not report.is_empty()
+	if skill_box.visible:
+		var growth: Dictionary = report.growth
+		skill_box.add_child(Pal.wrapped(T.GROWTH if not growth.is_empty() else T.NO_GROWTH, 13, Pal.ACCENT if not growth.is_empty() else Pal.DIM))
+		for skill: String in Game.skills:
+			skill_box.add_child(Pal.skill_row(T.SKILL[skill], Game.skills[skill], growth.get(skill, 0), Game.SKILL_CAP))
 	panel_rows.visible = not rows.is_empty()
 	panel_hint.text = T.SKIP
 	panel_hint.visible = ph == "transition"

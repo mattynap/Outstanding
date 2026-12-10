@@ -77,7 +77,18 @@ const PLACE := {
 const TIER := ["Quartiere", "Giovanili", "Provincia", "Massima serie", "Mondo"]
 
 const STAGE_NAME := "La sfida del rivale"
-const STAGE_LINE := "«Tre gol su cinque e il campetto è tuo.»"
+const STAGE_LINE := "«Cinque azioni. Segna più di me e il campetto è tuo.»"
+const RIVAL_SHORT := "Dario"
+const DRAW := "Pareggio"
+const COUNTER := "Contropiede: gol di Dario."
+const GROWTH := "Sei cresciuto"
+const NO_GROWTH := "Nessuna abilità cresciuta: gol, assist, dribbling riusciti e zero palle perse le alzano."
+const SKILLS_TITLE := "Le tue abilità"
+const TRAIN_LINE := "Una seduta alza un’abilità di %d punti."
+const SHOP_LINE := "Ogni oggetto si compra una volta."
+const ITEM := {"boots": "Scarpe da gara", "ball": "Pallone da allenamento"}
+const OWNED := "Già tuo"
+const MAXED := "Al massimo"
 const PLAY := "Gioca"
 const SKIP := "Tocca per continuare"
 const LAST := "Ultima azione giocata."
@@ -160,15 +171,23 @@ static func fame(n: int) -> String:
 
 static func stage_detail(target: int, total: int, defenders: int, prize: String) -> String:
 	var who := "1 difensore" if defenders == 1 else "%d difensori" % defenders
-	return "%d gol su %d · %s · %s" % [target, total, who, prize]
+	return "%d azioni · %s · %s" % [total, who, prize]
 
 
-static func status(n: int, total: int, title: String, pts: int) -> String:
-	return "%d/%d · %s · Punti %d" % [n, total, title, pts]
+static func status(n: int, total: int, title: String, pts: int, against: int) -> String:
+	return "%d/%d · %s · Tu %d – %d %s" % [n, total, title, pts, against, RIVAL_SHORT]
 
 
-static func score(pts: int, target: int) -> String:
-	return "Punti %d · bersaglio %d" % [pts, target]
+static func score(pts: int, against: int) -> String:
+	return "Tu %d – %d %s" % [pts, against, RIVAL_SHORT]
+
+
+static func train(skill: String, cost: int) -> String:
+	return "Allena %s · %s" % [skill, money(cost)]
+
+
+static func item(name: String, skill: String, gain: int, cost: int) -> String:
+	return "%s · %s +%d · %s" % [name, skill, gain, money(cost)]
 
 
 static func next(title: String) -> String:

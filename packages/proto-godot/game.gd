@@ -7,7 +7,15 @@ signal changed
 const STAGE := {"id": "rival", "target": 3, "defenders": 1, "money": 40, "fame": 5}
 const LOSS_SHARE := 0.15
 const REPLAY_SHARE := 0.4
-const SKILL_CAP := 55
+const SKILL_CAP := 70
+## Centro sportivo: costo di una seduta e punti che dà all'abilità scelta.
+const TRAIN_COST := 15
+const TRAIN_GAIN := 2
+## Negozio: ogni oggetto si compra una volta e alza un'abilità.
+const ITEMS := [
+	{"id": "boots", "cost": 30, "skill": "shooting", "gain": 3},
+	{"id": "ball", "cost": 20, "skill": "control", "gain": 3},
+]
 const BOND_LIMIT := 8
 const BONDS := ["coach", "rival", "press"]
 ## Le tre risposte della scena «campetto» (story-content.ts).
@@ -23,6 +31,7 @@ var stage_won := false
 var story_pending := false
 var skills := {"shooting": 40, "dribbling": 40, "passing": 40, "control": 40}
 var bonds := {"coach": 0, "rival": 0, "press": 0}
+var owned: Array[String] = []
 ## Posizione in città, in metri; si riparte da qui tornando da partita e scena.
 var city_pos := Vector2(10, 4.6)
 var theme: Theme
@@ -40,8 +49,60 @@ func prize(won: bool) -> int:
 
 
 ## Chiude una partita: premi incassati, prima vittoria che apre la scena della trama.
-func finish_match(goals: int) -> Dictionary:
-	var won: bool = goals >= STAGE.target
+## Gol subiti: ogni palla persa è un contropiede che il rivale chiude in rete.
+static func conceded(results: Array) -> int:
+	var n := 0
+	for o: Dictionary in results:
+		if o.kind == "lost":
+			n += 1
+	return n
+
+
+func _raise(skill: String, by: int) -> int:
+	var next: int = mini(SKILL_CAP, skills[skill] + by)
+	var d: int = next - skills[skill]
+	skills[skill] = next
+	return d
+
+
+## Crescita dopo la partita: un punto per ciò che si è fatto davvero in campo.
+func grow(stats: Dictionary) -> Dictionary:
+	var out := {}
+	var earned := {
+		"shooting": stats.own_goals > 0,
+		"passing": stats.assists > 0,
+		"dribbling": stats.dribbles > 0,
+		"control": stats.conceded == 0,
+	}
+	for skill: String in earned:
+		if earned[skill]:
+			var d := _raise(skill, 1)
+			if d > 0:
+				out[skill] = d
+	return out
+
+
+func train(skill: String) -> bool:
+	if money < TRAIN_COST or skills[skill] >= SKILL_CAP:
+		return false
+	money -= TRAIN_COST
+	_raise(skill, TRAIN_GAIN)
+	changed.emit()
+	return true
+
+
+func buy(item: Dictionary) -> bool:
+	if money < item.cost or owned.has(item.id):
+		return false
+	money -= item.cost
+	owned.append(item.id)
+	_raise(item.skill, item.gain)
+	changed.emit()
+	return true
+
+
+func finish_match(goals: int, against := 0, stats := {}) -> Dictionary:
+	var won: bool = goals > against
 	var advanced := won and not stage_won
 	var gain := prize(won)
 	money += gain
@@ -49,8 +110,12 @@ func finish_match(goals: int) -> Dictionary:
 		fame += STAGE.fame
 		stage_won = true
 		story_pending = true
+	var growth := grow(stats) if not stats.is_empty() else {}
 	changed.emit()
-	return {"won": won, "money": gain, "fame": STAGE.fame if advanced else 0}
+	return {
+		"won": won, "draw": goals == against, "money": gain,
+		"fame": STAGE.fame if advanced else 0, "growth": growth,
+	}
 
 
 ## Applica la risposta alla scena in attesa; negli esiti va solo ciò che è cambiato davvero.

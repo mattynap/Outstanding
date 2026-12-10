@@ -231,3 +231,24 @@ func plan_walkers() -> void:
 		print("passante ", scene().walkers[i].pos, " bloccato ", CityMap.blocked(scene().walkers[i].pos, 0.2))
 	print("mossi ", moved, "/", before.size())
 	await shot("city-walkers-2")
+
+
+func plan_spend() -> void:
+	Game.money = 70
+	await wait(0.5)
+	for id: String in ["gym", "shop", "home"]:
+		var place := CityMap.place_by_id(id)
+		scene().pos = CityMap.door(place)
+		scene().prev_pos = scene().pos
+		await wait(0.4)
+		scene()._check_door(true)
+		scene()._open_sheet()
+		await wait(0.3)
+		if id == "gym":
+			scene()._spend(Game.train.bind("shooting"))
+		if id == "shop":
+			scene()._spend(Game.buy.bind(Game.ITEMS[0]))
+		await wait(0.3)
+		print(id, " soldi ", Game.money, " abilita ", Game.skills, " oggetti ", Game.owned)
+		await shot("city-sheet-" + id)
+		scene()._close_sheet()

@@ -106,6 +106,12 @@ di migrare non è presa: dipende dalla sua prova su iPhone.
   Ripresa di presentazione: `SHOTS_PLAN=trailer` con `--write-movie`; il filmato prende la misura della
   finestra, che non può superare lo schermo del Mac: usare un `override.cfg` temporaneo a 750x1624.
   Prima versione in `reports/proto-godot/ripresa-presentazione.mp4` (non versionata, 16 MB).
+- Linea visiva comune (2026-12-11): Ciro ha detto che l'insieme non gli piaceva e ha approvato la
+  direzione «l'illustrazione del titolo detta la regola»: tramonto arancio, verde petrolio, cemento
+  caldo, sole basso con ombre lunghe; figure sempre in pixel. Fotogramma bersaglio: partita della
+  prima fascia in `view/venue.gd` (cielo, case, muretto, rete, cemento), pannelli verde petrolio in
+  `ui/pal.gd`, `VIEW_METERS` da 19 a 16 (figure più grandi). Fasce successive ancora col prato
+  vecchio; città non ancora adeguata. In attesa del giudizio di Ciro prima di estendere.
 - Le prove `SHOTS_PLAN` scrivono su `user://career-test.json`, non sulla carriera vera del Mac.
   Chiusura e riapertura: `SHOTS_PLAN=resume_close` poi `SHOTS_PLAN=resume_open` (due avvii distinti).
 - Mai `git stash` in questa repository per un confronto: porta via anche `export_presets.cfg` e i

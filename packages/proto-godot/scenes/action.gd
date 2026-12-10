@@ -46,7 +46,7 @@ const MATE_RUN := {
 	"rangeShare": 0.55, "rangeCost": 0.6, "travelCost": 0.05, "stay": 0.6, "returnEdge": 3.0,
 }
 ## Metri di campo visibili in larghezza.
-const VIEW_METERS := 19.0
+const VIEW_METERS := 16.0
 ## Altezza di un giocatore in metri e della figura nello sprite in pixel.
 const PLAYER_HEIGHT := 1.8
 const FIGURE_PX := 31.0
@@ -68,6 +68,7 @@ const COUNTER := {"ms": 1300.0, "speed": 8.0, "grab_ms": 160.0, "ball_ahead": 0.
 ## I pollici sono ancora sui comandi: per questo tempo un tocco non salta il pannello (ms).
 const TAP_GUARD_MS := 450.0
 const CROWD_SHIRTS := [0xd94f4f, 0x4a74cc, 0xe8c547, 0x5fb573, 0xe0e0e0, 0x9b6bd1]
+const CROWD_HAIR := [0x2a1e1e, 0x4a2f22, 0x1a1a22, 0x8a8a8a, 0x6b3a22]
 const CROWD_SKIN := [0xf0c9a0, 0xd9a877, 0xa9744a, 0x7a4f30]
 
 const GRASS_A := 0x2f7a35
@@ -103,6 +104,8 @@ var cur: Dictionary
 ## Pixel per metro, schiacciamento verticale e pixel di schermo per pixel di sprite.
 var px := 16.0
 var v_scale := 0.8
+## Il luogo della partita: decide fondo, luce e ombre.
+var venue := "grass"
 var sprite_k := 1.0
 ## Centro orizzontale della telecamera, in metri di campo.
 var cam_x := 0.0
@@ -239,6 +242,7 @@ func to_screen(p: Vector2) -> Vector2:
 
 
 func _build_field() -> void:
+	venue = Venue.kind(Game.stage().tier)
 	field = Node2D.new()
 	add_child(field)
 	pitch = Node2D.new()
@@ -286,6 +290,8 @@ func _build_field() -> void:
 	for body: String in BODIES:
 		var key: String = TEXTURES["def" if body.begins_with("def") else body]
 		var s := Animator.make_sprite(load("res://assets/%s.png" % key))
+		if venue == "street":
+			s.modulate = Venue.FIGURE_TINT
 		sprites[body] = s
 		sorted.add_child(s)
 
@@ -299,7 +305,7 @@ func _build_hud() -> void:
 	hud.add_child(overlay)
 
 	status_label = Pal.label("", 13, Color.WHITE)
-	var status_box := Pal.box(Color(Pal.INK, 0.55), Color(Pal.INK, 0.0), 8, 6)
+	var status_box := Pal.box(Color(Pal.PANEL, 0.9), Pal.INK, 8, 6)
 	status_label.add_theme_stylebox_override("normal", status_box)
 	status_label.position = Vector2(6, 6 + safe.top)
 	hud.add_child(status_label)
@@ -1009,7 +1015,7 @@ func _fill_panel(ph: String) -> void:
 
 	var alpha := 0.94 if ph == "summary" else 0.85
 	panel.add_theme_stylebox_override(
-		"panel", Pal.box(Color(Pal.INK, alpha), Color(Pal.INK, 0.0), 12, 20)
+		"panel", Pal.box(Color(Pal.PANEL, alpha), Color(Pal.INK, alpha), 12, 20)
 	)
 	panel_title.text = title
 	var red: bool = ph == "transition" and Game.turnover(challenge.results[-1])
@@ -1055,13 +1061,36 @@ func _field_line(points: Array) -> void:
 	var pts := PackedVector2Array()
 	for p: Vector2 in points:
 		pts.append(fs(p))
-	pitch.draw_polyline(pts, Pal.rgb(FIELD_LINE, 0.85), 2.0)
+	if venue == "street":
+		pitch.draw_polyline(pts, Pal.rgb(Venue.PAINT, 0.8), maxf(2.0, px * 0.14))
+	else:
+		pitch.draw_polyline(pts, Pal.rgb(FIELD_LINE, 0.85), 2.0)
 
 
 func _draw_pitch() -> void:
 	var f: Dictionary = params.field
 	var hw: float = f.halfWidth
 	var line: float = f.goalLineY
+	if venue == "street":
+		var x0 := fs(Vector2(-hw - 40, 0)).x
+		var x1 := fs(Vector2(hw + 40, 0)).x
+		var foot := fs(Vector2(0, line + Venue.WALL_AT)).y
+		var top := foot - Venue.WALL_H * px
+		Venue.draw_skyline(pitch, x0, x1, top, px)
+		Venue.draw_street_ground(pitch, fs, px, hw, line)
+		Venue.draw_wall(pitch, x0, x1, top, foot, px)
+		# Ombre lunghe dei pali verso chi guarda.
+		var reach := Venue.SHADOW_DIR * GOAL_HEIGHT * px * Venue.SHADOW_LEN
+		var gl := fs(Vector2(-f.goalHalfWidth, line))
+		var gr := fs(Vector2(f.goalHalfWidth, line))
+		pitch.draw_polyline(PackedVector2Array([gl, gl + reach, gr + reach, gr]), Venue.SHADOW, maxf(3.0, px * 0.16))
+	else:
+		_draw_grass(hw, line)
+	_draw_markings(hw, line)
+	_draw_net()
+
+
+func _draw_grass(hw: float, line: float) -> void:
 	# Fondo oltre il campo: riempie lo schermo a ogni formato.
 	_band(-hw - 40, hw + 40, -60, line + 40, BEYOND)
 	var y := -10.0
@@ -1072,6 +1101,9 @@ func _draw_pitch() -> void:
 		i += 1
 	_band(-hw - 6, -hw, -10, line, BEYOND)
 	_band(hw, hw + 6, -10, line, BEYOND)
+
+
+func _draw_markings(hw: float, line: float) -> void:
 	_field_line([Vector2(-hw, -10), Vector2(-hw, line), Vector2(hw, line), Vector2(hw, -10)])
 	_field_line([
 		Vector2(-16, line), Vector2(-16, line - 16), Vector2(16, line - 16), Vector2(16, line)
@@ -1090,7 +1122,12 @@ func _draw_pitch() -> void:
 	var spot := fs(Vector2(0, line - 11))
 	pitch.draw_rect(Rect2(spot.x - 2, spot.y - 1, 4, 3), Pal.rgb(FIELD_LINE, 0.9))
 
-	# Rete e fondo della porta: stanno sotto a tutto il resto.
+
+
+## Rete e fondo della porta: stanno sotto a tutto il resto.
+func _draw_net() -> void:
+	var f: Dictionary = params.field
+	var line: float = f.goalLineY
 	var ghw: float = f.goalHalfWidth
 	var h := GOAL_HEIGHT * px
 	var bl := fs(Vector2(-ghw, line + NET_DEPTH))
@@ -1125,6 +1162,7 @@ func _seat_fans() -> void:
 			"shirt": CROWD_SHIRTS[rng.randi() % CROWD_SHIRTS.size()],
 			"skin": CROWD_SKIN[rng.randi() % CROWD_SKIN.size()],
 			"phase": rng.randf_range(0.0, TAU),
+			"hair": CROWD_HAIR[i % CROWD_HAIR.size()],
 		})
 	fans.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.y > b.y)
 
@@ -1133,6 +1171,9 @@ func _seat_fans() -> void:
 func _draw_crowd() -> void:
 	var line: float = params.field.goalLineY
 	var now := float(Time.get_ticks_msec())
+	if venue == "street":
+		_draw_neighbours(line, now)
+		return
 	var a := fs(Vector2(-14, line + 12.0))
 	var b := fs(Vector2(14, line + 3.0))
 	crowd.draw_rect(Rect2(a, b - a), Pal.rgb(0x6b6470))
@@ -1157,6 +1198,24 @@ func _draw_crowd() -> void:
 		crowd.draw_rect(Rect2(a.x, top - h * u, b.x - a.x, 2 * u), rail)
 
 
+## Il quartiere affacciato al muretto, dietro la rete metallica.
+func _draw_neighbours(line: float, now: float) -> void:
+	var top := fs(Vector2(0, line + Venue.WALL_AT)).y - Venue.WALL_H * px
+	var cheering := now < cheer_until
+	var u := maxf(1.0, roundf(px * 2.3 / 15.0))
+	for f: Dictionary in fans:
+		var hop := absf(sin(now / 110.0 + f.phase)) * 5.0 * u if cheering else maxf(0.0, sin(now / 700.0 + f.phase)) * u
+		var at := Vector2(fs(Vector2(f.x * 1.9, 0)).x, top - hop + 2 * u)
+		Venue.draw_neighbour(crowd, at, u, f.shirt, f.skin, f.hair, cheering)
+	var x0 := fs(Vector2(-60, 0)).x
+	var x1 := fs(Vector2(60, 0)).x
+	Venue.draw_fence(crowd, x0, x1, top - Venue.FENCE_H * px, top, px)
+	# Il muretto copre le gambe di chi guarda.
+	var cap := maxf(3.0, roundf(px * 0.16))
+	crowd.draw_rect(Rect2(x0, top - 1, x1 - x0, cap + 2), Pal.INK)
+	crowd.draw_rect(Rect2(x0, top, x1 - x0, cap), Pal.rgb(Venue.WALL_CAP))
+
+
 ## Pali e traversa: stanno alla profondità della linea di porta.
 func _draw_goal_frame() -> void:
 	var f: Dictionary = params.field
@@ -1166,7 +1225,7 @@ func _draw_goal_frame() -> void:
 	var l := fs(Vector2(-f.goalHalfWidth, f.goalLineY))
 	var r := fs(Vector2(f.goalHalfWidth, f.goalLineY))
 	var w := maxf(3.0, roundf(px * 0.16))
-	for pass_: Array in [[1.0, Pal.INK], [0.0, Pal.rgb(POST)]]:
+	for pass_: Array in [[1.0, Pal.INK], [0.0, Pal.rgb(Venue.POST if venue == "street" else POST)]]:
 		var o: float = pass_[0]
 		var color: Color = pass_[1]
 		goal_frame.draw_rect(Rect2(l.x - w / 2 - o, l.y - h - o, w + 2 * o, h + 2 * o), color)
@@ -1175,6 +1234,15 @@ func _draw_goal_frame() -> void:
 
 
 func _draw_shadows() -> void:
+	if venue == "street":
+		# Sole basso dietro la porta: ombre lunghe verso chi guarda.
+		var length := FIGURE_PX * sprite_k * Venue.SHADOW_LEN
+		var dir := Venue.SHADOW_DIR.normalized()
+		for body: String in body_at:
+			shadows.draw_set_transform(fs(body_at[body]).round(), dir.angle())
+			Pal.fill_ellipse(shadows, Vector2(length * 0.46, 0), length, 9 * sprite_k, Venue.SHADOW)
+		shadows.draw_set_transform(Vector2.ZERO)
+		return
 	for body: String in body_at:
 		var p := fs(body_at[body]).round()
 		Pal.fill_ellipse(shadows, p, 13 * sprite_k, 4 * sprite_k, Color(0, 0, 0, 0.28))
@@ -1368,8 +1436,9 @@ func _draw_overlay() -> void:
 			var c: Vector2 = spots[role].pos
 			var r: float = spots[role].r
 			var on := router.held(role)
-			overlay.draw_circle(c, r, Color(Pal.ACCENT, 0.35) if on else Color(Pal.INK, 0.5))
-			_ring(c, r, Color(white, 0.85), 3.0)
+			overlay.draw_circle(c, r + 2.0, Color(Pal.INK, 0.9))
+			overlay.draw_circle(c, r - 2.0, Pal.ACCENT if on else Color(Pal.PANEL, 0.88))
+			_ring(c, r - 3.0, Color(Pal.TEXT, 0.9), 2.0)
 		if router.charging():
 			# Carica del tiro: l'anello si riempie fino alla potenza piena.
 			var k := inverse_lerp(PointerRouter.CHARGE_MIN, 1.0, router.charge(now))

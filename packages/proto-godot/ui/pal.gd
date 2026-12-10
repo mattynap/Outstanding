@@ -2,12 +2,12 @@ class_name Pal
 extends RefCounted
 ## Colori e piccoli aiuti di disegno comuni alle scene.
 
-const INK := Color("1a1423")
-const PANEL := Color("241b31")
-const RAISED := Color("32273f")
-const LINE := Color("4c3f5e")
+const INK := Color("14151a")
+const PANEL := Color("17332f")
+const RAISED := Color("214a44")
+const LINE := Color("0c1716")
 const TEXT := Color("f6f2ea")
-const DIM := Color("c3bccf")
+const DIM := Color("bcd2c8")
 const ACCENT := Color("ffd23f")
 const GOOD := Color("8fe0a0")
 const DANGER := Color("e5484d")

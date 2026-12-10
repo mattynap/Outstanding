@@ -3,6 +3,8 @@ extends Node2D
 
 
 func _ready() -> void:
+	Sfx.crowd(-1.0)
+	Sfx.music("title")
 	var safe := Game.safe_margins()
 	var ui := Game.ui_root(self)
 	ui.add_child(Pal.art("title"))
@@ -27,3 +29,8 @@ func _ready() -> void:
 		"res://scenes/city.tscn" if Game.intro_seen else "res://scenes/intro.tscn"
 	))
 	col.add_child(play)
+	var audio := Pal.button(T.AUDIO_OFF if Sfx.muted else T.AUDIO_ON)
+	audio.pressed.connect(func() -> void:
+		Sfx.set_muted(not Sfx.muted)
+		audio.text = T.AUDIO_OFF if Sfx.muted else T.AUDIO_ON)
+	col.add_child(audio)

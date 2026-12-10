@@ -88,6 +88,14 @@ di migrare non è presa: dipende dalla sua prova su iPhone.
   sprite, si rialza se la palla resta in gioco); esultanza di chi segna e del compagno, con il
   pannello che aspetta 1,1 s come per il gol subito. Prova: `SHOTS_PLAN=feel` (deve stampare FEEL OK).
   Mancano i regolatori di accessibilità (scossa, lampi): vanno nelle impostazioni, area 8.
+- Area 3 «audio» (2026-12-10), senza spese: canali Musica/Effetti/Ambiente creati in `sfx.gd`, livelli
+  e muto in `user://settings.json` (regolabili in Casa e dal titolo), quattro brani originali in stile
+  chiptune e brusio dello stadio sintetizzati da `tools/make-music.ts` (WAV in `assets/music/`), brusio
+  che cresce con la scala e vicino alla porta, suoni distinti per parata bloccata, tiro fuori, tempo
+  scaduto, dribbling riuscito, vittoria e sconfitta. Misurato su partite registrate: -16,3 e -19,0 LUFS,
+  picco -1 dB. Prova `SHOTS_PLAN=audio`. Nessuno ha ancora ascoltato la musica: Ciro deve giudicarla
+  sul telefono; se non piace, l'alternativa sono brani generati o comprati (spesa da confermare).
+  Uscendo dalle prove a metà dissolvenza Godot segnala «1 resources still in use»: solo alla chiusura.
 - Le prove `SHOTS_PLAN` scrivono su `user://career-test.json`, non sulla carriera vera del Mac.
   Chiusura e riapertura: `SHOTS_PLAN=resume_close` poi `SHOTS_PLAN=resume_open` (due avvii distinti).
 - Mai `git stash` in questa repository per un confronto: porta via anche `export_presets.cfg` e i

@@ -48,3 +48,11 @@ la proprietà dei risultati e non ne limita l'uso commerciale, senza distinzione
 (https://higgsfield.ai/creator-hub/help-center/account/who-owns-my-generations-and-can-i-use-them-commercially);
 le Condizioni d'uso complete non sono state lette per intero: da rileggere prima della pubblicazione (M12).
 Da controllare in M12 anche le somiglianze: coppa di `dedication.jpg` e trofeo di `echo.jpg`.
+
+## Musica e ambiente della prova Godot
+
+`packages/proto-godot/assets/music/*.wav` (quattro brani: `title`, `city`, `match`, `story`, più il
+brusio `crowd`) sono composti per questo progetto e sintetizzati dal codice con
+`packages/proto-godot/tools/make-music.ts` (onde quadre e triangolari, batteria di rumore): nessuna
+fonte esterna, nessun campione, nessuna licenza di terzi. Gli effetti sonori restano generati
+all'avvio da `packages/proto-godot/sfx.gd`.

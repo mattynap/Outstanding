@@ -13,6 +13,8 @@ var next_btn: Button
 
 
 func _ready() -> void:
+	Sfx.crowd(-1.0)
+	Sfx.music("story")
 	var safe := Game.safe_margins()
 	var ui := Game.ui_root(self)
 	for name: String in ART:

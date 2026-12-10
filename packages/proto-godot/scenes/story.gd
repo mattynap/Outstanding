@@ -20,6 +20,8 @@ func _ready() -> void:
 	if scene.is_empty():
 		get_tree().change_scene_to_file.call_deferred("res://scenes/city.tscn")
 		return
+	Sfx.crowd(-1.0)
+	Sfx.music("story")
 	_build()
 	_show()
 	_enter()

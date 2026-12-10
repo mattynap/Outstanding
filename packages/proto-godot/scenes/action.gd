@@ -172,6 +172,9 @@ var panel_buttons: VBoxContainer
 func _ready() -> void:
 	# Tutti i campioni del dito, non uno per fotogramma: servono a potenza e curva dello swipe.
 	Input.use_accumulated_input = false
+	Sfx.music("match")
+	# Più si sale nella carriera, più gente c'è e più si sente.
+	Sfx.crowd(float(Game.ladder) / Career.STAGES.size())
 	safe = Game.safe_margins()
 	params = Game.match_params(SimParams.defaults())
 	params.mate["run"] = MATE_RUN
@@ -437,6 +440,12 @@ func _after_transition() -> void:
 	report = Game.finish_match(s.points, against, {
 		"own_goals": s.ownGoals, "assists": s.assists, "dribbles": dribbles, "conceded": against,
 	})
+	# Il verdetto ha il suo suono: la musica gli fa posto.
+	Sfx.duck(1.2)
+	if report.won:
+		Sfx.play("win")
+	elif not report.draw:
+		Sfx.play("lose")
 
 
 func _sim_step() -> void:
@@ -498,6 +507,7 @@ func _sim_step() -> void:
 				_dive(now)
 				_note_bounce(e.speed, now)
 			"save":
+				Sfx.play("catch")
 				_dive(now)
 			"tackle":
 				Sfx.play("thud")
@@ -507,6 +517,7 @@ func _sim_step() -> void:
 			"dribble":
 				if e.result == "beaten":
 					dribbles += 1
+					Sfx.play("whoosh")
 				dribble_note.text = T.DRIBBLE[e.result]
 				var color := Pal.ACCENT if e.result == "beaten" else Color.WHITE
 				dribble_note.add_theme_color_override("font_color", color)
@@ -539,9 +550,15 @@ func _end_action() -> void:
 	if cur.outcome.kind == "goal":
 		Input.vibrate_handheld(90)
 		Sfx.play("cheer")
+		Sfx.crowd_roar()
+		Sfx.duck(1.6)
 		_celebrate()
 	elif cur.outcome.kind == "saved":
 		Sfx.play("ooh")
+	elif cur.outcome.kind == "wide":
+		Sfx.play("sigh")
+	elif cur.outcome.kind == "timeout":
+		Sfx.play("whistle_end", -4.0)
 	elif Game.turnover(cur.outcome):
 		Sfx.play("ooh", -4.0)
 		_concede()
@@ -581,6 +598,7 @@ func _concede() -> void:
 		if phase() != "transition" or counter.is_empty():
 			return
 		Sfx.play("concede")
+		Sfx.duck(1.0)
 		add_trauma(FEEL.trauma.concede)
 		_pop_shout(T.rival_goal(Game.rival_name()), 34, Pal.DANGER))
 
@@ -869,6 +887,8 @@ func _render(alpha: float) -> void:
 	var f: Dictionary = params.field
 	goal_frame.position = fs(Vector2(0, f.goalLineY + 0.01))
 	ball_node.position = fs(ball_at - Vector2(0, 0.05))
+	# L'attesa del pubblico cresce negli ultimi quindici metri.
+	Sfx.crowd_tension(inverse_lerp(f.goalLineY - 15.0, f.goalLineY - 3.0, ball_at.y) if phase() == "action" else 0.0)
 	shadows.queue_redraw()
 	ball_node.queue_redraw()
 

@@ -30,6 +30,18 @@ Le immagini in `assets/` sono esportate dal codice del prototipo, non disegnate 
 pnpm exec tsx packages/proto-godot/tools/export-assets.ts
 ```
 
+## Audio
+
+Tutto passa dall'autoload `Sfx` (`sfx.gd`): canali Musica (attraverso MusicaSotto, che la abbassa
+sotto gol e verdetto), Effetti e Ambiente, creati dal codice. `Sfx.music("title"|"city"|"match"|"story")`
+cambia brano in dissolvenza, `Sfx.crowd(0..1)` accende il brusio in base a quanta carriera si è
+salita. Livelli e muto si regolano in Casa e dal titolo e stanno in `user://settings.json`, fuori
+dal salvataggio della carriera. Musica e brusio si rigenerano con:
+
+```bash
+pnpm exec tsx packages/proto-godot/tools/make-music.ts
+```
+
 ## Avvio
 
 Serve Godot 4.7.2 (`/Applications/Godot.app`). Dal Finder: apri Godot, importa
@@ -55,6 +67,12 @@ SHOTS_DIR=/tmp/shots SHOTS_PLAN=city $G --path packages/proto-godot --resolution
 
 # Sensazione di gioco (fermo-immagine, scossa, tuffo): deve stampare FEEL OK
 SHOTS_PLAN=feel $G --path packages/proto-godot --resolution 390x844 res://test/shots.tscn
+
+# Audio (canali, cursori, musica per scena, brusio): deve stampare AUDIO OK
+SHOTS_PLAN=audio $G --path packages/proto-godot --resolution 390x844 res://test/shots.tscn
+# Volume di una partita registrata: obiettivo -18 LUFS (±2), picco entro -1 dB
+SHOTS_WIN=1 SHOTS_PLAN=match $G --path packages/proto-godot --resolution 390x844 --write-movie /tmp/cap.avi --fixed-fps 60 res://test/shots.tscn
+ffmpeg -hide_banner -nostats -i /tmp/cap.avi -vn -af ebur128=peak=true:framelog=quiet -f null -
 
 # Chiusura e riapertura del salvataggio: due avvii, il secondo deve ritrovare la stessa carriera
 SHOTS_PLAN=resume_close $G --path packages/proto-godot --resolution 390x844 res://test/shots.tscn

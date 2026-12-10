@@ -212,6 +212,10 @@ const GOAL_DONE := "Obiettivo centrato"
 const GOAL_MISSED := "Obiettivo mancato: puoi rigiocare la tappa per la stella."
 const BONDS_TITLE := "Rapporti"
 const GUIDE := "Come si gioca"
+const AUDIO := "Audio"
+const AUDIO_ON := "Audio acceso"
+const AUDIO_OFF := "Audio spento"
+const AUDIO_CHANNEL := {"music": "Musica", "sfx": "Effetti", "ambience": "Pubblico"}
 const GUIDE_OK := "Ho capito"
 const GUIDE_LINES: Array[String] = [
 	"Sali una tappa alla volta: la freccia gialla porta dove si gioca la prossima.",

@@ -258,6 +258,59 @@ func plan_feel() -> void:
 	print("FEEL OK" if ok else "FEEL FALLITA")
 
 
+## Audio: canali presenti e instradati, cursori che diventano guadagno, muto, musica per scena,
+## brusio che cresce con la carriera e con l'azione, abbassamento della musica che torna a zero.
+func plan_audio() -> void:
+	var ok := true
+	var route := {"Musica": "MusicaSotto", "MusicaSotto": "Master", "Effetti": "Master", "Ambiente": "Master"}
+	for b: String in route:
+		var idx := AudioServer.get_bus_index(b)
+		ok = ok and idx > 0 and AudioServer.get_bus_send(idx) == StringName(route[b])
+	for p: AudioStreamPlayer in Sfx.get_children():
+		ok = ok and p.bus != &"Master"
+	print("canali: ", AudioServer.bus_count, " tutti i suoni fuori da Master ", ok)
+	var music_idx := AudioServer.get_bus_index("Musica")
+	Sfx.set_level("music", 0.5)
+	var half := AudioServer.get_bus_volume_db(music_idx)
+	Sfx.set_level("music", 0.0)
+	var silent := AudioServer.is_bus_mute(music_idx)
+	Sfx.set_level("music", Sfx.DEFAULTS.music)
+	Sfx.set_muted(true)
+	var all_off := AudioServer.is_bus_mute(0)
+	Sfx.set_muted(false)
+	print("cursore a metà: ", snappedf(half, 0.1), " dB, a zero muto ", silent, ", audio spento ", all_off)
+	ok = ok and absf(half - (-12.04)) < 0.1 and silent and all_off and not AudioServer.is_bus_mute(0)
+	var heard := []
+	for sc: String in ["title", "city", "action"]:
+		get_tree().change_scene_to_file("res://scenes/%s.tscn" % sc)
+		await wait(1.0)
+		var on: AudioStreamPlayer = Sfx._music[Sfx._music_on]
+		heard.append("%s=%s %s dB" % [sc, Sfx._music_id, snappedf(on.volume_db, 0.1)])
+		ok = ok and on.playing and absf(on.volume_db - Sfx.MUSIC_DB) < 0.5 and not Sfx._music[1 - Sfx._music_on].playing
+	print("musica: ", heard)
+	ok = ok and Sfx._music_id == "match"
+	var small := Sfx.crowd_db()
+	Sfx.crowd(1.0)
+	var big := Sfx.crowd_db()
+	Sfx.crowd_tension(1.0)
+	Sfx.crowd_roar()
+	var peak := Sfx.crowd_db()
+	print("brusio: prima tappa ", small, " dB, ultima ", big, " dB, sotto porta al gol ", peak, " dB")
+	ok = ok and small < big and big < peak and Sfx._crowd.playing
+	Sfx.duck(0.2)
+	await wait(0.2)
+	var low := AudioServer.get_bus_volume_db(AudioServer.get_bus_index("MusicaSotto"))
+	await wait(1.0)
+	var back := AudioServer.get_bus_volume_db(AudioServer.get_bus_index("MusicaSotto"))
+	print("musica sotto: ", snappedf(low, 0.1), " dB, poi ", snappedf(back, 0.1), " dB")
+	ok = ok and low < -6.0 and absf(back) < 0.01
+	get_tree().change_scene_to_file("res://scenes/city.tscn")
+	await wait(0.3)
+	ok = ok and not Sfx._crowd.playing
+	print("in città il brusio tace ", not Sfx._crowd.playing)
+	print("AUDIO OK" if ok else "AUDIO FALLITA")
+
+
 ## Gioca le cinque azioni con una tattica fissa: corre verso la porta e tira all'angolo.
 func plan_match() -> void:
 	if OS.get_environment("SHOTS_STAGE") != "":

@@ -116,6 +116,8 @@ func _ready() -> void:
 		leaving = true
 		get_tree().change_scene_to_file.call_deferred("res://scenes/story.tscn")
 		return
+	Sfx.crowd(-1.0)
+	Sfx.music("city")
 	pos = Game.city_pos
 	prev_pos = pos
 	_build_world()
@@ -679,6 +681,7 @@ func _fill_sheet(box: VBoxContainer) -> void:
 				_note(box, T.TROPHIES, 13, Pal.ACCENT)
 				for t: String in Game.trophies:
 					_note(box, "★ " + Career.TROPHY_TEXT[t], 14, Pal.TEXT)
+			_audio_rows(box)
 			var guide := Pal.button(T.GUIDE)
 			guide.pressed.connect(_open_guide)
 			box.add_child(guide)
@@ -740,6 +743,35 @@ func _fill_sheet(box: VBoxContainer) -> void:
 
 
 ## Due tocchi per cancellare la carriera: il primo arma, il secondo esegue.
+## Impostazioni dell'audio: acceso o spento, e un cursore per canale.
+func _audio_rows(box: VBoxContainer) -> void:
+	_note(box, T.AUDIO, 13, Pal.ACCENT)
+	var toggle := Pal.button(T.AUDIO_OFF if Sfx.muted else T.AUDIO_ON)
+	toggle.pressed.connect(func() -> void:
+		Sfx.set_muted(not Sfx.muted)
+		toggle.text = T.AUDIO_OFF if Sfx.muted else T.AUDIO_ON)
+	box.add_child(toggle)
+	for channel: String in Sfx.CHANNELS:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		var name := Pal.label(T.AUDIO_CHANNEL[channel], 13, Pal.TEXT)
+		name.custom_minimum_size = Vector2(92, 0)
+		row.add_child(name)
+		var slider := HSlider.new()
+		slider.min_value = 0.0
+		slider.max_value = 1.0
+		slider.step = 0.05
+		slider.value = Sfx.levels[channel]
+		slider.custom_minimum_size = Vector2(0, 40)
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slider.focus_mode = Control.FOCUS_NONE
+		slider.value_changed.connect(func(v: float) -> void: Sfx.set_level(channel, v))
+		# Al rilascio un suono di prova, per sentire il livello scelto degli effetti.
+		slider.drag_ended.connect(func(_changed: bool) -> void: Sfx.play("tap"))
+		row.add_child(slider)
+		box.add_child(row)
+
+
 func _new_career() -> void:
 	if not reset_armed:
 		reset_armed = true

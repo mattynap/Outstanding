@@ -43,6 +43,14 @@ di migrare non è presa: dipende dalla sua prova su iPhone.
   immagine, massimo 4 lavori insieme. Rigenerare costa crediti: chiedere prima a Ciro.
 - Le 19 scene (dati e testi) sono in `career/story_data.gd`, portate da `proto-citta`; la scena in
   attesa è `Game.story_id`, le risposte date in `Game.answers` (serviranno al finale, non ancora portato).
+- Review del 2026-12-10 (richiesta da Ciro: "correggi ciò che non ti torna"), scelte prese dalla
+  sessione e da confermare giocando: passaggio intercettato = palla persa (prima non contava);
+  «Passa» con palla al compagno la richiama; rimborso della sconfitta una volta sola per tappa non
+  ancora vinta (prima la finale persa pagava 120.000 a ripetizione); pubblico che cresce su tutta la
+  scala; tiro meno preciso a piena potenza in base all'abilità di Tiro (`SHOT_WILDNESS` in
+  `scenes/action.gd`, a 0 torna com'era: prima l'abilità cambiava solo i tempi di caricamento).
+- Inizio: prologo a tre carte alla prima carriera (`scenes/intro.gd`, `Game.intro_seen`), comandi
+  spiegati nelle prime due partite, «Tappa n di 19» in città. Nelle scene 9 e 12 è «una cronista».
 
 **Why:** serve a non rifare l'installazione e a ricordare i limiti già misurati.
 **How to apply:** prima di estendere la prova leggi `packages/proto-godot/README.md`.

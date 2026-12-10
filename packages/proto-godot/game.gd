@@ -27,6 +27,10 @@ var story_pending: bool:
 		return story_id != ""
 	set(v):
 		story_id = (story_id if story_id != "" else "campetto") if v else ""
+## Prologo già visto: si mostra una volta sola per carriera.
+var intro_seen := false
+## Tappe per cui il rimborso della sconfitta è già stato pagato: una volta sola per tappa.
+var refunds: Array = []
 ## Risposta data a ogni scena già vista: id -> indice della scelta.
 var answers := {}
 var bonds := {"coach": 0, "rival": 0, "press": 0}
@@ -58,6 +62,8 @@ func reset(write := true) -> void:
 	wins = 0
 	story_id = ""
 	answers = {}
+	intro_seen = false
+	refunds = []
 	bonds = {"coach": 0, "rival": 0, "press": 0}
 	stage_id = "rival"
 	city_pos = Vector2(10, 4.6)
@@ -216,16 +222,23 @@ func match_params(base: Dictionary) -> Dictionary:
 
 func prize(st: Dictionary, won: bool) -> int:
 	if not won:
-		return 0 if st.kind == "pickup" else roundi(st.money * Career.LOSS_SHARE)
+		# Il rimborso aiuta chi è fermo su una tappa nuova; ripetuto diventerebbe uno stipendio.
+		var refund: bool = st.kind != "pickup" and not has_won(st.id) and not refunds.has(st.id)
+		return roundi(st.money * Career.LOSS_SHARE) if refund else 0
 	var replay: bool = st.kind != "pickup" and has_won(st.id)
 	return roundi(st.money * Career.REPLAY_SHARE) if replay else st.money
+
+
+## Palla persa: contrasto subito, palla fuori o passaggio intercettato.
+static func turnover(o: Dictionary) -> bool:
+	return o.kind == "lost" or o.kind == "intercepted"
 
 
 ## Gol subiti: ogni palla persa è un contropiede che l'avversario chiude in rete.
 static func conceded(results: Array) -> int:
 	var n := 0
 	for o: Dictionary in results:
-		if o.kind == "lost":
+		if turnover(o):
 			n += 1
 	return n
 
@@ -254,6 +267,8 @@ func finish_match(goals: int, against := 0, stats := {}) -> Dictionary:
 	var next := next_stage()
 	var advanced: bool = won and not next.is_empty() and next.id == st.id
 	var base := prize(st, won)
+	if not won and base > 0:
+		refunds.append(st.id)
 	var sponsor := roundi(base * sponsor_share()) if won else 0
 	money += base + sponsor
 	matches += 1
@@ -291,7 +306,7 @@ func save() -> void:
 		"version": SAVE_VERSION, "money": money, "fame": fame, "skills": skills, "ladder": ladder,
 		"owned": owned, "equipped": equipped, "trophies": trophies, "matches": matches,
 		"wins": wins, "story_pending": story_pending, "story_id": story_id,
-		"answers": answers, "bonds": bonds,
+		"answers": answers, "intro_seen": intro_seen, "refunds": refunds, "bonds": bonds,
 		"city_pos": [city_pos.x, city_pos.y],
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -321,6 +336,9 @@ func load_career() -> bool:
 	if StoryData.by_id(story_id).is_empty():
 		story_id = ""
 	answers = Dictionary(data.get("answers", {}))
+	# Chi ha già giocato non rivede il prologo.
+	intro_seen = bool(data.get("intro_seen", matches > 0))
+	refunds = Array(data.get("refunds", []))
 	for b: String in bonds:
 		bonds[b] = int(data.bonds.get(b, 0))
 	city_pos = Vector2(data.city_pos[0], data.city_pos[1])

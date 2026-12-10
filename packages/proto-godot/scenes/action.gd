@@ -56,7 +56,12 @@ const CAM_PLAYER := 0.6
 const CAM_GOAL_TOP := 0.2
 const CAM_SMOOTH := 0.12
 ## Pubblico dietro la porta: di base, per punto di fama, al massimo.
-const CROWD := {"base": 9, "per_fame": 3, "max": 40}
+const CROWD := {"base": 9, "max": 40}
+## Dispersione del tiro a piena potenza, come quota di quella massima della simulazione: la
+## potenza costa precisione e l'abilità di Tiro la restituisce. Prima proposta, da provare.
+const SHOT_WILDNESS := 0.5
+## Partite in cui il pannello d'inizio spiega i comandi.
+const HELP_MATCHES := 2
 const CROWD_SHIRTS := [0xd94f4f, 0x4a74cc, 0xe8c547, 0x5fb573, 0xe0e0e0, 0x9b6bd1]
 const CROWD_SKIN := [0xf0c9a0, 0xd9a877, 0xa9744a, 0x7a4f30]
 
@@ -388,17 +393,24 @@ func _after_transition() -> void:
 func _sim_step() -> void:
 	prev = cur
 	var input := router.take_tick_input()
+	# Palla al compagno o in viaggio verso di lui: «Passa» la richiama, e va alla simulazione subito.
+	var recall: bool = input.has("pass") and (
+		cur.ball.owner == "mate" or cur.ball.get("pass", {}).get("from") == "player"
+	)
 	if input.has("shoot_power"):
 		buffered = {"kind": "shoot", "power": input.shoot_power, "ticks": BUFFER_TICKS}
-	elif input.has("pass"):
+	elif input.has("pass") and not recall:
 		buffered = {"kind": "pass", "ticks": BUFFER_TICKS}
 	input.erase("shoot_power")
 	input.erase("pass")
+	if recall:
+		input["pass"] = true
 	# Il comando parte appena la palla è sul piede: premere un attimo prima non va perso.
 	if not buffered.is_empty():
 		if cur.ball.owner == "player" and not cur.player.has("kick"):
 			if buffered.kind == "shoot":
-				input["shoot"] = {"dir": _aim_dir(), "power": buffered.power, "curve": 0.0}
+				var wild: float = randf_range(-1.0, 1.0) * buffered.power * buffered.power * SHOT_WILDNESS
+				input["shoot"] = {"dir": _aim_dir(), "power": buffered.power, "curve": wild}
 			else:
 				input["pass"] = true
 			buffered = {}
@@ -463,7 +475,7 @@ func _end_action() -> void:
 		_celebrate()
 	elif cur.outcome.kind == "saved":
 		Sfx.play("ooh")
-	elif cur.outcome.kind == "lost":
+	elif Game.turnover(cur.outcome):
 		Sfx.play("ooh", -4.0)
 	prev = cur
 	router.release_all()
@@ -713,7 +725,10 @@ func _fill_panel(ph: String) -> void:
 		var text: Dictionary = Career.STAGE_TEXT[st.id]
 		title = text.name
 		var prize := T.money(Game.prize(st, true))
-		lines = [text.line, T.stage_detail(TOTAL_ACTIONS, st.defenders, prize)]
+		lines = [text.line, T.stage_detail(TOTAL_ACTIONS, st.defenders, prize), T.rule(Game.rival_name())]
+		# Le prime partite spiegano i comandi; poi il pannello torna corto.
+		if Game.matches < HELP_MATCHES:
+			rows = T.CONTROLS
 		buttons = [["start", T.PLAY], ["back", T.BACK]]
 	elif ph == "transition":
 		var o: Dictionary = challenge.results[-1]
@@ -721,7 +736,7 @@ func _fill_panel(ph: String) -> void:
 		title = T.SCENARIO[SimChallenge.current_scenario(challenge, params).id]
 		var more: bool = challenge.index + 1 < list.size()
 		lines = [
-			T.outcome_text(o) + ("\n" + T.counter(Game.rival_name()) if o.kind == "lost" else ""),
+			T.outcome_text(o) + ("\n" + T.counter(Game.rival_name()) if Game.turnover(o) else ""),
 			T.score(SimChallenge.points(challenge), Game.conceded(challenge.results), Game.rival_name()),
 			T.next(T.SCENARIO[list[challenge.index + 1].id]) if more else T.LAST,
 		]
@@ -747,11 +762,12 @@ func _fill_panel(ph: String) -> void:
 			if report.finished:
 				lines.append(T.CAREER_DONE)
 			if not report.won:
-				lines.append(T.RETRY_NOTE)
+				rows.append(T.LOSS_TIP)
 		for r: Dictionary in s.rows:
-			var mark := T.POINT if r.point else ("✕" if r.outcome.kind == "lost" else T.NO_POINT)
+			var mark := T.POINT if r.point else ("✕" if Game.turnover(r.outcome) else T.NO_POINT)
 			rows.append("%s %s: %s" % [mark, T.SCENARIO[r.scenario], T.outcome_text(r.outcome)])
-		buttons = [["back", T.BACK], ["again", T.AGAIN]]
+		# Dopo una vittoria che apre una scena si va avanti: niente bivio prima della trama.
+		buttons = [["back", T.STORY_GO]] if Game.story_pending else [["back", T.BACK], ["again", T.AGAIN]]
 
 	var alpha := 0.94 if ph == "summary" else 0.85
 	panel.add_theme_stylebox_override(
@@ -860,7 +876,9 @@ func _draw_pitch() -> void:
 func _seat_fans() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	var count: int = mini(CROWD.max, CROWD.base + Game.fame * CROWD.per_fame)
+	# Il pubblico cresce lungo tutta la scala, non solo nelle prime due tappe.
+	var climbed := float(Game.ladder) / Career.STAGES.size()
+	var count: int = roundi(lerpf(CROWD.base, CROWD.max, climbed))
 	var line: float = params.field.goalLineY
 	for i in count:
 		fans.append({
@@ -1034,7 +1052,7 @@ func _draw_overlay() -> void:
 			2.0
 		)
 
-	# Area di tocco del compagno; fuori dall'azione non si tocca e non si disegna.
+	# Dov'è il compagno quando esce dall'inquadratura.
 	if playing:
 		if mate_offscreen:
 			# Indicatore pieno con freccia verso il compagno: si distingue dall'area dello swipe.
@@ -1049,8 +1067,6 @@ func _draw_overlay() -> void:
 				]),
 				Color(white, 0.95)
 			)
-		else:
-			_ring(mate_px, MATE_HIT_RADIUS, Color(white, 0.35), 2.0)
 		_draw_mate_cue(mate_px)
 
 	# Mira: mentre il tiro si carica una linea va dalla palla al punto scelto della porta.

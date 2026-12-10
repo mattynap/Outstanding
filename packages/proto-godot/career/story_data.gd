@@ -22,11 +22,11 @@ const SCENES: Array[Dictionary] = [
 		"open_by": "coach", "second_by": "",
 		"title": "Consegna fatta, ma senza sorriso",
 		"open": {"warm": "Bertazzi indica la busta sul muretto. «Il pallone l’hai consegnato, ma senza un sorriso. Qui aspettavano la ricevuta e un grazie.»", "cold": "Bertazzi indica la busta sul muretto, senza sorridere. «Il pallone l’hai consegnato, e basta. Qui aspettavano la ricevuta e un grazie, non il muso lungo.»"},
-		"second": {"warm": "Un cronista del giornalino si appoggia al muretto, penna in mano. Aspetta di sapere cosa scrivere di te.", "cold": "Un cronista del giornalino si appoggia al muretto, penna in mano. Aspetta di sapere cosa scrivere di te."},
+		"second": {"warm": "Una cronista del giornalino si appoggia al muretto, penna in mano. Aspetta di sapere cosa scrivere di te.", "cold": "Una cronista del giornalino si appoggia al muretto, penna in mano. Aspetta di sapere cosa scrivere di te."},
 		"choices": [
-			{"voice": "heart", "label": "«La consegna è di tutta la squadra»", "reaction": "Bertazzi annuisce. Il cronista segna la frase e sbadiglia: la modestia, sul giornalino, non fa titolo.", "bonds": {"coach":1,"press":-1}},
-			{"voice": "rebel", "label": "«Il sorriso arriva con la prossima consegna»", "reaction": "Bertazzi ripiega la busta con calma. Il cronista ha già il titolo, e ti sorride per la prima volta.", "bonds": {"coach":-1,"press":1}},
-			{"voice": "pro", "label": "«Prima sistemo il controllo, poi festeggio»", "reaction": "Il cronista ripone il taccuino, senza una riga. Tu resti sul campetto col pallone, a sistemare il controllo.", "bonds": {"press":-1}, "skill": "control"},
+			{"voice": "heart", "label": "«La consegna è di tutta la squadra»", "reaction": "Bertazzi annuisce. La cronista segna la frase e sbadiglia: la modestia, sul giornalino, non fa titolo.", "bonds": {"coach":1,"press":-1}},
+			{"voice": "rebel", "label": "«Il sorriso arriva con la prossima consegna»", "reaction": "Bertazzi ripiega la busta con calma. La cronista ha già il titolo, e ti sorride per la prima volta.", "bonds": {"coach":-1,"press":1}},
+			{"voice": "pro", "label": "«Prima sistemo il controllo, poi festeggio»", "reaction": "La cronista ripone il taccuino, senza una riga. Tu resti sul campetto col pallone, a sistemare il controllo.", "bonds": {"press":-1}, "skill": "control"},
 		],
 	},
 	{
@@ -70,11 +70,11 @@ const SCENES: Array[Dictionary] = [
 		"open_by": "coach", "second_by": "",
 		"title": "Sole o nuvola, scegli tu",
 		"open": {"warm": "Bertazzi gira due cartelli, sole e nuvola. «Una giocata illumina, quella dopo serve l’ombrello. Quale dei due sei?»", "cold": "Bertazzi gira due cartelli, sole e nuvola, senza sorridere. «Una giocata illumina, quella dopo serve l’ombrello. Con te non so mai cosa esce.»"},
-		"second": {"warm": "Un cronista del giornalino sbircia dalla porta, taccuino aperto. I due cartelli restano alzati.", "cold": "Un cronista del giornalino sbircia dalla porta, taccuino aperto. I due cartelli restano alzati."},
+		"second": {"warm": "Una cronista del giornalino sbircia dalla porta, taccuino aperto. I due cartelli restano alzati.", "cold": "Una cronista del giornalino sbircia dalla porta, taccuino aperto. I due cartelli restano alzati."},
 		"choices": [
 			{"voice": "heart", "label": "«Guardiamole insieme, pago io la sala video»", "reaction": "Bertazzi posa i cartelli e prende due sedie. Nella sala video, per una volta, il tempo è sereno.", "bonds": {"coach":1}, "money_share": -0.1},
 			{"voice": "rebel", "label": "«Mister, almeno con me cambia il tempo»", "reaction": "Il giornalino pubblica la battuta il giorno dopo. Bertazzi lascia esposta la nuvola.", "bonds": {"coach":-1,"press":1}},
-			{"voice": "pro", "label": "Rivedi il primo controllo, senza interviste", "reaction": "Il cronista esce con le pagine bianche. Tu ricominci dal movimento sbagliato, da solo.", "bonds": {"press":-1}, "skill": "control"},
+			{"voice": "pro", "label": "Rivedi il primo controllo, senza interviste", "reaction": "La cronista esce con le pagine bianche. Tu ricominci dal movimento sbagliato, da solo.", "bonds": {"press":-1}, "skill": "control"},
 		],
 	},
 	{

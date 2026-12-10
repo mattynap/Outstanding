@@ -452,6 +452,12 @@ func _notification(what: int) -> void:
 	# Un rilascio fuori dall'app non arriva: a ogni interruzione il joystick si azzera.
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
 		stick = {}
+	# App in secondo piano o chiusa: il telefono può non riaprirla più, quindi il punto in cui
+	# sei in città si salva adesso. Prima si salvava solo entrando in partita.
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if is_node_ready() and not leaving:
+			Game.city_pos = pos
+			Game.save()
 
 
 func _process(delta: float) -> void:

@@ -405,3 +405,42 @@ func plan_career() -> void:
 		await wait(0.3)
 		await shot("career-" + id)
 		scene()._close_sheet()
+
+
+func _state() -> String:
+	return "scala %d soldi %d fama %d abilita %s scena '%s' partite %d rimborsi %s stelle %s pos %s" % [
+		Game.ladder, Game.money, Game.fame, Game.skills.values(), Game.story_id, Game.matches,
+		Game.refunds, Game.stars, Game.city_pos.round()
+	]
+
+
+## Chiusura a metà: vince la prima tappa e chiude l'app sul riepilogo, prima della scena.
+func plan_resume_close() -> void:
+	Game.reset()
+	# Come dopo il prologo e la scheda «Come si gioca», che in gioco vengono prima della partita.
+	Game.intro_seen = true
+	Game.guide_seen = true
+	# Cammina, poi l'app va in secondo piano: il punto in città deve finire nel salvataggio.
+	await hold(Vector2(56, 0), 90)
+	scene().notification(NOTIFICATION_APPLICATION_PAUSED)
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Game.SAVE_PATH))
+	print("IN PAUSA in città a ", scene().pos.round(), " salvato ", saved.city_pos)
+	if OS.get_environment("SHOTS_STEP") == "walk":
+		return
+	scene()._play("rival")
+	await wait(0.4)
+	Game.finish_match(3, 1, {"own_goals": 2, "assists": 1, "dribbles": 0, "conceded": 1})
+	print("CHIUSO ", _state())
+
+
+## Riapertura: dalla schermata iniziale si deve ritrovare la stessa carriera e la scena in attesa.
+func plan_resume_open() -> void:
+	print("APERTO ", _state())
+	get_tree().change_scene_to_file("res://scenes/title.tscn")
+	await wait(0.5)
+	await shot("resume-1-title")
+	var play: Button = scene().find_children("*", "Button", true, false)[0]
+	await tap(center_of(play))
+	await wait(0.8)
+	print("dopo il titolo: ", scene().name, " pos ", scene().pos.round() if scene().name == "City" else "")
+	await shot("resume-2-after-title")

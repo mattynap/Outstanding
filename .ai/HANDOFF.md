@@ -1,40 +1,40 @@
 # Handoff
 
 ## Stato
-Prova Godot 4.7.2 del prototipo città, ramo locale `proto-godot` (nessun push), commit da `22ba4d4` a `0ce319c`.
-In `packages/proto-godot`: città ridisegnata, partita con comandi a pulsanti, carriera intera (5 livelli,
-19 tappe, oggetti, salvataggio), una scena di trama. Installata e avviata sull'iPhone di Ciro da Xcode 27.2.
-- Verificato sul Mac con tocchi simulati (`test/shots.gd`) e con `test/career_check.gd` (CAREER OK 19 tappe).
-- La decisione di migrare a Godot non è presa: dipende dalla prova di Ciro sul telefono.
-- Piano e scelte della sessione: `reports/proto-godot/piano.md`; note stabili: `.claude/memory/proto-godot-prova.md`.
+Prova Godot (`packages/proto-godot`, ramo locale `proto-godot`, nessun push), commit da `0bffff5` a `b0bffb0`.
+Ciro ha trovato il gioco "piatto, all'inizio non si capisce dove si va" e ha chiesto grafica con Higgsfield.
+Ora ci sono: schermata iniziale, prologo, scheda «Come si gioca», 19 scene di trama illustrate, città ed
+interfaccia nello stile "fumetto sportivo" (stile B, scelto da Ciro sul telefono), obiettivi di tappa con
+stelle, rapporti che pesano, correzioni della review. Installata sull'iPhone; lì non vista girare da me.
+- Verifiche sul Mac: `test/shots.gd` (piani `stories`, `intro`, `guide`, `rules`, `city`, `match`), `career_check.gd`. Note e id Higgsfield: `.claude/memory/proto-godot-prova.md`.
 
 ## Prossimo passo
-1. Raccogliere i riscontri di Ciro sull'ultima versione (carriera, proporzioni, compagno, città) in `reports/proto-godot/`.
-2. Verificare il salvataggio chiudendo e riaprendo l'app sul telefono.
-3. Misurare la difficoltà dei livelli oltre il primo (valori "prima proposta" del prototipo, mai giocati da una persona).
-4. Portare le altre 18 scene della trama da `packages/proto-citta`.
+1. Raccogliere i riscontri di Ciro dall'iPhone: nuova città, prologo, obiettivi, rapporti, precisione del tiro.
+2. Figure che camminano e campo di gioco nello stile B (oggi pixel: lo stacco si vede). Partire da una prova piccola.
+3. Portare in Godot il finale «Che calciatore sei stato» (`Game.answers` salva già le risposte).
+4. Tarare i numeri nuovi dopo che Ciro ha giocato oltre il primo livello.
 
 ## Blocchi e domande aperte
-- Ciro deve dire se la prova convince abbastanza da migrare a Godot, o cosa manca per deciderlo.
-- Regola di vittoria: ora "più gol di quanti ne subisci, palla persa = gol loro" (scelta della sessione); il prototipo chiede 3 gol su 5. Quale resta?
-- Porta larga 5 m come nel prototipo: tenerla da campetto o regolamentare (cambia la difficoltà)?
-- Mira e movimento sullo stesso joystick: va bene o fissare la mira alla pressione di Tiro?
-- Parità della simulazione con il TypeScript: 9 tracce su 13 (`test/parity.gd`), per i `Vector2` a 32 bit. Il compagno che si smarca è solo in Godot.
-- Giocatore automatico: una volta non si è mosso nella prima azione; causa non trovata.
-- Suoni, vibrazione e scala non intera delle figure non verificati: solo sul telefono.
-- Review: Codex ha rivisto i blocchi fino a `c20f3ad` (un bug, corretto); smarcamento, città e carriera (`5888e1d`–`0ce319c`) non rivisti.
-- `packages/proto-godot/export_presets.cfg` modificato con l'identificativo squadra Apple: non committare.
-- `CHANGELOG.md` non aggiornato (ha modifiche di Ciro in sospeso). Non committare i file estranei (iOS, `progression.json`, ricerche, `founder-*`).
-- L'app sul telefono scade dopo 7 giorni (Apple ID gratuito): va reinstallata. Sul Mac restano circa 16 GB liberi.
-- Restano aperte le domande del prototipo città dell'handoff precedente (testi delle 19 scene, "Tino Moscardi", `mate.shootRange`, 7 test rossi).
+- La prova convince abbastanza da migrare a Godot? Resta la domanda principale, senza risposta.
+- Nome del gioco: «OUTSTANDING» e «Dal campetto alla finale mondiale» sono provvisori, messi dalla sessione.
+- `CLAUDE.md` dice ancora "grafica generata dal codice": l'eccezione decisa da Ciro è solo nelle note. Aggiornarlo?
+- `SHOT_WILDNESS` (tiro meno preciso a piena potenza) cambia comandi che Ciro aveva approvato: da confermare.
+- Obiettivi, percentuali dei rapporti, rimborso unico: prime proposte, mai giocate oltre il primo livello.
+- Somiglianze da rivedere prima di pubblicare: coppa della scena 18, trofeo della 19, motorino e utilitaria della concessionaria.
+- «Una cronista» (scene 9 e 12) solo in Godot; `proto-citta` e `reports/proto-citta/testi-scene.md` dicono «un cronista».
+- Un tocco su «Avanti» non registrato una volta su quattro nelle prove automatiche, causa non trovata.
+- Review: una review indipendente di Codex sul gioco (applicata); i commit di oggi non sono stati rivisti da nessuno.
+- Non committare: `export_presets.cfg` (identificativo Apple), `sfx.gd.uid`, file estranei (iOS, `progression.json`, ricerche, `founder-*`).
+- `CHANGELOG.md` e `.ai/MAPPA.md` non aggiornati. Crediti Higgsfield: circa 44. L'app scade dopo 7 giorni. Altri punti minori in `.ai/TASKS.md`.
 
 ## File toccati
-- `packages/proto-godot/` (tutto nuovo): `game.gd`, `sfx.gd`, `text.gd`, `career/`, `sim/`, `scenes/`, `input/`, `city/`, `view/`, `ui/`, `test/`, `tools/`, `assets/`
-- `reports/proto-godot/piano.md`, `ASSETS.md`, `.claude/memory/proto-godot-prova.md`, `.claude/memory/MEMORY.md`
+- `packages/proto-godot/`: `game.gd`, `text.gd`, `project.godot`, `career/career.gd`, `career/story_data.gd` (nuovo),
+  `scenes/{title,intro}.gd` (nuovi), `scenes/{story,city,action}.gd`, `ui/pal.gd`, `test/shots.gd`,
+  `assets/story/`, `assets/city/`, `assets/fonts/`, `README.md`
+- `ASSETS.md`, `.claude/memory/proto-godot-prova.md`
 
 ## Skill consigliate
-- `game-playtest` e `game-feel` per i riscontri, `rpg` per ritarare la scala, `game-ui-ux` per le schede, `audio-design` per i suoni.
+- `game-playtest` per i riscontri, `game-feel` per tiro e figure, `rpg` per tarare obiettivi e rapporti, `game-ui-ux` per le schede.
 
 ## Firma
-Claude Code, Fable 5.2, 2026-12-10 13:39. Deleghe Codex oggi: 10 (7 giorni: 48; standard 38, leggero 8, forte 2), falliti oggi 0.
-In questa sessione: traduzione della simulazione e una review.
+Claude Code, Fable 5.2, 2026-12-10 16:24. Deleghe Codex oggi: 16 (7 giorni: 54; standard 44, leggero 8, forte 2), falliti 0; in questa sessione 2.

@@ -172,8 +172,15 @@ func plan_match() -> void:
 		if n == 0:
 			await shot("match-2-running")
 		if scene().phase() == "action":
-			var corner := Vector2(1.9 if scene().cur.keeper.pos.x <= 0 else -1.9, 30)
-			await swipe_at(corner)
+			# Mira all'angolo lontano dal portiere col joystick, poi tiene premuto Tiro.
+			var side := 1.0 if scene().cur.keeper.pos.x <= 0 else -1.0
+			drag(0, o + Vector2(0, -60), o + Vector2(side * 56, -60))
+			var b: Vector2 = scene()._hotspots().shoot.pos
+			touch(1, b, true)
+			await wait(0.45)
+			if n == 0:
+				await shot("match-3-charge")
+			touch(1, b, false)
 			await wait(0.12)
 			if n == 0:
 				await shot("match-3-shot")

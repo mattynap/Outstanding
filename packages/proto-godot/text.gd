@@ -51,6 +51,9 @@ const MATE_SHOT := {
 
 const DRIBBLE := {"beaten": "Saltato!", "early": "Troppo presto", "late": "Troppo tardi"}
 const DRIBBLE_BUTTON := "Dribbling"
+## Solo della prova Godot: pulsanti fissi al posto dello swipe.
+const SHOOT_BUTTON := "Tiro"
+const PASS_BUTTON := "Passa"
 
 const SCENARIO := {
 	"counter": "Contropiede",

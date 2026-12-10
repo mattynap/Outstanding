@@ -14,8 +14,14 @@ const DRIBBLE_NOTE_MS := 1000.0
 const STUNNED_ALPHA := 0.5
 const JOYSTICK_RADIUS := 60.0
 const MATE_HIT_RADIUS := 40.0
-const DRIBBLE_RADIUS := 48.0
-const TRAIL_FADE_MS := 300.0
+const DRIBBLE_RADIUS := 36.0
+const SHOOT_RADIUS := 46.0
+const PASS_RADIUS := 36.0
+## Un comando dato mentre la palla è staccata dal piede resta valido per questi passi.
+const BUFFER_TICKS := 18
+## Quota di porta, dal centro, che la mira può raggiungere: il resto è il palo.
+const AIM_REACH := 0.82
+const AIM_GAIN := 1.5
 const CUE_HOLD := 4.0
 const CUE_WINDUP := 7.0
 const CUE_TICK := 9.0
@@ -60,8 +66,9 @@ var poses := {}
 var sprites := {}
 var body_at := {}
 var ball_at := Vector2.ZERO
-var trails := {}
-var trail_seq := 0
+## Comando in attesa che la palla torni sul piede: {"kind", "power"?, "ticks"}.
+var buffered := {}
+var buttons := {}
 ## Ultimo tiro e ultimo urto: punto, potenza e istante, per sbuffo e scia.
 var last_shot := {}
 var last_bounce := {}
@@ -87,7 +94,6 @@ var goal_frame: Node2D
 var ball_node: Node2D
 var overlay: Control
 var status_label: Label
-var dribble_label: Label
 var dribble_note: Label
 var panel: PanelContainer
 var panel_title: Label
@@ -107,7 +113,7 @@ func _ready() -> void:
 	challenge = SimChallenge.create_challenge()
 	_compute_camera()
 	var view := get_viewport_rect().size
-	router = PointerRouter.new(view.x, px, v_scale, _hotspots, JOYSTICK_RADIUS)
+	router = PointerRouter.new(view.x, _hotspots, JOYSTICK_RADIUS)
 	_build_field()
 	_build_hud()
 	_start_action()
@@ -133,7 +139,6 @@ func _on_resize() -> void:
 	_compute_camera()
 	var view := get_viewport_rect().size
 	router.screen_width = view.x
-	router.px_per_m = px
 	pitch.queue_redraw()
 	goal_frame.queue_redraw()
 
@@ -207,8 +212,11 @@ func _build_hud() -> void:
 	status_label.add_theme_stylebox_override("normal", status_box)
 	status_label.position = Vector2(6, 6 + safe.top)
 	hud.add_child(status_label)
-	dribble_label = Pal.label(T.DRIBBLE_BUTTON, 12, Color.WHITE)
-	hud.add_child(dribble_label)
+	for role: String in ["shoot", "pass", "dribble"]:
+		var text: String = {"shoot": T.SHOOT_BUTTON, "pass": T.PASS_BUTTON, "dribble": T.DRIBBLE_BUTTON}[role]
+		var l := Pal.label(text, 15 if role == "shoot" else 11, Color.WHITE)
+		hud.add_child(l)
+		buttons[role] = l
 	dribble_note = Pal.label("", 14, Color.WHITE)
 	dribble_note.add_theme_color_override("font_outline_color", Pal.INK)
 	dribble_note.add_theme_constant_override("outline_size", 4)
@@ -264,23 +272,10 @@ func _unhandled_input(e: InputEvent) -> void:
 			if _handle_ui_tap():
 				return
 			router.down(e.index, e.position, now)
-			var view := get_viewport_rect().size
-			if e.position.x >= view.x / 2.0 and e.position.distance_to(_dribble_pos()) > DRIBBLE_RADIUS:
-				trails[e.index] = {"pts": [{"pos": e.position, "t": now}], "ended": -1.0}
 		else:
 			router.up(e.index, e.position, now)
-			if trails.has(e.index):
-				var tr: Dictionary = trails[e.index]
-				tr.pts.append({"pos": e.position, "t": now})
-				tr.ended = now
-				# La scia resta visibile anche se lo stesso dito tocca di nuovo subito.
-				trails.erase(e.index)
-				trail_seq -= 1
-				trails[trail_seq] = tr
 	elif e is InputEventScreenDrag:
 		router.move(e.index, e.position, now)
-		if trails.has(e.index) and trails[e.index].ended < 0:
-			trails[e.index].pts.append({"pos": e.position, "t": now})
 
 
 func _notification(what: int) -> void:
@@ -288,7 +283,6 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
 		if router:
 			router.release_all()
-		trails.clear()
 
 
 func _handle_ui_tap() -> bool:
@@ -350,7 +344,26 @@ func _after_transition() -> void:
 
 func _sim_step() -> void:
 	prev = cur
-	cur = SimAction.step(cur, router.take_tick_input(), params)
+	var input := router.take_tick_input()
+	if input.has("shoot_power"):
+		buffered = {"kind": "shoot", "power": input.shoot_power, "ticks": BUFFER_TICKS}
+	elif input.has("pass"):
+		buffered = {"kind": "pass", "ticks": BUFFER_TICKS}
+	input.erase("shoot_power")
+	input.erase("pass")
+	# Il comando parte appena la palla è sul piede: premere un attimo prima non va perso.
+	if not buffered.is_empty():
+		if cur.ball.owner == "player" and not cur.player.has("kick"):
+			if buffered.kind == "shoot":
+				input["shoot"] = {"dir": _aim_dir(), "power": buffered.power, "curve": 0.0}
+			else:
+				input["pass"] = true
+			buffered = {}
+		else:
+			buffered.ticks -= 1
+			if buffered.ticks <= 0:
+				buffered = {}
+	cur = SimAction.step(cur, input, params)
 	var now := float(Time.get_ticks_msec())
 	for e: Dictionary in cur.events:
 		# Colpo sotto le dita: dal browser su iPhone non si poteva.
@@ -399,7 +412,7 @@ func _end_action() -> void:
 		_celebrate()
 	prev = cur
 	router.release_all()
-	trails.clear()
+	buffered = {}
 
 
 ## Gol: coriandoli dalla porta, scossa, lampo e scritta che salta fuori.
@@ -426,7 +439,7 @@ func _start_action() -> void:
 	prev = cur
 	cam_x = 0.0
 	router.release_all()
-	trails.clear()
+	buffered = {}
 	last_shot = {}
 	last_bounce = {}
 	late_kick = {}
@@ -503,16 +516,29 @@ func _anim_step(a: Dictionary, body: String) -> Dictionary:
 	return Animator.step_anim(a, vel, facing, kick, params.dt, cycle)
 
 
-func _dribble_pos() -> Vector2:
-	var view := get_viewport_rect().size
-	return Vector2(view.x - 72, view.y - 96 - safe.bottom)
-
-
+## Pulsanti ad arco attorno al pollice destro: il tiro, il più usato, sta sotto e più grande.
 func _hotspots() -> Dictionary:
+	var view := get_viewport_rect().size
+	var base := Vector2(view.x - 70, view.y - 96 - safe.bottom)
 	return {
-		"dribble": _dribble_pos(), "dribble_r": DRIBBLE_RADIUS,
-		"mate": mate_px, "mate_r": MATE_HIT_RADIUS,
+		"shoot": {"pos": base, "r": SHOOT_RADIUS},
+		"pass": {"pos": base + Vector2(8, -104), "r": PASS_RADIUS},
+		"dribble": {"pos": base + Vector2(-98, -34), "r": DRIBBLE_RADIUS},
 	}
+
+
+## Punto della porta a cui mira il tiro: il joystick a destra o a sinistra sceglie l'angolo,
+## fermo o dritto vuol dire centro.
+func _aim_point() -> Vector2:
+	var f: Dictionary = params.field
+	# Correndo in avanti il pollice sta in diagonale: basta quella per arrivare all'angolo.
+	var side := clampf(router.stick_vector().x * AIM_GAIN, -1.0, 1.0)
+	return Vector2(side * f.goalHalfWidth * AIM_REACH, f.goalLineY)
+
+
+func _aim_dir() -> Vector2:
+	var d: Vector2 = _aim_point() - cur.ball.pos
+	return d.normalized() if d.length() > 0.01 else Vector2(0, 1)
 
 
 ## Centro orizzontale della telecamera: si sposta solo quando il giocatore si avvicina a un
@@ -573,8 +599,10 @@ func _render(alpha: float) -> void:
 	dribble_note.position = (
 		Vector2(head.x - dribble_note.size.x / 2.0, head.y - px * 2.4 - dribble_note.size.y).round()
 	)
-	dribble_label.visible = playing
-	dribble_label.position = (_dribble_pos() - dribble_label.size / 2.0).round()
+	var spots := _hotspots()
+	for role: String in buttons:
+		buttons[role].visible = playing
+		buttons[role].position = (spots[role].pos - buttons[role].size / 2.0).round()
 	status_label.visible = playing
 	if playing:
 		var scenario: Dictionary = SimChallenge.current_scenario(challenge, params)
@@ -891,32 +919,35 @@ func _draw_overlay() -> void:
 			_ring(mate_px, MATE_HIT_RADIUS, Color(white, 0.35), 2.0)
 		_draw_mate_cue(mate_px)
 
-	# Fantasma del joystick dove poggia il pollice.
+	# Mira: mentre il tiro si carica una linea va dalla palla al punto scelto della porta.
+	if playing and router.charging() and not cur.has("outcome"):
+		var target := to_screen(_aim_point())
+		overlay.draw_dashed_line(to_screen(cur.ball.pos), target, Color(Pal.ACCENT, 0.85), 3.0, 8.0)
+		overlay.draw_circle(target, 7.0, Pal.ACCENT)
+
+	# Joystick: a riposo si vede dove poggiare il pollice, poi segue il dito.
 	var j := router.joystick()
+	if j.is_empty() and playing:
+		var rest := Vector2(96, view.y - 130 - safe.bottom)
+		_ring(rest, JOYSTICK_RADIUS, Color(white, 0.18), 2.0)
+		overlay.draw_circle(rest, 22, Color(white, 0.14))
 	if not j.is_empty():
 		var d: Vector2 = (j.current - j.origin).limit_length(JOYSTICK_RADIUS)
 		overlay.draw_circle(j.origin, JOYSTICK_RADIUS, Color(white, 0.12))
 		_ring(j.origin, JOYSTICK_RADIUS, Color(white, 0.4), 2.0)
 		overlay.draw_circle(j.origin + d, 24, Color(white, 0.55))
 
-	# Scia dello swipe: spessore e colore crescono con la velocità del dito.
-	for id: int in trails.keys():
-		var tr: Dictionary = trails[id]
-		var age: float = 0.0 if tr.ended < 0 else now - tr.ended
-		if age > TRAIL_FADE_MS:
-			trails.erase(id)
-			continue
-		var fade := 1.0 - age / TRAIL_FADE_MS
-		for i in range(1, tr.pts.size()):
-			var p: Dictionary = tr.pts[i - 1]
-			var q: Dictionary = tr.pts[i]
-			var v: float = p.pos.distance_to(q.pos) / maxf(q.t - p.t, 1.0)
-			var intensity := minf(1.0, v / 2.5)
-			var color := Pal.ACCENT if intensity > 0.6 else white
-			overlay.draw_line(p.pos, q.pos, Color(color, 0.75 * fade), 3.0 + intensity * 7.0)
-
-	# Pulsante dribbling: solo mentre si gioca.
+	# Pulsanti: solo mentre si gioca, accesi sotto il dito.
 	if playing:
-		var b := _dribble_pos()
-		overlay.draw_circle(b, DRIBBLE_RADIUS, Color(Pal.INK, 0.45))
-		_ring(b, DRIBBLE_RADIUS, Color(white, 0.8), 3.0)
+		var spots := _hotspots()
+		for role: String in spots:
+			var c: Vector2 = spots[role].pos
+			var r: float = spots[role].r
+			var on := router.held(role)
+			overlay.draw_circle(c, r, Color(Pal.ACCENT, 0.35) if on else Color(Pal.INK, 0.5))
+			_ring(c, r, Color(white, 0.85), 3.0)
+		if router.charging():
+			# Carica del tiro: l'anello si riempie fino alla potenza piena.
+			var k := inverse_lerp(PointerRouter.CHARGE_MIN, 1.0, router.charge(now))
+			var sc: Vector2 = spots.shoot.pos
+			overlay.draw_arc(sc, SHOOT_RADIUS + 7, -PI / 2.0, -PI / 2.0 + TAU * k, 48, Pal.ACCENT, 6.0, true)

@@ -105,7 +105,21 @@ const AGAIN := "Rigioca"
 const WON := "Vittoria"
 const LOST := "Sconfitta"
 const NO_PRIZE := "Nessun premio"
-const RETRY_NOTE := "Puoi riprovare subito."
+const LOSS_TIP := "Per crescere: una Partitella al campetto o una seduta al Centro sportivo, poi riprova."
+const CONTROLS: Array[String] = [
+	"Pollice sinistro: ti muovi e scegli l’angolo del tiro.",
+	"Tiro: tieni premuto per caricare, rilascia per calciare. Più forte, meno preciso.",
+	"Passa: palla al compagno. Premi ancora per fartela ridare.",
+	"Dribbling: quando il difensore ti è addosso.",
+]
+const INTRO: Array[String] = [
+	"Hai sedici anni, %s in tasca e un campetto di cemento sotto casa. Per ora ti conosce solo il portiere del palazzo.",
+	"Il campetto ha un padrone: Dario Ferrante. Segna più di lui e il quartiere comincia a fare il tuo nome.",
+	"In fondo alla strada c’è questo: la finale mondiale e il Pallone di Platino. In mezzo, %d tappe.",
+]
+const INTRO_HOW := "Ogni vittoria porta soldi e fama. Con i soldi ti alleni e compri le scarpe giuste. Poi sali."
+const INTRO_GO := "Vai al campetto"
+const WALK_HINT := "Trascina il dito per camminare. La freccia gialla indica la meta."
 const CLOSED_SIGN := "Chiuso"
 const CLOSE := "Esci"
 const NEXT_STAGE := "Prossima tappa"
@@ -191,6 +205,14 @@ static func status(n: int, total: int, title: String, pts: int, against: int, ri
 
 static func score(pts: int, against: int, rival: String) -> String:
 	return "Tu %d – %d %s" % [pts, against, rival]
+
+
+static func rule(rival: String) -> String:
+	return "Segna più di %s. Ogni palla persa è un gol loro." % rival
+
+
+static func step(n: int, total: int, tier: String) -> String:
+	return "Tappa %d di %d · %s" % [n, total, tier]
 
 
 static func counter(rival: String) -> String:

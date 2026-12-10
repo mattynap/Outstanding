@@ -120,6 +120,18 @@ func plan_stories() -> void:
 		await shot("scene-%s-2" % sc.id)
 
 
+## Il prologo della prima carriera, carta per carta, fino alla città.
+func plan_intro() -> void:
+	get_tree().change_scene_to_file("res://scenes/intro.tscn")
+	await wait(0.6)
+	for i in 3:
+		await shot("intro-%d" % (i + 1))
+		await tap(center_of(scene().next_btn))
+		await wait(0.6)
+	print("scene ", scene().name, " intro_seen ", Game.intro_seen)
+	await shot("intro-4-city")
+
+
 func plan_story() -> void:
 	var wanted := OS.get_environment("SHOTS_SCENE")
 	Game.story_id = wanted if wanted != "" else "campetto"

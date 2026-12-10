@@ -23,5 +23,7 @@ func _ready() -> void:
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(gap)
 	var play := Pal.button(T.TITLE_CONTINUE if Game.matches > 0 else T.TITLE_PLAY, true)
-	play.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/city.tscn"))
+	play.pressed.connect(func() -> void: get_tree().change_scene_to_file(
+		"res://scenes/city.tscn" if Game.intro_seen else "res://scenes/intro.tscn"
+	))
 	col.add_child(play)

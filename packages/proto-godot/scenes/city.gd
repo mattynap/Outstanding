@@ -76,6 +76,8 @@ var marker: Node2D
 var camera: Camera2D
 var overlay: Control
 var goal_label: Label
+var step_label: Label
+var hint_label: Label
 var fame_label: Label
 var money_label: Label
 var enter_btn: Button
@@ -363,6 +365,8 @@ func _build_hud() -> void:
 	hud.add_child(bar)
 	var col := VBoxContainer.new()
 	bar.add_child(col)
+	step_label = Pal.label("", 12, Pal.DIM)
+	col.add_child(step_label)
 	goal_label = Pal.wrapped("", 14, Pal.ACCENT)
 	col.add_child(goal_label)
 	var row := HBoxContainer.new()
@@ -390,6 +394,13 @@ func _build_hud() -> void:
 	bubble.z_index = 4000
 	bubble.hide()
 	world.add_child(bubble)
+
+	hint_label = Pal.wrapped(T.WALK_HINT, 14, Color.WHITE)
+	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint_label.add_theme_stylebox_override("normal", Pal.box(Color(Pal.INK, 0.8)))
+	_dock_bottom(hint_label, 16, 24 + safe.bottom)
+	hint_label.hide()
+	hud.add_child(hint_label)
 
 	closed_label = Pal.label("", 14, Pal.DIM)
 	closed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -545,6 +556,8 @@ func _show_invite() -> void:
 	enter_btn.hide()
 	closed_label.hide()
 	talk_btn.visible = near.is_empty() and not sheet_open and chat_near >= 0 and bubble_left <= 0.0
+	# Prima partita ancora da giocare: come si cammina e dove si va.
+	hint_label.visible = Game.matches == 0 and near.is_empty() and not sheet_open and not talk_btn.visible
 	if near.is_empty() or sheet_open:
 		return
 	var name: String = T.PLACE[near.id]
@@ -706,6 +719,8 @@ func _play(stage_id: String) -> void:
 func _refresh() -> void:
 	var next := Game.next_stage()
 	goal_label.text = T.CAREER_DONE if next.is_empty() else T.goal(T.PLACE[Career.venue(next)], Career.STAGE_TEXT[next.id].name)
+	var total := Career.STAGES.size()
+	step_label.text = T.step(mini(Game.ladder + 1, total), total, T.TIER[Game.tier()])
 	fame_label.text = T.fame(Game.fame)
 	money_label.text = T.money(Game.money)
 

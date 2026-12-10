@@ -1,0 +1,180 @@
+class_name T
+extends RefCounted
+## Testi visibili al giocatore, copiati dal prototipo città (src/text/it.ts e story.it.ts).
+
+const CAUSE := {
+	"goal": "Gol! Tiro pulito.",
+	"goal_post": "Gol! Palo e dentro.",
+	"goal_parried": "Gol! Il portiere la tocca, ma non basta.",
+	"goal_carried": "Gol! L'hai portata in porta.",
+	"shot_wide_left": "Fuori a sinistra: hai calciato troppo a sinistra.",
+	"shot_wide_right": "Fuori a destra: hai calciato troppo a destra.",
+	"shot_post": "Palo e fuori: un pelo troppo largo.",
+	"carried_saved": "Bloccata: hai portato la palla a portata del portiere.",
+	"shot_saved": "Parata: il portiere arrivava su quel tiro.",
+	"rebound_saved": "Sulla palla libera è arrivato prima il portiere.",
+	"parried_out": "Respinta del portiere: palla fuori.",
+	"shot_too_weak": "Tiro troppo debole: lo swipe era lento.",
+	"shot_blocked": "Respinto: c'era un difensore sulla traiettoria.",
+	"shot_backward": "Fuori: hai calciato lontano dalla porta.",
+	"tackled_ball_far": "Palla persa: la tenevi troppo lontana dal piede.",
+	"tackled_closed_down": "Palla persa: il difensore ti ha chiuso. Prova il dribbling.",
+	"tackled_out": "Contrasto: la palla è finita fuori.",
+	"goal_tackled": "Gol! Il contrasto la manda in porta.",
+	"dribble_early": "Dribbling in anticipo: il difensore non era ancora vicino.",
+	"dribble_late": "Dribbling in ritardo: era già addosso.",
+	"pass_lane_blocked": "Intercettato: il difensore era già sulla linea del passaggio.",
+	"pass_slow": "Intercettato: al tocco la linea era libera, il difensore è arrivato prima della palla.",
+	"pass_out": "Palla fuori: il passaggio non è arrivato al compagno.",
+	"return_missed": "Palla fuori: il compagno te l'ha ridata sulla corsa, ma non ci sei arrivato.",
+	"return_intercepted": "Intercettato: il difensore è arrivato sul ritorno del compagno.",
+	"loose_ball_lost": "Palla persa: sulla palla libera è arrivato prima il difensore.",
+	"carried_out": "Palla fuori: l'hai portata oltre la linea.",
+	"mate_tackled": "Palla persa: il difensore ha contrastato il compagno.",
+	"time_up": "Tempo scaduto.",
+}
+
+const MATE_SHOT := {
+	"goal": "Tiro pulito.",
+	"goal_post": "Palo e dentro.",
+	"goal_parried": "Il portiere la tocca, ma non basta.",
+	"shot_wide_left": "Fuori a sinistra: il tiro del compagno è uscito.",
+	"shot_wide_right": "Fuori a destra: il tiro del compagno è uscito.",
+	"shot_post": "Palo e fuori: il tiro del compagno era un pelo largo.",
+	"shot_saved": "Parata: il portiere arrivava sul tiro del compagno.",
+	"rebound_saved": "Tiro del compagno respinto: sulla palla libera è arrivato prima il portiere.",
+	"parried_out": "Il portiere respinge il tiro del compagno: palla fuori.",
+	"shot_too_weak": "Tiro del compagno troppo debole.",
+	"shot_blocked": "Respinto: c'era un difensore sul tiro del compagno.",
+	"shot_backward": "Fuori: il compagno ha calciato lontano dalla porta.",
+}
+
+const DRIBBLE := {"beaten": "Saltato!", "early": "Troppo presto", "late": "Troppo tardi"}
+const DRIBBLE_BUTTON := "Dribbling"
+
+const SCENARIO := {
+	"counter": "Contropiede",
+	"wing": "Fascia",
+	"between": "Tra le linee",
+	"longshot": "Tiro da fuori",
+	"box": "Occasione in area",
+}
+
+const PLACE := {
+	"home": "Casa",
+	"pitch": "Campetto",
+	"gym": "Centro sportivo",
+	"shop": "Negozio",
+	"agent": "Procuratore",
+	"estate": "Immobiliare",
+	"dealer": "Concessionaria",
+	"stadium": "Stadio",
+}
+## Livello da cui apre un luogo chiuso, per indice di livello.
+const TIER := ["Quartiere", "Giovanili", "Provincia", "Massima serie", "Mondo"]
+
+const STAGE_NAME := "La sfida del rivale"
+const STAGE_LINE := "«Tre gol su cinque e il campetto è tuo.»"
+const PLAY := "Gioca"
+const SKIP := "Tocca per continuare"
+const LAST := "Ultima azione giocata."
+const POINT := "●"
+const NO_POINT := "○"
+const BACK := "Torna in città"
+const AGAIN := "Rigioca"
+const WON := "Vittoria"
+const LOST := "Sconfitta"
+const NO_PRIZE := "Nessun premio"
+const RETRY_NOTE := "Puoi riprovare subito."
+const CLOSED_SIGN := "Chiuso"
+const CLOSE := "Esci"
+const NEXT_STAGE := "Prossima tappa"
+const REPLAYS := "Già vinte"
+const NO_STAGE := "Qui non c’è niente da giocare, per ora."
+## Solo della prova: la scala del prototipo qui finisce alla prima tappa.
+const TRIAL_DONE := "Fine della prova · al campetto si rigioca"
+
+const SKILL := {
+	"shooting": "Tiro",
+	"dribbling": "Dribbling",
+	"passing": "Passaggio",
+	"control": "Controllo",
+}
+const BOND := {"coach": "Mister", "rival": "Rivale", "press": "Stampa"}
+
+const STORY_TITLE := "Il campetto cambia padrone"
+const STORY_SPEAKER := "Dario Ferrante"
+const STORY_OPEN := "Dario ti lancia il pallone, a muso duro. «Il campetto è tuo, per ora. Ci rivediamo più in alto, e lassù non ti regalo niente.»"
+const STORY_SECOND := "Sul muretto un ragazzino riprende tutto con il telefono. Mezzo quartiere aspetta la tua mossa."
+const STORY_CHOICES := [
+	"Paghi la pizza a tutto il campetto",
+	"Fai il balletto davanti al telefono",
+	"Resti a palleggiare fino al buio",
+]
+const STORY_REACTIONS := [
+	"Dario prende la fetta più grande. «Così mi togli tutta la rabbia. La pizza la accetto, la rivincita resta.»",
+	"Il video gira in tutto il quartiere prima di cena. Dario lo guarda due volte e non ride. «Segnatelo, questo giorno.»",
+	"Il ragazzino spegne il telefono: «Che noia.» Dario se ne va senza voltarsi. Tu fai cento palleggi, poi altri cento.",
+]
+## Solo della prova: scritta dell'esultanza.
+const GOAL_SHOUT := "GOL!"
+const STORY_NEXT := "Avanti"
+const STORY_GO := "Continua"
+
+
+static func outcome_text(o: Dictionary) -> String:
+	var mate_shot: String = MATE_SHOT.get(o.cause, "") if o.get("shotBy", "") == "mate" else ""
+	if o.kind == "goal" and o.get("scorer", "") == "mate":
+		var title := "Gol del compagno su tuo assist!" if o.get("assist", false) else "Gol del compagno."
+		return title + " " + mate_shot if mate_shot != "" else title
+	return mate_shot if mate_shot != "" else CAUSE[o.cause]
+
+
+static func money(n: int) -> String:
+	var digits := str(absi(n))
+	var out := ""
+	while digits.length() > 3:
+		out = "." + digits.right(3) + out
+		digits = digits.left(digits.length() - 3)
+	return ("-" if n < 0 else "") + "€ " + digits + out
+
+
+static func enter(place: String) -> String:
+	return "Entra: %s" % place
+
+
+static func closed(place: String, tier: String) -> String:
+	return "%s: apre in %s" % [place, tier]
+
+
+static func goal(place: String, what: String) -> String:
+	return "Meta: %s · %s" % [place, what]
+
+
+static func fame(n: int) -> String:
+	return "Fama %d" % n
+
+
+static func stage_detail(target: int, total: int, defenders: int, prize: String) -> String:
+	var who := "1 difensore" if defenders == 1 else "%d difensori" % defenders
+	return "%d gol su %d · %s · %s" % [target, total, who, prize]
+
+
+static func status(n: int, total: int, title: String, pts: int) -> String:
+	return "%d/%d · %s · Punti %d" % [n, total, title, pts]
+
+
+static func score(pts: int, target: int) -> String:
+	return "Punti %d · bersaglio %d" % [pts, target]
+
+
+static func next(title: String) -> String:
+	return "Prossima: %s" % title
+
+
+static func total(pts: int, n: int) -> String:
+	return "%d su %d" % [pts, n]
+
+
+static func goals(own: int, mate: int, assists: int) -> String:
+	return "Gol tuoi %d · gol del compagno %d (assist %d)" % [own, mate, assists]

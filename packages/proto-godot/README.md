@@ -1,0 +1,53 @@
+# Prova Godot del prototipo città
+
+Prova per decidere se portare il gioco su Godot. Rifà in Godot 4.7 una fetta del prototipo
+`packages/proto-citta` (Phaser): la città, la prima tappa giocabile e la sua scena di trama.
+Non sostituisce nulla: il prototipo Phaser resta com'è.
+
+## Cosa c'è
+
+- **Città** (`scenes/city.gd`): camminata col joystick che nasce dove tocchi, collisioni,
+  telecamera morbida, invito a entrare, scheda del campetto.
+- **Partita** (`scenes/action.gd`): «La sfida del rivale», cinque azioni, tre gol per vincere.
+  Stessi comandi del prototipo: joystick a sinistra, swipe a destra per tirare, tocco sul
+  compagno per passare, pulsante dribbling.
+- **Scena di trama** (`scenes/story.gd`): «Il campetto cambia padrone», dopo la prima vittoria.
+- **Simulazione** (`sim/`): traduzione in GDScript di `proto-citta/src/sim`, con prova di
+  parità contro l'originale (`test/parity.gd`).
+
+## Cosa manca rispetto al prototipo
+
+Tutto il resto: le altre 18 tappe e scene, esercizi, negozio, oggetti, classifiche, mappa,
+schermata iniziale, salvataggio (a ogni avvio si riparte da casa), movimento ridotto.
+
+## Grafica
+
+Le immagini in `assets/` sono esportate dal codice del prototipo, non disegnate a mano:
+
+```bash
+pnpm exec tsx packages/proto-godot/tools/export-assets.ts
+```
+
+## Avvio
+
+Serve Godot 4.7.2 (`/Applications/Godot.app`). Dal Finder: apri Godot, importa
+`packages/proto-godot/project.godot`, premi F5. Da terminale:
+
+```bash
+G=/Applications/Godot.app/Contents/MacOS/Godot
+$G --path packages/proto-godot --import --headless      # solo la prima volta
+$G --path packages/proto-godot --resolution 390x844     # gioca in formato telefono
+```
+
+Sul Mac il mouse vale come dito; in città funzionano anche le frecce.
+
+## Prove
+
+```bash
+# Parità della simulazione con l'originale TypeScript
+pnpm exec tsx packages/proto-godot/tools/make-traces.ts
+$G --headless --path packages/proto-godot --script res://test/parity.gd
+
+# Prova a schermo con tocchi simulati; SHOTS_PLAN: city, story, match
+SHOTS_DIR=/tmp/shots SHOTS_PLAN=city $G --path packages/proto-godot --resolution 390x844 res://test/shots.tscn
+```

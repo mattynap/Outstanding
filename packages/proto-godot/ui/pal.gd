@@ -1,0 +1,84 @@
+class_name Pal
+extends RefCounted
+## Colori e piccoli aiuti di disegno comuni alle scene.
+
+const INK := Color("1a1423")
+const PANEL := Color("241b31")
+const RAISED := Color("32273f")
+const LINE := Color("4c3f5e")
+const TEXT := Color("f6f2ea")
+const DIM := Color("c3bccf")
+const ACCENT := Color("ffd23f")
+const GOOD := Color("8fe0a0")
+const DANGER := Color("e5484d")
+const WHITE := Color.WHITE
+const BACKDROP := Color("0b0f14")
+
+
+static func rgb(v: int, a := 1.0) -> Color:
+	return Color(((v >> 16) & 255) / 255.0, ((v >> 8) & 255) / 255.0, (v & 255) / 255.0, a)
+
+
+static func shade(v: int, k: float) -> Color:
+	var c := rgb(v)
+	return Color(c.r * k, c.g * k, c.b * k)
+
+
+static func ellipse(center: Vector2, w: float, h: float, steps := 24) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in steps:
+		var a := TAU * i / steps
+		pts.append(center + Vector2(cos(a) * w / 2.0, sin(a) * h / 2.0))
+	return pts
+
+
+## Ellisse piena; w e h sono le misure intere, come in Phaser.
+static func fill_ellipse(ci: CanvasItem, center: Vector2, w: float, h: float, color: Color) -> void:
+	if w < 0.5 or h < 0.5:
+		return
+	ci.draw_colored_polygon(ellipse(center, w, h), color)
+
+
+static func stroke_ellipse(
+	ci: CanvasItem, center: Vector2, w: float, h: float, color: Color, width: float
+) -> void:
+	var pts := ellipse(center, w, h)
+	pts.append(pts[0])
+	ci.draw_polyline(pts, color, width)
+
+
+static func box(bg: Color, border := LINE, radius := 4, margin := 10) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(2)
+	s.set_corner_radius_all(radius)
+	s.set_content_margin_all(margin)
+	return s
+
+
+static func label(text: String, size := 16, color := TEXT) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	return l
+
+
+static func wrapped(text: String, size := 16, color := TEXT) -> Label:
+	var l := label(text, size, color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+
+static func button(text: String, primary := false) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(0, 48)
+	b.focus_mode = Control.FOCUS_NONE
+	if primary:
+		for state in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(state, box(ACCENT, INK, 4, 12))
+		for c in ["font_color", "font_hover_color", "font_pressed_color"]:
+			b.add_theme_color_override(c, INK)
+	return b

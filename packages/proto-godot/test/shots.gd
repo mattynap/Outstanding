@@ -1,0 +1,226 @@
+extends Node
+## Prova a schermo: guida il gioco con tocchi finti e salva le schermate in SHOTS_DIR.
+## Uso: SHOTS_DIR=/percorso SHOTS_PLAN=city Godot --path . --resolution 390x844 res://test/shots.tscn
+
+var dir := ""
+## Giorno più tramonto, più un margine.
+const DUSK_WAIT := 27.0
+
+
+func _ready() -> void:
+	if get_parent() != get_tree().root or get_tree().current_scene == self:
+		# Il pilota resta sotto la radice: i cambi di scena non lo toccano.
+		var pilot: Node = load("res://test/shots.gd").new()
+		pilot.name = "Pilot"
+		get_tree().root.add_child.call_deferred(pilot)
+		get_tree().change_scene_to_file.call_deferred("res://scenes/city.tscn")
+		return
+	dir = OS.get_environment("SHOTS_DIR")
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await frames(20)
+	var plan := OS.get_environment("SHOTS_PLAN")
+	await call("plan_" + (plan if plan != "" else "city"))
+	get_tree().quit()
+
+
+func frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+func wait(sec: float) -> void:
+	await get_tree().create_timer(sec).timeout
+
+
+func shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(dir.path_join(name + ".png"))
+	print("SHOT ", name)
+
+
+func touch(id: int, pos: Vector2, pressed: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = id
+	e.position = pos
+	e.pressed = pressed
+	Input.parse_input_event(e)
+
+
+func drag(id: int, from: Vector2, to: Vector2) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = id
+	e.position = to
+	e.relative = to - from
+	Input.parse_input_event(e)
+
+
+func tap(pos: Vector2) -> void:
+	touch(0, pos, true)
+	await frames(3)
+	touch(0, pos, false)
+	await frames(3)
+
+
+func scene() -> Node:
+	return get_tree().current_scene
+
+
+## Tiene il joystick in una direzione per n fotogrammi.
+func hold(dir_px: Vector2, n: int) -> void:
+	var o := Vector2(100, 600)
+	touch(0, o, true)
+	await frames(2)
+	drag(0, o, o + dir_px)
+	await frames(n)
+	touch(0, o + dir_px, false)
+	await frames(2)
+
+
+func center_of(c: Control) -> Vector2:
+	return c.get_global_rect().get_center()
+
+
+func plan_city() -> void:
+	await shot("city-1-start")
+	print("pos ", scene().pos, " near ", scene().near.get("id", ""))
+	var o := Vector2(100, 600)
+	touch(0, o, true)
+	await frames(2)
+	drag(0, o, o + Vector2(56, 0))
+	await wait(0.7)
+	await shot("city-2-walking")
+	await wait(3.7)
+	touch(0, o + Vector2(56, 0), false)
+	await wait(0.4)
+	print("pos ", scene().pos, " near ", scene().near.get("id", ""))
+	await shot("city-3-pitch-door")
+	await tap(center_of(scene().enter_btn))
+	await frames(10)
+	print("sheet ", scene().sheet_open)
+	await shot("city-4-sheet")
+
+
+func plan_story() -> void:
+	Game.story_pending = true
+	Game.stage_won = true
+	Game.money = 60
+	var choice := int(OS.get_environment("SHOTS_CHOICE"))
+	get_tree().change_scene_to_file("res://scenes/story.tscn")
+	await wait(0.35)
+	await shot("story-1-enter")
+	await wait(1.6)
+	await shot("story-2-open")
+	await tap(center_of(scene().next_btn))
+	await wait(0.2)
+	await shot("story-3-second")
+	await tap(center_of(scene().next_btn))
+	await wait(0.5)
+	await shot("story-4-choose")
+	await tap(center_of(scene().choices_box.get_child(choice)))
+	await wait(0.7)
+	await shot("story-5-react-%d" % choice)
+	print("money ", Game.money, " bonds ", Game.bonds, " skills ", Game.skills, " pending ", Game.story_pending)
+	await tap(center_of(scene().next_btn))
+	await wait(0.6)
+	print("scene ", scene().name, " pos ", scene().pos, " near ", scene().near.get("id", ""))
+	await shot("story-6-city")
+
+
+## Swipe rapido col secondo dito verso un punto del campo: tiro a piena potenza.
+func swipe_at(target: Vector2) -> void:
+	var s := scene()
+	var d: Vector2 = target - s.cur.player.pos
+	var screen := Vector2(d.x * s.px, -d.y * s.px * s.v_scale).normalized() * 220.0
+	var from := Vector2(300, 620)
+	touch(1, from, true)
+	for i in 4:
+		await frames(1)
+		drag(1, from + screen * (i / 4.0), from + screen * ((i + 1) / 4.0))
+	await frames(1)
+	touch(1, from + screen, false)
+
+
+func until(test: Callable, max_sec := 20.0) -> void:
+	var left := max_sec
+	while not test.call() and left > 0:
+		await frames(1)
+		left -= get_process_delta_time()
+
+
+## Gioca le cinque azioni con una tattica fissa: corre verso la porta e tira all'angolo.
+func plan_match() -> void:
+	get_tree().change_scene_to_file("res://scenes/action.tscn")
+	await wait(0.4)
+	await shot("match-1-intro")
+	await tap(center_of(scene().panel_buttons.get_child(0)))
+	for n in 5:
+		await until(func() -> bool: return scene().phase() == "action")
+		await wait(0.15)
+		if OS.get_environment("SHOTS_WIN") != "" and n < 3:
+			# Gol forzati: il giocatore parte solo davanti alla porta, il tiro resta vero.
+			var free := {"player": Vector2(2, 15.5), "mate": Vector2(-8, 20), "defenders": []}
+			scene().cur = SimAction.create_action(free, Game.skills, scene().params)
+			scene().prev = scene().cur
+		var o := Vector2(100, 620)
+		touch(0, o, true)
+		await frames(2)
+		drag(0, o, o + Vector2(0, -60))
+		await until(func() -> bool: return scene().cur.player.pos.y > 15.0 or scene().phase() != "action", 4.0)
+		if n == 0:
+			await shot("match-2-running")
+		if scene().phase() == "action":
+			var corner := Vector2(1.9 if scene().cur.keeper.pos.x <= 0 else -1.9, 30)
+			await swipe_at(corner)
+			await wait(0.12)
+			if n == 0:
+				await shot("match-3-shot")
+			if n == 0 and OS.get_environment("SHOTS_WIN") != "":
+				await until(func() -> bool: return scene().phase() != "action")
+				await wait(0.2)
+				await shot("match-3b-goal")
+		touch(0, o + Vector2(0, -60), false)
+		await until(func() -> bool: return scene().phase() != "action")
+		print("azione ", n + 1, " ", scene().challenge.results[-1])
+		await wait(0.3)
+		if n == 0:
+			await shot("match-4-transition")
+		if scene().phase() == "transition":
+			await tap(Vector2(195, 300))
+	await wait(0.4)
+	await shot("match-5-summary")
+	print("report ", scene().report, " money ", Game.money, " fame ", Game.fame, " pending ", Game.story_pending)
+	await tap(center_of(scene().panel_buttons.get_child(0)))
+	await wait(0.6)
+	print("scene ", scene().name)
+	await shot("match-6-after")
+
+
+func plan_evening() -> void:
+	await wait(DUSK_WAIT)
+	await shot("city-evening")
+	var o := Vector2(100, 600)
+	touch(0, o, true)
+	await frames(2)
+	drag(0, o, o + Vector2(56, 0))
+	await wait(1.6)
+	await shot("city-evening-run")
+	touch(0, o + Vector2(56, 0), false)
+
+
+func plan_walkers() -> void:
+	await wait(6.0)
+	for w: Dictionary in scene().walkers:
+		print("passante ", w.pos, " going ", w.going, " bloccato ", CityMap.blocked(w.pos, 0.2))
+	await shot("city-walkers-1")
+	var before: Array = scene().walkers.map(func(w: Dictionary) -> Vector2: return w.pos)
+	await wait(6.0)
+	var moved := 0
+	for i in before.size():
+		if before[i].distance_to(scene().walkers[i].pos) > 1.0:
+			moved += 1
+		print("passante ", scene().walkers[i].pos, " bloccato ", CityMap.blocked(scene().walkers[i].pos, 0.2))
+	print("mossi ", moved, "/", before.size())
+	await shot("city-walkers-2")

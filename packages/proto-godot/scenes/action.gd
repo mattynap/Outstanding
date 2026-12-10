@@ -1,0 +1,922 @@
+extends Node2D
+## La partita: cinque azioni della prima tappa (scenes/ActionScene.ts del prototipo, senza
+## gli esercizi). La simulazione decide tutto; qui si legge l'input e si disegna.
+## Rispetto a Phaser: passo fisso del motore (_physics_process), profondità con l'ordinamento
+## per y, pannelli con i contenitori di Godot.
+
+const BODIES := ["player", "mate", "keeper", "def0", "def1", "def2"]
+const TEXTURES := {
+	"player": "kit_player", "mate": "kit_mate", "keeper": "kit_keeper", "def": "kit_defender"
+}
+## Sotto questa velocità (m/s) chi non ha un verso proprio guarda il suo riferimento.
+const NPC_TURN_SPEED := 0.5
+const DRIBBLE_NOTE_MS := 1000.0
+const STUNNED_ALPHA := 0.5
+const JOYSTICK_RADIUS := 60.0
+const MATE_HIT_RADIUS := 40.0
+const DRIBBLE_RADIUS := 48.0
+const TRAIL_FADE_MS := 300.0
+const CUE_HOLD := 4.0
+const CUE_WINDUP := 7.0
+const CUE_TICK := 9.0
+const CUE_ARROW := 9.0
+const MAX_FRAME_MS := 250.0
+const PANEL_MARGIN := 16.0
+const PANEL_CENTER := {"intro": 0.45, "transition": 0.62, "summary": 0.5}
+const GOAL_HEIGHT := 2.44
+const NET_DEPTH := 1.8
+## Margini della telecamera in metri: dal bordo dello schermo, oltre il palo, oltre la linea.
+const EDGE_MARGIN := 4.0
+const GOAL_MARGIN := 1.0
+const SIDE_MARGIN := 0.5
+const TOTAL_ACTIONS := 5
+
+const GRASS_A := 0x2f7a35
+const GRASS_B := 0x2a6e30
+const BEYOND := 0x1f5626
+const FIELD_LINE := 0xe8f2e4
+const NET := 0xdfe8e0
+const POST := 0xf7f7f2
+## Scia e sbuffo del calcio (view/kickFx.ts): lunghezza in metri, spessore in raggi di palla.
+const FX := {
+	"trail_len": [0.3, 2.6], "trail_w": [0.5, 1.5],
+	"puff_ms": [90.0, 170.0], "puff_r": [0.25, 0.7], "puff_start": 0.35,
+}
+
+var params: Dictionary
+var challenge: Dictionary
+## Premi della partita appena chiusa; c'è solo nel riepilogo.
+var report := {}
+var prev: Dictionary
+var cur: Dictionary
+## Pixel per metro, schiacciamento verticale e pixel di schermo per pixel di sprite.
+var px := 16.0
+var v_scale := 0.8
+var sprite_k := 1.0
+## Centro orizzontale della telecamera, in metri di campo.
+var cam_x := 0.0
+var router: PointerRouter
+var poses := {}
+var sprites := {}
+var body_at := {}
+var ball_at := Vector2.ZERO
+var trails := {}
+var trail_seq := 0
+## Ultimo tiro e ultimo urto: punto, potenza e istante, per sbuffo e scia.
+var last_shot := {}
+var last_bounce := {}
+## Recupero del calcio che prosegue a esito deciso, per chi stava calciando.
+var late_kick := {}
+var late_kick_of := {}
+var mate_px := Vector2.ZERO
+var mate_offscreen := false
+var dribble_note_until := 0.0
+var panel_key := ""
+var safe := {"top": 0.0, "bottom": 0.0}
+
+## Scossa della telecamera in pixel: parte al gol e si spegne da sola.
+var shake := 0.0
+var confetti: CPUParticles2D
+var flash: ColorRect
+var shout: Label
+
+var field: Node2D
+var pitch: Node2D
+var shadows: Node2D
+var goal_frame: Node2D
+var ball_node: Node2D
+var overlay: Control
+var status_label: Label
+var dribble_label: Label
+var dribble_note: Label
+var panel: PanelContainer
+var panel_title: Label
+var panel_lines: Label
+var panel_rows: Label
+var panel_hint: Label
+var panel_bar: ProgressBar
+var panel_buttons: VBoxContainer
+
+
+func _ready() -> void:
+	# Tutti i campioni del dito, non uno per fotogramma: servono a potenza e curva dello swipe.
+	Input.use_accumulated_input = false
+	safe = Game.safe_margins()
+	params = SimParams.defaults()
+	params.challenge.target = Game.STAGE.target
+	challenge = SimChallenge.create_challenge()
+	_compute_camera()
+	var view := get_viewport_rect().size
+	router = PointerRouter.new(view.x, px, v_scale, _hotspots, JOYSTICK_RADIUS)
+	_build_field()
+	_build_hud()
+	_start_action()
+	get_viewport().size_changed.connect(_on_resize)
+
+
+func _exit_tree() -> void:
+	Input.use_accumulated_input = true
+
+
+func phase() -> String:
+	return challenge.phase
+
+
+## Si vedono circa 24 m di larghezza; la profondità va dalla porta a metà schermo in giù.
+func _compute_camera() -> void:
+	var view := get_viewport_rect().size
+	px = minf(view.x / 24.0, (view.y * 0.62) / (28.0 * v_scale))
+	sprite_k = maxf(1.0, roundf(px / 16.0))
+
+
+func _on_resize() -> void:
+	_compute_camera()
+	var view := get_viewport_rect().size
+	router.screen_width = view.x
+	router.px_per_m = px
+	pitch.queue_redraw()
+	goal_frame.queue_redraw()
+
+
+## Da metri di campo a pixel dentro il nodo del campo: si attacca verso l'alto dello schermo.
+func fs(p: Vector2) -> Vector2:
+	return Vector2(p.x * px, -p.y * px * v_scale)
+
+
+func to_screen(p: Vector2) -> Vector2:
+	return field.position + fs(p)
+
+
+func _build_field() -> void:
+	field = Node2D.new()
+	add_child(field)
+	pitch = Node2D.new()
+	pitch.z_index = -2
+	pitch.draw.connect(_draw_pitch)
+	field.add_child(pitch)
+	shadows = Node2D.new()
+	shadows.z_index = -1
+	shadows.draw.connect(_draw_shadows)
+	field.add_child(shadows)
+	# Più vicino alla telecamera = più in basso sullo schermo = disegnato sopra.
+	var sorted := Node2D.new()
+	sorted.y_sort_enabled = true
+	field.add_child(sorted)
+	goal_frame = Node2D.new()
+	goal_frame.draw.connect(_draw_goal_frame)
+	sorted.add_child(goal_frame)
+	ball_node = Node2D.new()
+	ball_node.draw.connect(_draw_ball)
+	sorted.add_child(ball_node)
+	confetti = CPUParticles2D.new()
+	confetti.emitting = false
+	confetti.one_shot = true
+	confetti.amount = 70
+	confetti.lifetime = 1.5
+	confetti.explosiveness = 0.92
+	confetti.direction = Vector2(0, -1)
+	confetti.spread = 75.0
+	confetti.initial_velocity_min = 130.0
+	confetti.initial_velocity_max = 320.0
+	confetti.gravity = Vector2(0, 420)
+	confetti.scale_amount_min = 3.0
+	confetti.scale_amount_max = 5.0
+	confetti.z_index = 50
+	var colors := Gradient.new()
+	colors.offsets = PackedFloat32Array([0.0, 0.34, 0.67, 1.0])
+	colors.colors = PackedColorArray([Pal.ACCENT, Color.WHITE, Pal.rgb(0x4a74cc), Pal.rgb(0xe0567a)])
+	confetti.color_initial_ramp = colors
+	field.add_child(confetti)
+	for body: String in BODIES:
+		var key: String = TEXTURES["def" if body.begins_with("def") else body]
+		var s := Animator.make_sprite(load("res://assets/%s.png" % key))
+		sprites[body] = s
+		sorted.add_child(s)
+
+
+func _build_hud() -> void:
+	var hud := Game.ui_root(self)
+	overlay = Control.new()
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.draw.connect(_draw_overlay)
+	hud.add_child(overlay)
+
+	status_label = Pal.label("", 13, Color.WHITE)
+	var status_box := Pal.box(Color(Pal.INK, 0.55), Color(Pal.INK, 0.0), 8, 6)
+	status_label.add_theme_stylebox_override("normal", status_box)
+	status_label.position = Vector2(6, 6 + safe.top)
+	hud.add_child(status_label)
+	dribble_label = Pal.label(T.DRIBBLE_BUTTON, 12, Color.WHITE)
+	hud.add_child(dribble_label)
+	dribble_note = Pal.label("", 14, Color.WHITE)
+	dribble_note.add_theme_color_override("font_outline_color", Pal.INK)
+	dribble_note.add_theme_constant_override("outline_size", 4)
+	dribble_note.hide()
+	hud.add_child(dribble_note)
+
+	flash = ColorRect.new()
+	flash.color = Color(1, 0.98, 0.88, 0)
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(flash)
+	shout = Pal.label(T.GOAL_SHOUT, 64, Pal.ACCENT)
+	shout.add_theme_color_override("font_outline_color", Pal.INK)
+	shout.add_theme_constant_override("outline_size", 12)
+	shout.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	shout.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	shout.offset_top = 150
+	shout.hide()
+	hud.add_child(shout)
+
+	panel = PanelContainer.new()
+	hud.add_child(panel)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 14)
+	panel.add_child(col)
+	panel_title = Pal.wrapped("", 22, Color.WHITE)
+	panel_lines = Pal.wrapped("", 16, Color.WHITE)
+	panel_lines.add_theme_constant_override("line_spacing", 8)
+	panel_rows = Pal.wrapped("", 13, Color.WHITE)
+	panel_rows.add_theme_constant_override("line_spacing", 6)
+	panel_hint = Pal.wrapped("", 12, Color(1, 1, 1, 0.6))
+	for l: Label in [panel_title, panel_lines, panel_hint]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	panel_bar = ProgressBar.new()
+	panel_bar.show_percentage = false
+	panel_bar.max_value = 1.0
+	panel_bar.custom_minimum_size = Vector2(0, 4)
+	panel_bar.add_theme_stylebox_override("background", StyleBoxEmpty.new())
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(1, 1, 1, 0.5)
+	panel_bar.add_theme_stylebox_override("fill", fill)
+	panel_buttons = VBoxContainer.new()
+	panel_buttons.add_theme_constant_override("separation", 14)
+	for c: Control in [panel_title, panel_lines, panel_rows, panel_hint, panel_buttons, panel_bar]:
+		col.add_child(c)
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	var now := float(Time.get_ticks_msec())
+	if e is InputEventScreenTouch:
+		if e.pressed:
+			# Fuori dall'azione ogni tocco è del pannello: non diventa movimento né tiro.
+			if _handle_ui_tap():
+				return
+			router.down(e.index, e.position, now)
+			var view := get_viewport_rect().size
+			if e.position.x >= view.x / 2.0 and e.position.distance_to(_dribble_pos()) > DRIBBLE_RADIUS:
+				trails[e.index] = {"pts": [{"pos": e.position, "t": now}], "ended": -1.0}
+		else:
+			router.up(e.index, e.position, now)
+			if trails.has(e.index):
+				var tr: Dictionary = trails[e.index]
+				tr.pts.append({"pos": e.position, "t": now})
+				tr.ended = now
+				# La scia resta visibile anche se lo stesso dito tocca di nuovo subito.
+				trails.erase(e.index)
+				trail_seq -= 1
+				trails[trail_seq] = tr
+	elif e is InputEventScreenDrag:
+		router.move(e.index, e.position, now)
+		if trails.has(e.index) and trails[e.index].ended < 0:
+			trails[e.index].pts.append({"pos": e.position, "t": now})
+
+
+func _notification(what: int) -> void:
+	# App in secondo piano: i rilasci delle dita possono non arrivare mai.
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		if router:
+			router.release_all()
+		trails.clear()
+
+
+func _handle_ui_tap() -> bool:
+	if phase() == "action":
+		return false
+	if phase() == "transition":
+		challenge = SimChallenge.skip_transition(challenge, params)
+		_after_transition()
+	return true
+
+
+func _on_button(id: String) -> void:
+	match id:
+		"start":
+			challenge = SimChallenge.start_challenge(challenge)
+			_start_action()
+		"back":
+			# La scena della trama viene prima della città: la tappa resta vinta comunque.
+			_go("story" if Game.story_pending else "city")
+		"again":
+			_go("story" if Game.story_pending else "action")
+
+
+func _go(scene: String) -> void:
+	get_tree().change_scene_to_file("res://scenes/%s.tscn" % scene)
+
+
+func _process(delta: float) -> void:
+	# Tempo di gioco limitato per fotogramma: una pausa lunga non salta la transizione.
+	if phase() == "transition":
+		var ms := minf(delta * 1000.0, MAX_FRAME_MS)
+		challenge = SimChallenge.advance_transition(challenge, ms, params)
+		_after_transition()
+	_render(Engine.get_physics_interpolation_fraction())
+
+
+func _physics_process(_delta: float) -> void:
+	var ph := phase()
+	if ph != "action" and ph != "transition":
+		return
+	if not cur.has("outcome"):
+		_sim_step()
+	# In transizione la simulazione è ferma ma il recupero del calcio si conclude.
+	for body: String in BODIES:
+		poses[body] = _anim_step(poses[body], body)
+	if ph == "action" and cur.has("outcome"):
+		_end_action()
+
+
+## Dopo una transizione: azione successiva, oppure partita chiusa e premi incassati una volta.
+func _after_transition() -> void:
+	if phase() == "action":
+		_start_action()
+	if phase() != "summary" or not report.is_empty():
+		return
+	var s: Dictionary = SimChallenge.summarize(challenge, params)
+	report = Game.finish_match(s.points)
+
+
+func _sim_step() -> void:
+	prev = cur
+	cur = SimAction.step(cur, router.take_tick_input(), params)
+	var now := float(Time.get_ticks_msec())
+	for e: Dictionary in cur.events:
+		# Colpo sotto le dita: dal browser su iPhone non si poteva.
+		if e.type in ["shot", "post", "parry", "tackle", "save"]:
+			Input.vibrate_handheld(40 if e.type == "post" else 18)
+		match e.type:
+			"shot":
+				# Nel tick del tiro la palla ha già volato: il contatto è al piede.
+				last_shot = {
+					"origin": _kick_origin(cur, e.by),
+					"power": _live_kick(cur, e.by).get("power", 0.0),
+					"at": now,
+				}
+			"post":
+				_note_bounce(cur.ball.vel.length() / params.rebound.postRestitution, now)
+			"parry":
+				_note_bounce(e.speed, now)
+			"tackle":
+				if e.has("speed"):
+					_note_bounce(e.speed, now)
+			"dribble":
+				dribble_note.text = T.DRIBBLE[e.result]
+				var color := Pal.ACCENT if e.result == "beaten" else Color.WHITE
+				dribble_note.add_theme_color_override("font_color", color)
+				dribble_note_until = now + DRIBBLE_NOTE_MS
+
+
+## Sbuffo nel punto dell'urto (palo, respinta, contrasto), grande quanto la velocità d'impatto.
+func _note_bounce(hit_speed: float, now: float) -> void:
+	last_bounce = {
+		"origin": cur.ball.pos, "power": hit_speed / params.shot.maxSpeed, "at": now
+	}
+
+
+func _kick_origin(s: Dictionary, by: String) -> Vector2:
+	if by == "mate":
+		return s.mate.pos + s.mate.facing * params.pass.mateBallOffset
+	return s.player.pos + s.player.facing * SimAction.ball_offset(s.skills, params)
+
+
+## L'esito va alla sfida una volta sola; le dita ancora giù non valgono per l'azione dopo.
+func _end_action() -> void:
+	challenge = SimChallenge.record_outcome(challenge, cur.outcome, params)
+	if cur.outcome.kind == "goal":
+		Input.vibrate_handheld(90)
+		_celebrate()
+	prev = cur
+	router.release_all()
+	trails.clear()
+
+
+## Gol: coriandoli dalla porta, scossa, lampo e scritta che salta fuori.
+func _celebrate() -> void:
+	shake = 9.0
+	confetti.position = fs(Vector2(0, params.field.goalLineY - 1.0))
+	confetti.restart()
+	flash.color.a = 0.5
+	create_tween().tween_property(flash, "color:a", 0.0, 0.25)
+	shout.show()
+	shout.pivot_offset = shout.size / 2.0
+	shout.scale = Vector2.ZERO
+	var pop := create_tween()
+	pop.tween_property(shout, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	pop.tween_interval(0.8)
+	pop.tween_property(shout, "scale", Vector2.ZERO, 0.15)
+	pop.tween_callback(shout.hide)
+
+
+## Azione dello scenario corrente da capo: simulazione, camera, animazioni, effetti, input.
+func _start_action() -> void:
+	var setup: Dictionary = SimChallenge.current_scenario(challenge, params).setup
+	cur = SimAction.create_action(setup, Game.skills, params)
+	prev = cur
+	cam_x = 0.0
+	router.release_all()
+	trails.clear()
+	last_shot = {}
+	last_bounce = {}
+	late_kick = {}
+	late_kick_of = {}
+	dribble_note_until = 0.0
+	for body: String in BODIES:
+		poses[body] = _anim_step(Animator.init_anim(), body)
+
+
+func _mover(s: Dictionary, body: String) -> Dictionary:
+	if not body.begins_with("def"):
+		return s[body]
+	var i := int(body.substr(3))
+	return s.defenders[i] if i < s.defenders.size() else {}
+
+
+## Verso da fermi: giocatore e compagno hanno il loro, il portiere guarda il campo, il difensore la palla.
+func _rest_facing(body: String, s: Dictionary) -> Vector2:
+	match body:
+		"player":
+			return s.player.facing
+		"keeper":
+			return Vector2(0, -1)
+		"mate":
+			return s.mate.facing
+	var d := _mover(s, body)
+	return Vector2.ZERO if d.is_empty() else s.ball.pos - d.pos
+
+
+## Il gesto in corso nella simulazione, nella forma che l'animazione sa leggere.
+func _live_kick(s: Dictionary, by: String) -> Dictionary:
+	var k: Dictionary = s[by].get("kick", {})
+	if k.is_empty():
+		return {}
+	var out := {"phase": k.phase, "ticksLeft": k.ticksLeft, "total": k.total}
+	if by == "mate":
+		out["power"] = k.power
+	elif k.kind == "shot":
+		out["power"] = k.shot.power
+	return out
+
+
+## A esito deciso la simulazione si ferma: il recupero del calcio prosegue qui, così il
+## contatto si vede anche quando il tiro viene fermato subito.
+func _kick_view(s: Dictionary, by: String) -> Dictionary:
+	if not s.has("outcome"):
+		late_kick_of.erase(by)
+		return _live_kick(s, by)
+	if not (late_kick_of.has(by) and is_same(late_kick_of[by], s)):
+		late_kick_of[by] = s
+		var k := _live_kick(s, by)
+		if k.get("phase", "") == "recover":
+			late_kick[by] = k
+		else:
+			late_kick.erase(by)
+	elif late_kick.has(by):
+		late_kick[by].ticksLeft -= 1
+		if late_kick[by].ticksLeft <= 0:
+			late_kick.erase(by)
+	return late_kick.get(by, {})
+
+
+func _anim_step(a: Dictionary, body: String) -> Dictionary:
+	var s := cur
+	var m := _mover(s, body)
+	# A esito deciso la simulazione è congelata: la velocità residua non fa correre sul posto.
+	var vel: Vector2 = Vector2.ZERO if (m.is_empty() or s.has("outcome")) else m.vel
+	var rest := _rest_facing(body, s)
+	var facing := vel if (body != "player" and vel.length() > NPC_TURN_SPEED) else rest
+	# Metri di campo per ciclo: la falcata disegnata coincide con lo spostamento reale.
+	var k := sprite_k / px
+	var cycle := {"jog": Animator.RUN_CYCLE_PX.jog * k, "run": Animator.RUN_CYCLE_PX.run * k}
+	var kick := _kick_view(s, body) if (body == "player" or body == "mate") else {}
+	return Animator.step_anim(a, vel, facing, kick, params.dt, cycle)
+
+
+func _dribble_pos() -> Vector2:
+	var view := get_viewport_rect().size
+	return Vector2(view.x - 72, view.y - 96 - safe.bottom)
+
+
+func _hotspots() -> Dictionary:
+	return {
+		"dribble": _dribble_pos(), "dribble_r": DRIBBLE_RADIUS,
+		"mate": mate_px, "mate_r": MATE_HIT_RADIUS,
+	}
+
+
+## Centro orizzontale della telecamera: si sposta solo quando il giocatore si avvicina a un
+## bordo dello schermo, e mai tanto da far uscire un palo dall'inquadratura.
+func _follow_x(target_x: float, vis_half: float) -> float:
+	var f: Dictionary = params.field
+	var slack := maxf(0.0, vis_half - EDGE_MARGIN)
+	var wanted := clampf(cam_x, target_x - slack, target_x + slack)
+	var limit := maxf(
+		0.0, minf(vis_half - f.goalHalfWidth - GOAL_MARGIN, f.halfWidth + SIDE_MARGIN - vis_half)
+	)
+	return clampf(wanted, -limit, limit)
+
+
+func _render(alpha: float) -> void:
+	var view := get_viewport_rect().size
+	var player_x: float = lerpf(prev.player.pos.x, cur.player.pos.x, alpha)
+	cam_x = _follow_x(player_x, view.x / (2.0 * px))
+	field.position = Vector2(roundf(view.x / 2.0 - cam_x * px), view.y * 0.1 + 33.0 * px * v_scale)
+	if shake > 0.2:
+		field.position += Vector2(randf_range(-shake, shake), randf_range(-shake, shake)).round()
+		shake *= 0.86
+
+	for body: String in BODIES:
+		var from := _mover(prev, body)
+		var to := _mover(cur, body)
+		var s: Sprite2D = sprites[body]
+		s.visible = not (from.is_empty() or to.is_empty())
+		if not s.visible:
+			body_at.erase(body)
+			continue
+		var at: Vector2 = from.pos.lerp(to.pos, alpha)
+		body_at[body] = at
+		s.position = fs(at).round()
+		s.scale = Vector2(sprite_k, sprite_k)
+		s.region_rect = Animator.frame_rect(poses[body].frame)
+		# Il difensore saltato resta fermo e sbiadito finché non si riprende.
+		s.modulate.a = STUNNED_ALPHA if to.get("stunnedTicks", 0) > 0 else 1.0
+	ball_at = prev.ball.pos.lerp(cur.ball.pos, alpha)
+	var f: Dictionary = params.field
+	goal_frame.position = fs(Vector2(0, f.goalLineY + 0.01))
+	ball_node.position = fs(ball_at - Vector2(0, 0.05))
+	shadows.queue_redraw()
+	ball_node.queue_redraw()
+
+	# Dove si tocca per passare: sul compagno se è in schermo, altrimenti sul bordo dal suo lato.
+	var m: Vector2 = to_screen(body_at.mate) - Vector2(0, px)
+	mate_offscreen = m.x < 0 or m.x > view.x
+	if mate_offscreen:
+		var inset := MATE_HIT_RADIUS + 8
+		m.x = inset if m.x < 0 else view.x - inset
+	mate_px = m
+
+	var now := float(Time.get_ticks_msec())
+	var playing := phase() == "action"
+	var head := to_screen(body_at.player)
+	dribble_note.visible = now < dribble_note_until
+	dribble_note.position = (
+		Vector2(head.x - dribble_note.size.x / 2.0, head.y - px * 2.4 - dribble_note.size.y).round()
+	)
+	dribble_label.visible = playing
+	dribble_label.position = (_dribble_pos() - dribble_label.size / 2.0).round()
+	status_label.visible = playing
+	if playing:
+		var scenario: Dictionary = SimChallenge.current_scenario(challenge, params)
+		status_label.text = T.status(
+			challenge.index + 1, TOTAL_ACTIONS, T.SCENARIO[scenario.id], SimChallenge.points(challenge)
+		)
+	_refresh_panel(view)
+	overlay.queue_redraw()
+
+
+## Pannello della fase: presentazione della tappa, transizione fra due azioni, esito con i premi.
+func _refresh_panel(view: Vector2) -> void:
+	var ph := phase()
+	panel.visible = ph != "action"
+	if not panel.visible:
+		panel_key = ""
+		return
+	var key := "%s|%d|%s" % [ph, challenge.results.size(), report.is_empty()]
+	if key != panel_key:
+		panel_key = key
+		_fill_panel(ph)
+	if ph == "transition":
+		panel_bar.value = challenge.transitionMsLeft / params.challenge.transitionMs
+	# Altezza al minimo per il contenuto, centro verticale secondo la fase.
+	panel.size = Vector2(view.x - 2 * PANEL_MARGIN, 0)
+	var top := maxf(PANEL_MARGIN + safe.top, roundf(view.y * PANEL_CENTER[ph] - panel.size.y / 2.0))
+	panel.position = Vector2(PANEL_MARGIN, top)
+
+
+func _fill_panel(ph: String) -> void:
+	var title := ""
+	var lines: Array[String] = []
+	var rows: Array[String] = []
+	var buttons := []
+	var gold := false
+	var target: int = params.challenge.target
+	if ph == "intro":
+		title = T.STAGE_NAME
+		var prize := T.money(Game.prize(true))
+		lines = [T.STAGE_LINE, T.stage_detail(target, TOTAL_ACTIONS, Game.STAGE.defenders, prize)]
+		buttons = [["start", T.PLAY], ["back", T.BACK]]
+	elif ph == "transition":
+		var o: Dictionary = challenge.results[-1]
+		var list: Array = SimChallenge.scenarios_of(challenge, params)
+		title = T.SCENARIO[SimChallenge.current_scenario(challenge, params).id]
+		var more: bool = challenge.index + 1 < list.size()
+		lines = [
+			T.outcome_text(o),
+			T.score(SimChallenge.points(challenge), target),
+			T.next(T.SCENARIO[list[challenge.index + 1].id]) if more else T.LAST,
+		]
+		gold = o.kind == "goal"
+	else:
+		var s: Dictionary = SimChallenge.summarize(challenge, params)
+		title = T.WON if s.won else T.LOST
+		gold = s.won
+		lines = [T.total(s.points, TOTAL_ACTIONS) + " · " + T.goals(s.ownGoals, s.mateGoals, s.assists)]
+		if not report.is_empty():
+			var money := T.NO_PRIZE
+			if report.money != 0:
+				money = ("Premio %s" if report.won else "Rimborso %s") % T.money(report.money)
+			lines.append(money + (" · Fama +%d" % report.fame if report.fame > 0 else ""))
+			if not report.won:
+				lines.append(T.RETRY_NOTE)
+		for r: Dictionary in s.rows:
+			var mark := T.POINT if r.point else T.NO_POINT
+			rows.append("%s %s: %s" % [mark, T.SCENARIO[r.scenario], T.outcome_text(r.outcome)])
+		buttons = [["back", T.BACK], ["again", T.AGAIN]]
+
+	var alpha := 0.94 if ph == "summary" else 0.85
+	panel.add_theme_stylebox_override(
+		"panel", Pal.box(Color(Pal.INK, alpha), Color(Pal.INK, 0.0), 12, 20)
+	)
+	panel_title.text = title
+	panel_title.add_theme_color_override("font_color", Pal.ACCENT if gold else Color.WHITE)
+	panel_lines.text = "\n".join(lines)
+	panel_rows.text = "\n".join(rows)
+	panel_rows.visible = not rows.is_empty()
+	panel_hint.text = T.SKIP
+	panel_hint.visible = ph == "transition"
+	panel_bar.visible = ph == "transition"
+	for c in panel_buttons.get_children():
+		panel_buttons.remove_child(c)
+		c.queue_free()
+	panel_buttons.visible = not buttons.is_empty()
+	for b: Array in buttons:
+		var btn := Pal.button(b[1], true)
+		btn.custom_minimum_size = Vector2(200, 56)
+		btn.add_theme_font_size_override("font_size", 18)
+		btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		btn.pressed.connect(_on_button.bind(b[0]))
+		panel_buttons.add_child(btn)
+
+
+# ------------------------------------------------------------------ disegno del campo
+
+
+func _band(x0: float, x1: float, y0: float, y1: float, color: int) -> void:
+	var a := fs(Vector2(x0, y1))
+	var b := fs(Vector2(x1, y0))
+	pitch.draw_rect(Rect2(a, b - a), Pal.rgb(color))
+
+
+func _field_line(points: Array) -> void:
+	var pts := PackedVector2Array()
+	for p: Vector2 in points:
+		pts.append(fs(p))
+	pitch.draw_polyline(pts, Pal.rgb(FIELD_LINE, 0.85), 2.0)
+
+
+func _draw_pitch() -> void:
+	var f: Dictionary = params.field
+	var hw: float = f.halfWidth
+	var line: float = f.goalLineY
+	# Fondo oltre il campo: riempie lo schermo a ogni formato.
+	_band(-hw - 40, hw + 40, -60, line + 40, BEYOND)
+	var y := -10.0
+	var i := 0
+	while y < line:
+		_band(-hw, hw, y, minf(y + 2.5, line), GRASS_A if i % 2 else GRASS_B)
+		y += 2.5
+		i += 1
+	_band(-hw - 6, -hw, -10, line, BEYOND)
+	_band(hw, hw + 6, -10, line, BEYOND)
+	_field_line([Vector2(-hw, -10), Vector2(-hw, line), Vector2(hw, line), Vector2(hw, -10)])
+	_field_line([
+		Vector2(-16, line), Vector2(-16, line - 16), Vector2(16, line - 16), Vector2(16, line)
+	])
+	_field_line([
+		Vector2(-6, line), Vector2(-6, line - 5.5), Vector2(6, line - 5.5), Vector2(6, line)
+	])
+	var arc := []
+	var a := -0.93
+	while a <= 0.93:
+		var p := Vector2(9 * sin(a), line - 11 - 9 * cos(a))
+		if p.y <= line - 16:
+			arc.append(p)
+		a += 0.08
+	_field_line(arc)
+	var spot := fs(Vector2(0, line - 11))
+	pitch.draw_rect(Rect2(spot.x - 2, spot.y - 1, 4, 3), Pal.rgb(FIELD_LINE, 0.9))
+
+	# Rete e fondo della porta: stanno sotto a tutto il resto.
+	var ghw: float = f.goalHalfWidth
+	var h := GOAL_HEIGHT * px
+	var bl := fs(Vector2(-ghw, line + NET_DEPTH))
+	var br := fs(Vector2(ghw, line + NET_DEPTH))
+	var fl := fs(Vector2(-ghw, line))
+	var fr := fs(Vector2(ghw, line))
+	var up := Vector2(0, h * 0.85)
+	pitch.draw_colored_polygon(PackedVector2Array([bl - up, br - up, fr, fl]), Pal.rgb(0x0f2a14, 0.55))
+	var net := Pal.rgb(NET, 0.45)
+	for c in 13:
+		var x: float = lerpf(bl.x, br.x, c / 12.0)
+		pitch.draw_line(Vector2(x, bl.y), Vector2(x, bl.y - up.y), net, 1.0)
+	for r in 6:
+		var ny: float = bl.y - (up.y * r) / 5.0
+		pitch.draw_line(Vector2(bl.x, ny), Vector2(br.x, ny), net, 1.0)
+	for side: Array in [[fl, bl], [fr, br]]:
+		pitch.draw_line(side[0] - Vector2(0, h), side[1] - up, net, 1.0)
+		pitch.draw_line(side[0], side[1], net, 1.0)
+
+
+## Pali e traversa: stanno alla profondità della linea di porta.
+func _draw_goal_frame() -> void:
+	var f: Dictionary = params.field
+	# Il nodo sta sulla linea di porta per l'ordinamento: il disegno torna alle coordinate del campo.
+	goal_frame.draw_set_transform(-fs(Vector2(0, f.goalLineY + 0.01)))
+	var h := GOAL_HEIGHT * px
+	var l := fs(Vector2(-f.goalHalfWidth, f.goalLineY))
+	var r := fs(Vector2(f.goalHalfWidth, f.goalLineY))
+	var w := maxf(3.0, roundf(px * 0.16))
+	for pass_: Array in [[1.0, Pal.INK], [0.0, Pal.rgb(POST)]]:
+		var o: float = pass_[0]
+		var color: Color = pass_[1]
+		goal_frame.draw_rect(Rect2(l.x - w / 2 - o, l.y - h - o, w + 2 * o, h + 2 * o), color)
+		goal_frame.draw_rect(Rect2(r.x - w / 2 - o, r.y - h - o, w + 2 * o, h + 2 * o), color)
+		goal_frame.draw_rect(Rect2(l.x - w / 2 - o, l.y - h - o, r.x - l.x + w + 2 * o, w + 2 * o), color)
+
+
+func _draw_shadows() -> void:
+	for body: String in body_at:
+		var p := fs(body_at[body]).round()
+		Pal.fill_ellipse(shadows, p, 13 * sprite_k, 4 * sprite_k, Color(0, 0, 0, 0.28))
+
+
+func _puff(origin: Vector2, power: float, age_ms: float) -> void:
+	var p := clampf(power, 0, 1)
+	var life := lerpf(FX.puff_ms[0], FX.puff_ms[1], p)
+	if age_ms < 0 or age_ms >= life:
+		return
+	var t := age_ms / life
+	var radius := lerpf(FX.puff_r[0], FX.puff_r[1], p) * lerpf(FX.puff_start, 1.0, t)
+	var w := radius * px * 2.0
+	Pal.stroke_ellipse(ball_node, fs(origin), w, w * v_scale, Color(1, 1, 1, 0.8 * (1.0 - t)), 2.0)
+
+
+func _draw_ball() -> void:
+	ball_node.draw_set_transform(-ball_node.position)
+	var now := float(Time.get_ticks_msec())
+	var r := maxf(3.0, roundf(px * 0.17))
+	var b := fs(ball_at)
+	if not last_shot.is_empty():
+		_puff(last_shot.origin, last_shot.power, now - last_shot.at)
+		# La scia accompagna solo la palla in volo: a esito deciso la palla è ferma.
+		var flown: float = last_shot.origin.distance_to(ball_at)
+		if cur.ball.has("shot") and not cur.has("outcome") and flown > 1e-6:
+			var p := clampf(last_shot.power, 0, 1)
+			var length := lerpf(FX.trail_len[0], FX.trail_len[1], p)
+			var width := lerpf(FX.trail_w[0], FX.trail_w[1], p)
+			var tail: Vector2 = last_shot.origin
+			if flown > length:
+				tail = ball_at + (last_shot.origin - ball_at).normalized() * length
+			var a := fs(tail)
+			for i in 4:
+				var t0 := i / 4.0
+				var t1 := (i + 1) / 4.0
+				ball_node.draw_line(
+					a.lerp(b, t0) - Vector2(0, r),
+					a.lerp(b, t1) - Vector2(0, r),
+					Color(1, 1, 1, 0.12 + 0.38 * t1),
+					maxf(1.0, width * r * t1)
+				)
+	if not last_bounce.is_empty():
+		_puff(last_bounce.origin, last_bounce.power, now - last_bounce.at)
+	Pal.fill_ellipse(ball_node, b + Vector2(r * 0.4, r * 0.3), r * 2.4, r * 1.1, Color(0, 0, 0, 0.3))
+	ball_node.draw_circle(b - Vector2(0, r), r + 1, Pal.INK)
+	ball_node.draw_circle(b - Vector2(0, r), r, Color.WHITE)
+	ball_node.draw_rect(Rect2(b.x - 1, b.y - r - 1, 2, 2), Color(Pal.INK, 0.7))
+
+
+# ------------------------------------------------------------------ comandi a schermo
+
+
+func _lane_blocked() -> bool:
+	return SimPass.pass_lane_blocked(cur, cur.ball.pos, cur.mate.pos, params)
+
+
+func _ring(c: Vector2, r: float, color: Color, width: float) -> void:
+	overlay.draw_arc(c, r, 0, TAU, 48, color, width, true)
+
+
+## Segnale sul cerchio di tocco del compagno: giallo appena richiamato; arco che si chiude
+## nel controllo; tacche ferme se aspetta una linea; arco spesso con freccia mentre prepara il tiro.
+func _draw_mate_cue(c: Vector2) -> void:
+	if cur.has("outcome"):
+		return
+	var m: Dictionary = cur.mate
+	var r := MATE_HIT_RADIUS
+	var top := -PI / 2.0
+	var kick: Dictionary = m.get("kick", {})
+	var incoming: bool = cur.ball.get("pass", {}).get("from", "") == "player"
+	if incoming:
+		if m.recalled:
+			_ring(c, r, Color(Pal.ACCENT, 0.95), CUE_HOLD)
+		return
+	if cur.ball.owner != "mate":
+		return
+	if kick.get("phase", "") == "windup":
+		var progress := clampf(1.0 - float(kick.ticksLeft) / float(kick.total), 0.02, 1.0)
+		var white := Color(1, 1, 1, 0.95)
+		overlay.draw_arc(c, r, top, top + TAU * progress, 48, white, CUE_WINDUP, true)
+		var tip := c.y - r - CUE_WINDUP
+		overlay.draw_colored_polygon(
+			PackedVector2Array([
+				Vector2(c.x, tip - CUE_ARROW * 1.4),
+				Vector2(c.x - CUE_ARROW, tip),
+				Vector2(c.x + CUE_ARROW, tip),
+			]),
+			white
+		)
+		return
+	var color := Color(Pal.ACCENT if m.recalled else Color.WHITE, 0.95)
+	if m.holdTicks > 0:
+		var progress := clampf(1.0 - float(m.holdTicks) / float(params.pass.mateHoldTicks), 0.02, 1.0)
+		overlay.draw_arc(c, r, top, top + TAU * progress, 48, color, CUE_HOLD, true)
+		return
+	for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]:
+		overlay.draw_line(c + d * (r - CUE_TICK), c + d * (r + CUE_TICK), color, CUE_HOLD)
+
+
+func _draw_overlay() -> void:
+	var view := get_viewport_rect().size
+	var now := float(Time.get_ticks_msec())
+	var playing := phase() == "action"
+	var white := Color.WHITE
+
+	# Linea di passaggio: tenue se libera, rossa se un difensore è già sulla traiettoria.
+	if playing and cur.ball.owner == "player" and not cur.player.has("kick") and not cur.has("outcome"):
+		var blocked := _lane_blocked()
+		overlay.draw_line(
+			to_screen(cur.ball.pos),
+			to_screen(cur.mate.pos),
+			Color(Pal.DANGER, 0.7) if blocked else Color(white, 0.18),
+			2.0
+		)
+
+	# Area di tocco del compagno; fuori dall'azione non si tocca e non si disegna.
+	if playing:
+		if mate_offscreen:
+			# Indicatore pieno con freccia verso il compagno: si distingue dall'area dello swipe.
+			var dir := -1.0 if mate_px.x < view.x / 2.0 else 1.0
+			overlay.draw_circle(mate_px, MATE_HIT_RADIUS, Color(Pal.INK, 0.85))
+			_ring(mate_px, MATE_HIT_RADIUS, Color(white, 0.9), 3.0)
+			overlay.draw_colored_polygon(
+				PackedVector2Array([
+					mate_px + Vector2(dir * 20, 0),
+					mate_px + Vector2(-dir * 8, -16),
+					mate_px + Vector2(-dir * 8, 16),
+				]),
+				Color(white, 0.95)
+			)
+		else:
+			_ring(mate_px, MATE_HIT_RADIUS, Color(white, 0.35), 2.0)
+		_draw_mate_cue(mate_px)
+
+	# Fantasma del joystick dove poggia il pollice.
+	var j := router.joystick()
+	if not j.is_empty():
+		var d: Vector2 = (j.current - j.origin).limit_length(JOYSTICK_RADIUS)
+		overlay.draw_circle(j.origin, JOYSTICK_RADIUS, Color(white, 0.12))
+		_ring(j.origin, JOYSTICK_RADIUS, Color(white, 0.4), 2.0)
+		overlay.draw_circle(j.origin + d, 24, Color(white, 0.55))
+
+	# Scia dello swipe: spessore e colore crescono con la velocità del dito.
+	for id: int in trails.keys():
+		var tr: Dictionary = trails[id]
+		var age: float = 0.0 if tr.ended < 0 else now - tr.ended
+		if age > TRAIL_FADE_MS:
+			trails.erase(id)
+			continue
+		var fade := 1.0 - age / TRAIL_FADE_MS
+		for i in range(1, tr.pts.size()):
+			var p: Dictionary = tr.pts[i - 1]
+			var q: Dictionary = tr.pts[i]
+			var v: float = p.pos.distance_to(q.pos) / maxf(q.t - p.t, 1.0)
+			var intensity := minf(1.0, v / 2.5)
+			var color := Pal.ACCENT if intensity > 0.6 else white
+			overlay.draw_line(p.pos, q.pos, Color(color, 0.75 * fade), 3.0 + intensity * 7.0)
+
+	# Pulsante dribbling: solo mentre si gioca.
+	if playing:
+		var b := _dribble_pos()
+		overlay.draw_circle(b, DRIBBLE_RADIUS, Color(Pal.INK, 0.45))
+		_ring(b, DRIBBLE_RADIUS, Color(white, 0.8), 3.0)

@@ -223,39 +223,6 @@ func until(test: Callable, max_sec := 20.0) -> void:
 		left -= get_process_delta_time()
 
 
-## Tavola di controllo della figura a fumetto: otto direzioni per riga, una posa per riga.
-func plan_figures() -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = 100
-	get_tree().root.add_child(layer)
-	var bg := ColorRect.new()
-	bg.color = Pal.rgb(0x4fa24a)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(bg)
-	var rows := [
-		["player", {"pose": "idle", "index": 0}, 0.0],
-		["player", {"pose": "run", "gait": "run", "lean": 0}, 0.12],
-		["player", {"pose": "run", "gait": "run", "lean": 2}, 0.37],
-		["def", {"pose": "run", "gait": "jog", "lean": 0}, 0.2],
-		["player", {"pose": "kick", "index": 2}, 0.0],
-		["player", {"pose": "kick", "index": 4}, 0.0],
-		["keeper", {"pose": "brake", "skid": 0, "level": 0}, 0.0],
-		["mate", {"pose": "idle", "index": 2}, 0.0],
-	]
-	var view := get_viewport().get_visible_rect().size
-	for r in rows.size():
-		for d in 8:
-			var f := Figure.new()
-			f.kit = Figure.KITS[rows[r][0]]
-			var fr: Dictionary = rows[r][1].duplicate()
-			fr["dir"] = d
-			f.position = Vector2(view.x * (d + 0.5) / 8.0, view.y * (r + 0.85) / rows.size())
-			layer.add_child(f)
-			f.show_anim({"frame": fr, "phase": rows[r][2]}, view.y / rows.size() * 0.62)
-	await frames(3)
-	await shot("figures")
-
-
 ## Gioca le cinque azioni con una tattica fissa: corre verso la porta e tira all'angolo.
 func plan_match() -> void:
 	if OS.get_environment("SHOTS_STAGE") != "":
@@ -281,8 +248,6 @@ func plan_match() -> void:
 		await until(func() -> bool: return scene().cur.player.pos.y > 15.0 or scene().phase() != "action", 4.0)
 		if n == 0:
 			await shot("match-2-running")
-			# Costo del disegno a partita in corso: serve a confrontare gli stili.
-			print("disegno: chiamate ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " primitive ", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), " processo ms ", snappedf(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, 0.01))
 		if scene().phase() == "action":
 			# Mira all'angolo lontano dal portiere col joystick, poi tiene premuto Tiro.
 			var side := 1.0 if scene().cur.keeper.pos.x <= 0 else -1.0

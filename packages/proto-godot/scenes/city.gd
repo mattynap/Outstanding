@@ -53,9 +53,6 @@ const WALKERS := 6
 ## Larghezza del marciapiede attorno alle strade, in metri.
 const SIDEWALK := 1.3
 const WALKER_KITS := ["kit_mate", "kit_defender", "kit_keeper"]
-const WALKER_COMIC := ["walk0", "walk1", "walk2"]
-## Altezza di una figura a fumetto: 1,8 m come le figure pixel.
-const FIGURE_H := PPM * 1.8
 ## Passo dei passanti in m/s e raggio lasciato attorno agli ostacoli, in pixel.
 const WALK_SPEED := 2.4
 const WALK_CLEARANCE := 16.0
@@ -75,7 +72,7 @@ var leaving := false
 
 var world: Node2D
 var player: Node2D
-var sprite: Node2D
+var sprite: Sprite2D
 var marker: Node2D
 var camera: Camera2D
 var overlay: Control
@@ -136,9 +133,6 @@ func _build_world() -> void:
 	var ground := Node2D.new()
 	ground.z_index = -2
 	ground.draw.connect(_draw_ground.bind(ground))
-	if Game.comic:
-		# I fiori a fumetto usano la trama sfumata del disco.
-		ground.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(ground)
 
 	world = Node2D.new()
@@ -166,8 +160,12 @@ func _build_world() -> void:
 		tree.add_child(leaves)
 
 	player = Node2D.new()
-	player.draw.connect(_draw_shadow.bind(player))
-	sprite = _make_body("kit_player", "player")
+	player.draw.connect(
+		func() -> void:
+			Pal.fill_ellipse(player, Vector2.ZERO, 13 * SPRITE, 4 * SPRITE, Color(0, 0, 0, 0.28))
+	)
+	sprite = Animator.make_sprite(load("res://assets/kit_player.png"))
+	sprite.scale = Vector2(SPRITE, SPRITE)
 	player.add_child(sprite)
 	dust = _particles(8, 0.45, Color(0.93, 0.9, 0.78, 0.7))
 	dust.direction = Vector2(0, -1)
@@ -206,31 +204,6 @@ func _build_world() -> void:
 	camera.reset_smoothing()
 
 
-## Figura a fumetto o, con lo stile pixel, lo sprite dell'atlante.
-func _make_body(atlas: String, kit: String) -> Node2D:
-	if Game.comic:
-		var f := Figure.new()
-		f.kit = Figure.KITS[kit]
-		return f
-	var s := Animator.make_sprite(load("res://assets/%s.png" % atlas))
-	s.scale = Vector2(SPRITE, SPRITE)
-	return s
-
-
-func _pose_body(body: Node2D, a: Dictionary) -> void:
-	if body is Figure:
-		body.show_anim(a, FIGURE_H)
-	else:
-		body.region_rect = Animator.frame_rect(a.frame)
-
-
-func _draw_shadow(n: Node2D) -> void:
-	if Game.comic:
-		Pal.fill_ellipse(n, Vector2(3, 0), FIGURE_H * 0.52, FIGURE_H * 0.2, Color(Pal.INK, 0.42))
-	else:
-		Pal.fill_ellipse(n, Vector2.ZERO, 13 * SPRITE, 4 * SPRITE, Color(0, 0, 0, 0.28))
-
-
 static func to_px(m: Vector2) -> Vector2:
 	return Vector2(wx(m.x), wy(m.y))
 
@@ -262,8 +235,13 @@ func _build_walkers() -> void:
 	add_child(region)
 	for i in WALKERS:
 		var node := Node2D.new()
-		node.draw.connect(_draw_shadow.bind(node))
-		var body := _make_body(WALKER_KITS[i % WALKER_KITS.size()], WALKER_COMIC[i % WALKER_COMIC.size()])
+		node.draw.connect(
+			func() -> void:
+				Pal.fill_ellipse(node, Vector2.ZERO, 13 * SPRITE, 4 * SPRITE, Color(0, 0, 0, 0.28))
+		)
+		var kit: String = WALKER_KITS[i % WALKER_KITS.size()]
+		var body := Animator.make_sprite(load("res://assets/%s.png" % kit))
+		body.scale = Vector2(SPRITE, SPRITE)
 		node.add_child(body)
 		var agent := NavigationAgent2D.new()
 		agent.path_desired_distance = 8.0
@@ -306,7 +284,7 @@ func _step_walker(w: Dictionary) -> void:
 	var cycle := {"jog": Animator.RUN_CYCLE_PX.jog * m, "run": Animator.RUN_CYCLE_PX.run * m}
 	w.anim = Animator.step_anim(w.anim, vel, w.facing, {}, DT, cycle)
 	w.node.position = to_px(w.pos).round()
-	_pose_body(w.sprite, w.anim)
+	w.sprite.region_rect = Animator.frame_rect(w.anim.frame)
 
 
 ## Particelle quadrate, da pixel art: restano nel mondo anche se chi le emette si sposta.
@@ -495,7 +473,7 @@ func _process(delta: float) -> void:
 		_sim_step()
 	var p := prev_pos.lerp(pos, acc / DT)
 	player.position = Vector2(roundf(wx(p.x)), roundf(wy(p.y)))
-	_pose_body(sprite, anim)
+	sprite.region_rect = Animator.frame_rect(anim.frame)
 	camera.position = _camera_target(p)
 	_update_talk(delta)
 	# La freccia indica dove si gioca la prossima tappa.
@@ -868,8 +846,6 @@ func _draw_ground(g: Node2D) -> void:
 			Pal.fill_ellipse(g, Vector2(x + w / 2, SKY - h * 0.45), w, h * 0.9, Pal.rgb(0x2f6b3c))
 		else:
 			var tone: int = [0xc9b9a6, 0xb7c0c9, 0xd8c7a0, 0xbfa9b8][rng.randi() % 4]
-			if Game.comic:
-				g.draw_rect(Rect2(x - 4, SKY - h - 8, w + 8, h + 8), Pal.INK)
 			g.draw_rect(Rect2(x, SKY - h, w, h), Pal.rgb(tone))
 			g.draw_rect(Rect2(x - 2, SKY - h - 6, w + 4, 8), Pal.shade(tone, 0.6))
 			for k in int(w / 16):
@@ -892,18 +868,7 @@ func _draw_ground(g: Node2D) -> void:
 		if _paved(m):
 			continue
 		var at := Vector2(roundf(wx(m.x)), roundf(wy(m.y)))
-		if Game.comic:
-			# Ciuffi a china come sul campo; i fiori sono dischi col contorno.
-			var tuft := Pal.rgb(0x245a30, 0.8)
-			Figure.seg(g, at, at + Vector2(-3, -6), tuft, 1.5)
-			Figure.seg(g, at, at + Vector2(3, -5), tuft, 1.5)
-			if kind >= 4:
-				var head := at + Vector2(0, -9)
-				Figure.seg(g, at, head, tuft, 1.5)
-				Figure.disc(g, head, 4.6, Pal.INK)
-				Figure.disc(g, head, 3.4, Pal.rgb(tint))
-				Figure.disc(g, head, 1.3, Pal.rgb(0xe0a020))
-		elif kind < 4:
+		if kind < 4:
 			g.draw_rect(Rect2(at.x, at.y - 5, 2, 5), Pal.rgb(0x2a6a33))
 			g.draw_rect(Rect2(at.x + 3, at.y - 7, 2, 7), Pal.rgb(0x4d9a52))
 			g.draw_rect(Rect2(at.x + 6, at.y - 4, 2, 4), Pal.rgb(0x2a6a33))
@@ -929,13 +894,9 @@ func _draw_ground(g: Node2D) -> void:
 				d += 1.1
 		var apron := Rect2(door.x - 1.9, door.y - 0.75, 3.8, 1.65)
 		g.draw_rect(_box(apron), stone)
-		g.draw_rect(_box(apron), Pal.INK if Game.comic else stone_dark, false, 2)
+		g.draw_rect(_box(apron), stone_dark, false, 2)
 
 	# Marciapiedi con cordolo, poi l'asfalto.
-	if Game.comic:
-		# Contorno a china attorno ai marciapiedi: le strade unite fanno un solo bordo.
-		for r: Rect2 in CityMap.ROADS:
-			g.draw_rect(_box(r.grow(SIDEWALK)).grow(2.5), Pal.INK)
 	for r: Rect2 in CityMap.ROADS:
 		g.draw_rect(_box(r.grow(SIDEWALK)), Pal.rgb(0xb9b3a6))
 	for r: Rect2 in CityMap.ROADS:
@@ -949,7 +910,7 @@ func _draw_ground(g: Node2D) -> void:
 				g.draw_rect(_box(Rect2(walk.position.x + d, walk.position.y, 0.08, walk.size.y)), Pal.rgb(0x9c968a))
 			d += 1.3
 	for r: Rect2 in CityMap.ROADS:
-		g.draw_rect(_box(r.grow(0.1 if Game.comic else 0.18)), Pal.INK if Game.comic else Pal.rgb(0x7d7868))
+		g.draw_rect(_box(r.grow(0.18)), Pal.rgb(0x7d7868))
 	for r: Rect2 in CityMap.ROADS:
 		g.draw_rect(_box(r), Pal.rgb(ROAD))
 	var line := Pal.rgb(ROAD_LINE, 0.8)

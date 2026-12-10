@@ -72,17 +72,14 @@ di migrare non è presa: dipende dalla sua prova su iPhone.
   e tronca con una ✕ se un difensore respingerebbe il tiro (`shot_block()`, stima con i difensori
   proiettati a fine rincorsa: nelle prove automatiche 6 tiri respinti previsti su 6; al primo livello
   nessun falso allarme su 6 tiri non respinti; lo scarto casuale del tiro non è previsto). La città salva la posizione quando l'app va in secondo piano.
-- Area 1 «campo e figure» (2026-12-10, sera): stile B in partita, approvato da Ciro («mi piace,
-  estendi lo stile fumetto alla città») ed esteso alla città lo stesso giorno: giocatore e passanti
-  come `Figure` (kit `walk0..2` con pantaloni lunghi, chiave `leg`), ciuffi, fiori e bordi a china.
-  Lo stile pixel resta dietro `Game.comic` finché Ciro non dice di toglierlo. Figure a fumetto disegnate
-  dal codice (`view/figure.gd`: scheletro letto dallo stato di `Animator`, niente atlante), campo, rete,
-  pubblico e palla nello stesso tratto; `Game.comic` (salvato, predefinito sì) e pulsante «Stile» nel
-  pannello iniziale per il confronto coi pixel. Scelte della sessione da confermare: protagonista e
-  compagno in maglia rossa come nelle illustrazioni, avversari in blu, anello giallo sotto chi guidi.
-  Nel renderer Compatibility cerchi e poligoni costano una chiamata di disegno ciascuno: usare
-  `Figure.disc/seg/tri/quad` (primitive con una sola trama). Misura sul Mac: pixel 45 chiamate,
-  fumetto 101 (erano 832 con `draw_circle`). Le prove a tocchi finti valgono solo a 390x844.
+- Stile di campo, figure e città: **pixel**, deciso da Ciro il 2026-12-10 («il tratto pixel è molto
+  più bello di quello fumettoso, riportalo su tutta la linea»). Quel giorno era stata provata e
+  installata una versione a fumetto disegnata dal codice (commit `2834993` e `d55cdca`, poi annullati):
+  prima «mi piace», poi bocciata dopo averla vista anche in città. Non riproporre figure o campo a
+  fumetto vettoriale; l'area 1 va affrontata migliorando i pixel. Le illustrazioni in stile B di
+  trama, titolo ed edifici non sono state rimesse in discussione (interpretazione della sessione).
+  Nota tecnica rimasta valida: nel renderer Compatibility `draw_circle` e i poligoni costano una
+  chiamata di disegno ciascuno, le primitive con la stessa trama vanno in un solo lotto.
 - Le prove `SHOTS_PLAN` scrivono su `user://career-test.json`, non sulla carriera vera del Mac.
   Chiusura e riapertura: `SHOTS_PLAN=resume_close` poi `SHOTS_PLAN=resume_open` (due avvii distinti).
 - Mai `git stash` in questa repository per un confronto: porta via anche `export_presets.cfg` e i

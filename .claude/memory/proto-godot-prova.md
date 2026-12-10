@@ -70,8 +70,8 @@ di migrare non è presa: dipende dalla sua prova su iPhone.
   `scenes/action.gd`), scritta rossa «Gol di <rivale>», pannello in ritardo di 1,3 s e tocchi ignorati
   per 0,45 s (`TAP_GUARD_MS`) perché i pollici sono ancora sui comandi; la linea di mira diventa rossa
   e tronca con una ✕ se un difensore respingerebbe il tiro (`shot_block()`, stima con i difensori
-  proiettati a fine rincorsa: nelle prove automatiche 5 tiri respinti previsti su 5, nessun falso
-  allarme su 15 tiri). La città salva la posizione quando l'app va in secondo piano.
+  proiettati a fine rincorsa: nelle prove automatiche 6 tiri respinti previsti su 6; al primo livello
+  nessun falso allarme su 6 tiri non respinti; lo scarto casuale del tiro non è previsto). La città salva la posizione quando l'app va in secondo piano.
 - Le prove `SHOTS_PLAN` scrivono su `user://career-test.json`, non sulla carriera vera del Mac.
   Chiusura e riapertura: `SHOTS_PLAN=resume_close` poi `SHOTS_PLAN=resume_open` (due avvii distinti).
 - Mai `git stash` in questa repository per un confronto: porta via anche `export_presets.cfg` e i

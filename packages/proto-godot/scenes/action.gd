@@ -29,7 +29,7 @@ const CUE_ARROW := 9.0
 const MAX_FRAME_MS := 250.0
 const PANEL_MARGIN := 16.0
 const PANEL_CENTER := {"intro": 0.45, "transition": 0.62, "summary": 0.5}
-const GOAL_HEIGHT := 2.44
+const GOAL_HEIGHT := 2.1
 const NET_DEPTH := 1.8
 ## Margini della telecamera in metri: dal bordo dello schermo, oltre il palo, oltre la linea.
 const EDGE_MARGIN := 4.0
@@ -46,7 +46,11 @@ const MATE_RUN := {
 	"rangeShare": 0.55, "rangeCost": 0.6, "travelCost": 0.05, "stay": 0.6, "returnEdge": 3.0,
 }
 ## Metri di campo visibili in larghezza.
-const VIEW_METERS := 21.0
+const VIEW_METERS := 19.0
+## Altezza di un giocatore in metri e della figura nello sprite in pixel.
+const PLAYER_HEIGHT := 1.8
+const FIGURE_PX := 31.0
+const BALL_RADIUS := 0.13
 ## Quota di schermo, dall'alto, a cui la telecamera tiene il giocatore e la porta al più vicino.
 const CAM_PLAYER := 0.6
 const CAM_GOAL_TOP := 0.2
@@ -160,7 +164,9 @@ func phase() -> String:
 func _compute_camera() -> void:
 	var view := get_viewport_rect().size
 	px = view.x / VIEW_METERS
-	sprite_k = maxf(1.0, roundf(px / 12.0))
+	# La figura disegnata è alta FIGURE_PX pixel: la scala la porta all'altezza vera di un giocatore,
+	# così giocatori, porta e palla stanno nelle stesse proporzioni del campo.
+	sprite_k = px * PLAYER_HEIGHT / FIGURE_PX
 
 
 func _on_resize() -> void:
@@ -866,7 +872,8 @@ func _draw_crowd() -> void:
 	var b := fs(Vector2(14, line + 3.0))
 	crowd.draw_rect(Rect2(a, b - a), Pal.rgb(0x6b6470))
 	var cheering := now < cheer_until
-	var u := sprite_k
+	# Uno spettatore è alto 15 unità: 1,5 m, più lontano dei giocatori.
+	var u := px * 1.5 / 15.0
 	for f: Dictionary in fans:
 		var hop := absf(sin(now / 110.0 + f.phase)) * 6.0 * u if cheering else sin(now / 600.0 + f.phase) * 1.0
 		var p := (fs(Vector2(f.x, f.y)) - Vector2(0, hop)).round()
@@ -922,7 +929,7 @@ func _puff(origin: Vector2, power: float, age_ms: float) -> void:
 func _draw_ball() -> void:
 	ball_node.draw_set_transform(-ball_node.position)
 	var now := float(Time.get_ticks_msec())
-	var r := maxf(3.0, roundf(px * 0.17))
+	var r := maxf(2.5, px * BALL_RADIUS)
 	var b := fs(ball_at)
 	if not last_shot.is_empty():
 		_puff(last_shot.origin, last_shot.power, now - last_shot.at)

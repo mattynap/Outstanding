@@ -7,8 +7,11 @@ const PPM := 26.0
 ## Schiacciamento verticale della vista di tre quarti.
 const TILT := 0.8
 ## Pixel di facciata per metro di altezza.
-const RISE := 15.0
-const SPRITE := 2.0
+const RISE := 24.0
+## La figura nello sprite è alta 31 pixel: la scala la porta a 1,8 m.
+const SPRITE := PPM * 1.8 / 31.0
+## Porta d'ingresso in metri: un giocatore ci passa.
+const DOOR_M := Vector2(1.1, 2.1)
 const SKY := 120.0
 const GROUND := 170.0
 const FOLLOW := 7.0
@@ -334,10 +337,12 @@ func _set_night(v: float, tint: CanvasModulate) -> void:
 
 func _draw_lamp(lamp: Node2D) -> void:
 	Pal.fill_ellipse(lamp, Vector2.ZERO, 12, 5, Color(0, 0, 0, 0.22))
-	lamp.draw_rect(Rect2(-2, -44, 4, 44), Pal.INK)
-	lamp.draw_rect(Rect2(-1, -43, 2, 42), Pal.rgb(0x6c6878))
-	lamp.draw_rect(Rect2(-7, -50, 14, 7), Pal.INK)
-	lamp.draw_rect(Rect2(-5, -48, 10, 4), Pal.rgb(0xfff2c4))
+	# Lampione di 3,5 m.
+	var top := -3.5 * RISE
+	lamp.draw_rect(Rect2(-2, top, 4, -top), Pal.INK)
+	lamp.draw_rect(Rect2(-1, top + 1, 2, -top - 2), Pal.rgb(0x6c6878))
+	lamp.draw_rect(Rect2(-8, top - 7, 16, 8), Pal.INK)
+	lamp.draw_rect(Rect2(-6, top - 5, 12, 5), Pal.rgb(0xfff2c4))
 
 
 func _build_hud() -> void:
@@ -526,7 +531,7 @@ func _update_talk(delta: float) -> void:
 	if bubble_left > 0.0:
 		bubble_left -= delta
 		var at: Vector2 = walkers[bubble_of].node.position
-		bubble.position = (at - Vector2(bubble.size.x / 2.0, bubble.size.y + 44 * SPRITE)).round()
+		bubble.position = (at - Vector2(bubble.size.x / 2.0, bubble.size.y + 36 * SPRITE)).round()
 		if bubble_left <= 0.0:
 			bubble.hide()
 			_show_invite()
@@ -920,12 +925,13 @@ func _draw_place(n: Node2D, p: Dictionary) -> void:
 			for k in int(win.size.x / 6):
 				n.draw_rect(Rect2(win.position.x + k * 6, win.end.y - 6, 4, 4), Pal.rgb(0xe0567a if k % 2 else 0xf2d24b))
 	# Porta con tenda a righe, pomello e gradino.
-	var door_h := minf(30, rise - 8)
-	var door := Rect2(cx - 11, base - door_h, 22, door_h)
-	n.draw_rect(Rect2(cx - 17, base - 3, 34, 5), Pal.rgb(0xb9b3a6))
+	var door_h := minf(DOOR_M.y * RISE, rise - 14)
+	var door_w := DOOR_M.x * PPM
+	var door := Rect2(cx - door_w / 2, base - door_h, door_w, door_h)
+	n.draw_rect(Rect2(cx - door_w / 2 - 6, base - 3, door_w + 12, 5), Pal.rgb(0xb9b3a6))
 	n.draw_rect(door, Pal.rgb(s.door))
-	n.draw_rect(Rect2(cx - 7, base - door_h + 4, 14, door_h * 0.4), Pal.shade(s.door, 1.35))
-	n.draw_rect(Rect2(cx + 5, base - door_h * 0.45, 3, 3), Pal.ACCENT)
+	n.draw_rect(Rect2(cx - door_w / 2 + 4, base - door_h + 4, door_w - 8, door_h * 0.4), Pal.shade(s.door, 1.35))
+	n.draw_rect(Rect2(cx + door_w / 2 - 8, base - door_h * 0.45, 3, 3), Pal.ACCENT)
 	n.draw_rect(door, Pal.INK, false, 2)
 	var aw := Rect2(cx - 22, base - door_h - 11, 44, 9)
 	for k in 6:
@@ -951,8 +957,8 @@ func _windows(p: Dictionary) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	var wide: bool = p.id == "shop" or p.id == "dealer"
 	var w := 56.0 if wide else 22.0
-	var h := minf(20, rise * 0.34)
-	var rows := 2 if rise > 62 else 1
+	var h := minf(26, rise * 0.3)
+	var rows := 2 if rise > 100 else 1
 	var per_side := 1 if wide else maxi(1, int((width / 2 - 34) / 44))
 	for row in rows:
 		var y := base - rise + maxf(16, rise * 0.24) + row * (h + 14)
@@ -978,6 +984,8 @@ func _draw_glow(g: Node2D, n: Node2D, p: Dictionary) -> void:
 
 
 func _draw_tree(t: Node2D) -> void:
+	# Disegnato su una griglia di 64 pixel d'altezza: la scala lo porta a circa 4,5 m.
+	t.draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.7, 1.7))
 	Pal.fill_ellipse(t, Vector2(6, 0), 40, 13, Color(0, 0, 0, 0.22))
 	t.draw_rect(Rect2(-4, -22, 8, 22), Pal.rgb(0x6b4a2f))
 	t.draw_rect(Rect2(-4, -22, 3, 22), Pal.rgb(0x86603f))

@@ -29,6 +29,9 @@ func _ready() -> void:
 			return sin(TAU * 700.0 * t) * 0.3 * (1.0 - k)),
 		"coin": _make(0.22, func(t: float, k: float) -> float:
 			return sin(TAU * (988.0 if t < 0.07 else 1319.0) * t) * 0.3 * exp(-maxf(0.0, t - 0.07) * 14.0)),
+		# Gol subito: due note che scendono, cupe.
+		"concede": _make(0.5, func(t: float, k: float) -> float:
+			return (sin(TAU * (196.0 if t < 0.2 else 147.0) * t) + 0.4 * sin(TAU * (98.0 if t < 0.2 else 73.5) * t)) * 0.35 * minf(1.0, t * 80.0) * (1.0 - k)),
 		"cheer": _noise(1.9, rng, 0.16, func(k: float) -> float: return minf(1.0, k * 7.0) * pow(1.0 - k, 1.4)),
 		"ooh": _noise(0.7, rng, 0.06, func(k: float) -> float: return sin(PI * k) * 0.6),
 	}

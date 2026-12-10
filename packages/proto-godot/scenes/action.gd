@@ -62,6 +62,11 @@ const CROWD := {"base": 9, "max": 40}
 const SHOT_WILDNESS := 0.5
 ## Partite in cui il pannello d'inizio spiega i comandi.
 const HELP_MATCHES := 2
+## Contropiede dopo una palla persa, solo da vedere: per quanto il pannello aspetta (ms), a che
+## velocità scappa chi ha preso palla (m/s), quando arriva la scritta del gol subito (ms).
+const COUNTER := {"ms": 1300.0, "speed": 8.0, "grab_ms": 160.0, "ball_ahead": 0.6, "shout_ms": 650.0}
+## I pollici sono ancora sui comandi: per questo tempo un tocco non salta il pannello (ms).
+const TAP_GUARD_MS := 450.0
 const CROWD_SHIRTS := [0xd94f4f, 0x4a74cc, 0xe8c547, 0x5fb573, 0xe0e0e0, 0x9b6bd1]
 const CROWD_SKIN := [0xf0c9a0, 0xd9a877, 0xa9744a, 0x7a4f30]
 
@@ -115,6 +120,11 @@ var mate_px := Vector2.ZERO
 var mate_offscreen := false
 var dribble_note_until := 0.0
 var panel_key := ""
+## Palla persa in corso: {"body": chi scappa con la palla, vuoto se è uscita, "at": istante}.
+var counter := {}
+## Il pannello compare da questo istante e accetta tocchi da quest'altro (ms).
+var panel_from := 0.0
+var tap_from := 0.0
 var safe := {"top": 0.0, "bottom": 0.0}
 
 ## Scossa della telecamera in pixel: parte al gol e si spegne da sola.
@@ -122,6 +132,7 @@ var shake := 0.0
 var confetti: CPUParticles2D
 var flash: ColorRect
 var shout: Label
+var shout_tween: Tween
 
 var field: Node2D
 var pitch: Node2D
@@ -333,10 +344,14 @@ func _notification(what: int) -> void:
 func _handle_ui_tap() -> bool:
 	if phase() == "action":
 		return false
-	if phase() == "transition":
+	if phase() == "transition" and accepts_tap():
 		challenge = SimChallenge.skip_transition(challenge, params)
 		_after_transition()
 	return true
+
+
+func accepts_tap() -> bool:
+	return float(Time.get_ticks_msec()) >= tap_from
 
 
 func _on_button(id: String) -> void:
@@ -469,6 +484,7 @@ func _kick_origin(s: Dictionary, by: String) -> Vector2:
 ## L'esito va alla sfida una volta sola; le dita ancora giù non valgono per l'azione dopo.
 func _end_action() -> void:
 	challenge = SimChallenge.record_outcome(challenge, cur.outcome, params)
+	tap_from = float(Time.get_ticks_msec()) + TAP_GUARD_MS
 	if cur.outcome.kind == "goal":
 		Input.vibrate_handheld(90)
 		Sfx.play("cheer")
@@ -477,9 +493,64 @@ func _end_action() -> void:
 		Sfx.play("ooh")
 	elif Game.turnover(cur.outcome):
 		Sfx.play("ooh", -4.0)
+		_concede()
 	prev = cur
 	router.release_all()
 	buffered = {}
+
+
+## Chi parte in contropiede: il difensore più vicino alla palla; nessuno se la palla è uscita.
+func _thief() -> String:
+	if String(cur.outcome.cause).ends_with("_out"):
+		return ""
+	var best := ""
+	var near := INF
+	for i in cur.defenders.size():
+		var d: float = cur.defenders[i].pos.distance_to(cur.ball.pos)
+		if d < near:
+			near = d
+			best = "def%d" % i
+	return best
+
+
+## Palla persa: si vede l'avversario che scappa con la palla, poi il gol subito; il pannello aspetta.
+func _concede() -> void:
+	var now := float(Time.get_ticks_msec())
+	counter = {"body": _thief(), "at": now}
+	challenge.transitionMsLeft += COUNTER.ms
+	panel_from = now + COUNTER.ms
+	tap_from = panel_from + TAP_GUARD_MS
+	Input.vibrate_handheld(60)
+	flash.color = Color(Pal.DANGER, 0.3)
+	create_tween().tween_property(flash, "color:a", 0.0, 0.35)
+	var late := create_tween()
+	late.tween_interval(COUNTER.shout_ms / 1000.0)
+	late.tween_callback(func() -> void:
+		# Saltata la transizione, il gol subito non suona sull'azione dopo.
+		if phase() != "transition" or counter.is_empty():
+			return
+		Sfx.play("concede")
+		shake = 5.0
+		_pop_shout(T.rival_goal(Game.rival_name()), 34, Pal.DANGER))
+
+
+func _pop_shout(text: String, font_size: int, color: Color) -> void:
+	shout.text = text
+	shout.add_theme_font_size_override("font_size", font_size)
+	shout.add_theme_color_override("font_color", color)
+	shout.reset_size()
+	shout.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	shout.offset_top = 150
+	shout.show()
+	shout.pivot_offset = shout.size / 2.0
+	shout.scale = Vector2.ZERO
+	if shout_tween:
+		shout_tween.kill()
+	shout_tween = create_tween()
+	shout_tween.tween_property(shout, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	shout_tween.tween_interval(0.8)
+	shout_tween.tween_property(shout, "scale", Vector2.ZERO, 0.15)
+	shout_tween.tween_callback(shout.hide)
 
 
 ## Gol: coriandoli dalla porta, scossa, lampo e scritta che salta fuori.
@@ -488,16 +559,9 @@ func _celebrate() -> void:
 	cheer_until = float(Time.get_ticks_msec()) + 2200.0
 	confetti.position = fs(Vector2(0, params.field.goalLineY - 1.0))
 	confetti.restart()
-	flash.color.a = 0.5
+	flash.color = Color(1, 0.98, 0.88, 0.5)
 	create_tween().tween_property(flash, "color:a", 0.0, 0.25)
-	shout.show()
-	shout.pivot_offset = shout.size / 2.0
-	shout.scale = Vector2.ZERO
-	var pop := create_tween()
-	pop.tween_property(shout, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	pop.tween_interval(0.8)
-	pop.tween_property(shout, "scale", Vector2.ZERO, 0.15)
-	pop.tween_callback(shout.hide)
+	_pop_shout(T.GOAL_SHOUT, 64, Pal.ACCENT)
 
 
 ## Azione dello scenario corrente da capo: simulazione, camera, animazioni, effetti, input.
@@ -510,6 +574,9 @@ func _start_action() -> void:
 	cam_y = -1.0
 	router.release_all()
 	buffered = {}
+	counter = {}
+	panel_from = 0.0
+	shout.hide()
 	last_shot = {}
 	last_bounce = {}
 	late_kick = {}
@@ -579,6 +646,8 @@ func _anim_step(a: Dictionary, body: String) -> Dictionary:
 	var m := _mover(s, body)
 	# A esito deciso la simulazione è congelata: la velocità residua non fa correre sul posto.
 	var vel: Vector2 = Vector2.ZERO if (m.is_empty() or s.has("outcome")) else m.vel
+	if body == counter.get("body", "-"):
+		vel = Vector2(0, -COUNTER.speed)
 	var rest := _rest_facing(body, s)
 	var facing := vel if (body != "player" and vel.length() > NPC_TURN_SPEED) else rest
 	# Metri di campo per ciclo: la falcata disegnata coincide con lo spostamento reale.
@@ -652,6 +721,8 @@ func _render(alpha: float) -> void:
 			body_at.erase(body)
 			continue
 		var at: Vector2 = from.pos.lerp(to.pos, alpha)
+		if body == counter.get("body", "-"):
+			at.y -= COUNTER.speed * (float(Time.get_ticks_msec()) - counter.at) / 1000.0
 		body_at[body] = at
 		s.position = fs(at).round()
 		s.scale = Vector2(sprite_k, sprite_k)
@@ -659,6 +730,10 @@ func _render(alpha: float) -> void:
 		# Il difensore saltato resta fermo e sbiadito finché non si riprende.
 		s.modulate.a = STUNNED_ALPHA if to.get("stunnedTicks", 0) > 0 else 1.0
 	ball_at = prev.ball.pos.lerp(cur.ball.pos, alpha)
+	if body_at.has(counter.get("body", "-")):
+		# La palla va sul piede di chi l'ha presa e scappa con lui verso la tua porta.
+		var grab := clampf((float(Time.get_ticks_msec()) - counter.at) / COUNTER.grab_ms, 0.0, 1.0)
+		ball_at = ball_at.lerp(body_at[counter.body] - Vector2(0, COUNTER.ball_ahead), grab)
 	var f: Dictionary = params.field
 	goal_frame.position = fs(Vector2(0, f.goalLineY + 0.01))
 	ball_node.position = fs(ball_at - Vector2(0, 0.05))
@@ -698,7 +773,7 @@ func _render(alpha: float) -> void:
 ## Pannello della fase: presentazione della tappa, transizione fra due azioni, esito con i premi.
 func _refresh_panel(view: Vector2) -> void:
 	var ph := phase()
-	panel.visible = ph != "action"
+	panel.visible = ph != "action" and float(Time.get_ticks_msec()) >= panel_from
 	if not panel.visible:
 		panel_key = ""
 		return
@@ -707,7 +782,7 @@ func _refresh_panel(view: Vector2) -> void:
 		panel_key = key
 		_fill_panel(ph)
 	if ph == "transition":
-		panel_bar.value = challenge.transitionMsLeft / params.challenge.transitionMs
+		panel_bar.value = minf(1.0, challenge.transitionMsLeft / params.challenge.transitionMs)
 	# Altezza al minimo per il contenuto, centro verticale secondo la fase.
 	panel.size = Vector2(view.x - 2 * PANEL_MARGIN, 0)
 	var top := maxf(PANEL_MARGIN + safe.top, roundf(view.y * PANEL_CENTER[ph] - panel.size.y / 2.0))
@@ -736,6 +811,8 @@ func _fill_panel(ph: String) -> void:
 		var o: Dictionary = challenge.results[-1]
 		var list: Array = SimChallenge.scenarios_of(challenge, params)
 		title = T.SCENARIO[SimChallenge.current_scenario(challenge, params).id]
+		if Game.turnover(o):
+			title = T.rival_goal(Game.rival_name())
 		var more: bool = challenge.index + 1 < list.size()
 		lines = [
 			T.outcome_text(o) + ("\n" + T.counter(Game.rival_name()) if Game.turnover(o) else ""),
@@ -750,6 +827,8 @@ func _fill_panel(ph: String) -> void:
 		title = T.WON if won else (T.DRAW if s.points == against else T.LOST)
 		gold = won
 		lines = [T.score(s.points, against, Game.rival_name()), T.goals(s.ownGoals, s.mateGoals, s.assists)]
+		if against > 0:
+			lines.append(T.lost_balls(against, Game.rival_name()))
 		if not report.is_empty():
 			var money := T.NO_PRIZE
 			if report.money != 0:
@@ -781,7 +860,8 @@ func _fill_panel(ph: String) -> void:
 		"panel", Pal.box(Color(Pal.INK, alpha), Color(Pal.INK, 0.0), 12, 20)
 	)
 	panel_title.text = title
-	panel_title.add_theme_color_override("font_color", Pal.ACCENT if gold else Color.WHITE)
+	var red: bool = ph == "transition" and Game.turnover(challenge.results[-1])
+	panel_title.add_theme_color_override("font_color", Pal.DANGER if red else (Pal.ACCENT if gold else Color.WHITE))
 	panel_lines.text = "\n".join(lines)
 	panel_rows.text = "\n".join(rows)
 	for c in skill_box.get_children():
@@ -1000,6 +1080,24 @@ func _lane_blocked() -> bool:
 	return SimPass.pass_lane_blocked(cur, cur.ball.pos, cur.mate.pos, params)
 
 
+## Dove un difensore in piedi fermerebbe il tiro mirato ora; Vector2.INF se la traiettoria è libera.
+## Stessa prova della simulazione, con i difensori dove saranno a fine rincorsa se tengono il passo.
+func shot_block() -> Vector2:
+	var from: Vector2 = cur.ball.pos
+	var to := _aim_point()
+	var ahead: float = (SimShot.kick_windup_ticks(cur.skills.shooting, params) + 1) * params.dt
+	var first := INF
+	for d: Dictionary in cur.defenders:
+		if d.stunnedTicks > 0:
+			continue
+		var t: Variant = SimShot.segment_circle_entry(d.pos + d.vel * ahead, params.defender.blockRadius, from, to)
+		if t == null:
+			t = SimShot.segment_circle_entry(d.pos, params.defender.blockRadius, from, to)
+		if t != null and t < first:
+			first = t
+	return Vector2.INF if first == INF else from.lerp(to, first)
+
+
 func _ring(c: Vector2, r: float, color: Color, width: float) -> void:
 	overlay.draw_arc(c, r, 0, TAU, 48, color, width, true)
 
@@ -1079,8 +1177,17 @@ func _draw_overlay() -> void:
 	# Mira: mentre il tiro si carica una linea va dalla palla al punto scelto della porta.
 	if playing and router.charging() and not cur.has("outcome"):
 		var target := to_screen(_aim_point())
-		overlay.draw_dashed_line(to_screen(cur.ball.pos), target, Color(Pal.ACCENT, 0.85), 3.0, 8.0)
-		overlay.draw_circle(target, 7.0, Pal.ACCENT)
+		var block := shot_block()
+		if block == Vector2.INF:
+			overlay.draw_dashed_line(to_screen(cur.ball.pos), target, Color(Pal.ACCENT, 0.85), 3.0, 8.0)
+			overlay.draw_circle(target, 7.0, Pal.ACCENT)
+		else:
+			# Come la linea di passaggio: rossa e tronca dove un difensore respingerebbe il tiro.
+			var stop := to_screen(block)
+			overlay.draw_dashed_line(to_screen(cur.ball.pos), stop, Color(Pal.DANGER, 0.95), 3.0, 8.0)
+			for d: Vector2 in [Vector2(1, 1), Vector2(1, -1)]:
+				overlay.draw_line(stop - d * 8.0, stop + d * 8.0, Pal.DANGER, 4.0)
+			overlay.draw_circle(target, 5.0, Color(Pal.ACCENT, 0.35))
 
 	# Joystick: a riposo si vede dove poggiare il pollice, poi segue il dito.
 	var j := router.joystick()

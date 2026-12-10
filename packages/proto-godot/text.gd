@@ -14,7 +14,7 @@ const CAUSE := {
 	"shot_saved": "Parata: il portiere arrivava su quel tiro.",
 	"rebound_saved": "Sulla palla libera è arrivato prima il portiere.",
 	"parried_out": "Respinta del portiere: palla fuori.",
-	"shot_too_weak": "Tiro troppo debole: lo swipe era lento.",
+	"shot_too_weak": "Tiro troppo debole: tieni premuto Tiro più a lungo.",
 	"shot_blocked": "Respinto: c'era un difensore sulla traiettoria.",
 	"shot_backward": "Fuori: hai calciato lontano dalla porta.",
 	"tackled_ball_far": "Palla persa: la tenevi troppo lontana dal piede.",
@@ -265,7 +265,15 @@ static func step(n: int, total: int, tier: String, stars: int) -> String:
 
 
 static func counter(rival: String) -> String:
-	return "Contropiede: gol di %s." % rival
+	return "Palla persa: contropiede e gol di %s." % rival
+
+
+static func rival_goal(rival: String) -> String:
+	return "Gol di %s" % rival
+
+
+static func lost_balls(n: int, rival: String) -> String:
+	return "Palle perse %d = gol di %s %d" % [n, rival, n]
 
 
 ## Cosa dà un oggetto, in parole.

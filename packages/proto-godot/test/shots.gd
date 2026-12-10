@@ -257,6 +257,10 @@ func plan_match() -> void:
 			await wait(0.45)
 			if n == 0:
 				await shot("match-3-charge")
+			var blocked: bool = scene().shot_block() != Vector2.INF
+			if blocked:
+				await shot("match-3-blocked-%d" % (n + 1))
+			print("azione ", n + 1, " mira bloccata al rilascio ", blocked)
 			touch(1, b, false)
 			await wait(0.12)
 			if n == 0:
@@ -268,10 +272,20 @@ func plan_match() -> void:
 		touch(0, o + Vector2(0, -60), false)
 		await until(func() -> bool: return scene().phase() != "action")
 		var c: Dictionary = scene().cur
+		print("esito ", scene().challenge.results[-1].cause)
 		print("azione ", n + 1, " fase ", scene().phase(), " tick ", c.tick, " palla ", c.ball.owner, " ", c.ball.pos.round(), " gioc ", c.player.pos.round(), " kick ", c.player.get("kick", {}).get("phase", "-"), " compagno ", c.mate.pos.round(), " esiti ", scene().challenge.results.size())
-		await wait(0.3)
-		if n == 0:
-			await shot("match-4-transition")
+		if Game.turnover(scene().challenge.results[-1]):
+			# Palla persa: il contropiede si vede prima del pannello, e un tocco subito non lo salta.
+			await wait(0.3)
+			await tap(Vector2(195, 300))
+			print("contropiede ", scene().counter.get("body", ""), " fase dopo il tocco ", scene().phase(), " pannello ", scene().panel.visible)
+			await wait(0.2)
+			await shot("match-4-counter-%d" % (n + 1))
+			await wait(0.55)
+			await shot("match-4-conceded-%d" % (n + 1))
+		await until(func() -> bool: return scene().panel.visible and scene().accepts_tap(), 4.0)
+		if n == 0 or Game.turnover(scene().challenge.results[-1]):
+			await shot("match-4-transition-%d" % (n + 1))
 		if scene().phase() == "transition":
 			await tap(Vector2(195, 300))
 	await wait(0.4)

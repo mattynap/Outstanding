@@ -72,8 +72,10 @@ di migrare non è presa: dipende dalla sua prova su iPhone.
   e tronca con una ✕ se un difensore respingerebbe il tiro (`shot_block()`, stima con i difensori
   proiettati a fine rincorsa: nelle prove automatiche 6 tiri respinti previsti su 6; al primo livello
   nessun falso allarme su 6 tiri non respinti; lo scarto casuale del tiro non è previsto). La città salva la posizione quando l'app va in secondo piano.
-- Area 1 «campo e figure» (2026-12-10, sera): prova dello stile B in partita, in attesa del giudizio
-  di Ciro sull'iPhone prima di estenderla a città e figure che camminano. Figure a fumetto disegnate
+- Area 1 «campo e figure» (2026-12-10, sera): stile B in partita, approvato da Ciro («mi piace,
+  estendi lo stile fumetto alla città») ed esteso alla città lo stesso giorno: giocatore e passanti
+  come `Figure` (kit `walk0..2` con pantaloni lunghi, chiave `leg`), ciuffi, fiori e bordi a china.
+  Lo stile pixel resta dietro `Game.comic` finché Ciro non dice di toglierlo. Figure a fumetto disegnate
   dal codice (`view/figure.gd`: scheletro letto dallo stato di `Animator`, niente atlante), campo, rete,
   pubblico e palla nello stesso tratto; `Game.comic` (salvato, predefinito sì) e pulsante «Stile» nel
   pannello iniziale per il confronto coi pixel. Scelte della sessione da confermare: protagonista e

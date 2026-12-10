@@ -22,6 +22,19 @@ const KITS := {
 		"shirt": 0x2f4a9a, "shade": 0x1f3270, "shorts": 0xe8e8e6, "sock": 0x2f4a9a,
 		"skin": 0xc98a62, "hair": 0x15100e, "boot": 0x1a1423, "hand": -1, "curls": false,
 	},
+	# Passanti in città: abiti di tutti i giorni, la chiave «leg» veste la gamba di pantaloni lunghi.
+	"walk0": {
+		"shirt": 0x3f8f6a, "shade": 0x2c6b4e, "shorts": 0x3b4a6b, "leg": 0x3b4a6b, "sock": 0x3b4a6b,
+		"skin": 0xf0c9a0, "hair": 0x9a6a30, "boot": 0x1a1423, "hand": -1, "curls": false,
+	},
+	"walk1": {
+		"shirt": 0xe8b84a, "shade": 0xb98a2a, "shorts": 0x6a4a3a, "leg": 0x6a4a3a, "sock": 0x6a4a3a,
+		"skin": 0xa9744a, "hair": 0x15100e, "boot": 0x1a1423, "hand": -1, "curls": true,
+	},
+	"walk2": {
+		"shirt": 0x8a6ad0, "shade": 0x6348a0, "shorts": 0xe8e4d8, "sock": 0xf2efe6,
+		"skin": 0xd9a070, "hair": 0x5a3428, "boot": 0x7a2a2a, "hand": -1, "curls": false,
+	},
 }
 
 ## Di profilo il busto mostra lo spessore del petto: il raggio del contorno cresce fino a questo fattore.
@@ -261,7 +274,7 @@ func _leg(l: Dictionary) -> void:
 	var knee := _at(l.knee.x, l.lat, l.knee.y)
 	var ankle := _at(l.ankle.x, l.lat, l.ankle.y)
 	var toe := _at(l.ankle.x + 0.06, l.lat, l.ankle.y - 0.02)
-	var skin := Pal.rgb(kit.skin)
+	var skin := Pal.rgb(kit.get("leg", kit.skin))
 	var sock := Pal.rgb(kit.sock)
 	_limb([hip, hip.lerp(knee, 0.55), knee, knee.lerp(ankle, 0.3), ankle], w, [Pal.rgb(kit.shorts), skin, skin, sock])
 	_limb([ankle, toe], LIMB_W.boot * height, [Pal.rgb(kit.boot)])

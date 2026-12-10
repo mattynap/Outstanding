@@ -34,8 +34,9 @@ pnpm exec tsx packages/proto-godot/tools/export-assets.ts
 
 La partita ha due stili, scelti da `Game.comic` e dal pulsante «Stile: … · cambia» nel pannello
 iniziale: **fumetto** (predefinito; figure di `view/figure.gd`, campo, rete, pubblico e palla
-disegnati dal codice con contorno a china) e **pixel** (l'atlante esportato). Città e figure che
-camminano restano pixel finché la prova non è approvata. Dischi, tratti e riquadri a fumetto
+disegnati dal codice con contorno a china) e **pixel** (l'atlante esportato). Lo stesso interruttore
+vale in città: giocatore e passanti (in abiti di tutti i giorni), ombre, ciuffi, fiori e bordi a
+china di strade e marciapiedi. Dischi, tratti e riquadri a fumetto
 passano da `Figure.disc/seg/tri/quad`: un solo tipo di primitiva con la stessa trama, altrimenti
 ogni cerchio costa una chiamata di disegno (832 contro 101 a partita in corso).
 

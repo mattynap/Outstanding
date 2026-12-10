@@ -3,6 +3,7 @@ extends Node
 ## Uso: SHOTS_DIR=/percorso SHOTS_PLAN=city Godot --path . --resolution 390x844 res://test/shots.tscn
 
 var dir := ""
+var party_shot := false
 ## Giorno più tramonto, più un margine.
 const DUSK_WAIT := 27.0
 
@@ -223,6 +224,40 @@ func until(test: Callable, max_sec := 20.0) -> void:
 		left -= get_process_delta_time()
 
 
+## Sensazione di gioco: il fermo-immagine riparte anche con due impatti vicini, la scossa si spegne,
+## tuffo e festa non lasciano le figure fuori posto all'azione dopo.
+func plan_feel() -> void:
+	get_tree().change_scene_to_file("res://scenes/action.tscn")
+	await wait(0.4)
+	await tap(center_of(scene().panel_buttons.get_child(0)))
+	await until(func() -> bool: return scene().phase() == "action")
+	var a: Node = scene()
+	var ok := true
+	a.hit_stop(0.05)
+	await get_tree().create_timer(0.03, true, false, true).timeout
+	a.hit_stop(0.1)
+	await get_tree().create_timer(0.04, true, false, true).timeout
+	# Il primo fermo è scaduto ma il secondo no: il tempo deve restare rallentato.
+	var held := Engine.time_scale < 1.0
+	await get_tree().create_timer(0.1, true, false, true).timeout
+	print("fermo-immagine: tenuto dal secondo ", held, ", scala finale ", Engine.time_scale)
+	ok = ok and Engine.time_scale == 1.0
+	a.add_trauma(1.0)
+	await get_tree().create_timer(1.0 / a.FEEL.decay + 0.15, true, false, true).timeout
+	var view := get_viewport().get_visible_rect().size
+	var rest_x := roundf(view.x / 2.0 - a.cam_x * a.px)
+	print("scossa: trauma ", a.trauma, " campo x ", a.field.position.x, " atteso ", rest_x)
+	ok = ok and a.trauma == 0.0 and a.field.position.x == rest_x
+	a.dive = {"at": float(Time.get_ticks_msec()), "side": 1.0, "reach": 1.0}
+	await wait(0.4)
+	var down: float = a.sprites.keeper.rotation
+	a._start_action()
+	await frames(3)
+	print("tuffo: rotazione a terra ", snappedf(down, 0.01), ", all'azione dopo ", a.sprites.keeper.rotation)
+	ok = ok and absf(down) > 0.0 and a.sprites.keeper.rotation == 0.0 and a.party.is_empty()
+	print("FEEL OK" if ok else "FEEL FALLITA")
+
+
 ## Gioca le cinque azioni con una tattica fissa: corre verso la porta e tira all'angolo.
 func plan_match() -> void:
 	if OS.get_environment("SHOTS_STAGE") != "":
@@ -271,6 +306,12 @@ func plan_match() -> void:
 				await shot("match-3b-goal")
 		touch(0, o + Vector2(0, -60), false)
 		await until(func() -> bool: return scene().phase() != "action")
+		if scene().challenge.results[-1].kind == "goal" and not party_shot:
+			# Il primo gol vero: palla in rete, tuffo ed esultanza in tre momenti.
+			party_shot = true
+			for k in 3:
+				await wait(0.12 if k == 0 else 0.45)
+				await shot("match-3c-party-%d" % (k + 1))
 		var c: Dictionary = scene().cur
 		print("esito ", scene().challenge.results[-1].cause)
 		print("azione ", n + 1, " fase ", scene().phase(), " tick ", c.tick, " palla ", c.ball.owner, " ", c.ball.pos.round(), " gioc ", c.player.pos.round(), " kick ", c.player.get("kick", {}).get("phase", "-"), " compagno ", c.mate.pos.round(), " esiti ", scene().challenge.results.size())

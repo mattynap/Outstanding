@@ -80,6 +80,14 @@ di migrare non è presa: dipende dalla sua prova su iPhone.
   trama, titolo ed edifici non sono state rimesse in discussione (interpretazione della sessione).
   Nota tecnica rimasta valida: nel renderer Compatibility `draw_circle` e i poligoni costano una
   chiamata di disegno ciascuno, le primitive con la stessa trama vanno in un solo lotto.
+- Il 2026-12-10 Ciro ha confermato che lo stacco fra figure pixel e illustrazioni in stile B «va bene così».
+- Area 2 «movimento» (2026-12-10), solo vista, parametri in `FEEL` di `scenes/action.gd`, scelte della
+  sessione da confermare giocando: scossa a trauma (seni sommati, decade in tempo reale) al posto del
+  tremolio casuale; fermo-immagine su tiri forti, palo e gol (`hit_stop`, 35–100 ms); palla che si
+  allunga in volo e gonfia la rete; tuffo del portiere su parata, respinta e gol (rotazione dello
+  sprite, si rialza se la palla resta in gioco); esultanza di chi segna e del compagno, con il
+  pannello che aspetta 1,1 s come per il gol subito. Prova: `SHOTS_PLAN=feel` (deve stampare FEEL OK).
+  Mancano i regolatori di accessibilità (scossa, lampi): vanno nelle impostazioni, area 8.
 - Le prove `SHOTS_PLAN` scrivono su `user://career-test.json`, non sulla carriera vera del Mac.
   Chiusura e riapertura: `SHOTS_PLAN=resume_close` poi `SHOTS_PLAN=resume_open` (due avvii distinti).
 - Mai `git stash` in questa repository per un confronto: porta via anche `export_presets.cfg` e i

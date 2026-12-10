@@ -82,6 +82,18 @@ const FX := {
 	"puff_ms": [90.0, 170.0], "puff_r": [0.25, 0.7], "puff_start": 0.35,
 }
 
+## Sensazione di gioco, solo vista: la simulazione non ne sa nulla. Scossa a trauma che decade in
+## tempo reale, fermo-immagine all'impatto, palla che si allunga in volo, tuffo ed esultanza.
+const FEEL := {
+	"decay": 1.6, "shake_px": Vector2(10, 7),
+	"trauma": {"shot": [0.12, 0.42], "post": 0.55, "parry": 0.45, "tackle": 0.3, "goal": 0.9, "concede": 0.6},
+	"stop_from_power": 0.55, "stop_shot": [0.035, 0.06], "stop_post": 0.06, "stop_goal": 0.1, "stop_scale": 0.05,
+	"stretch": 0.4,
+	"net_push": 1.2, "net_ms": 260.0,
+	"dive_ms": 280.0, "dive_hold_ms": 220.0, "dive_up_ms": 320.0, "dive_angle": 1.3, "dive_reach": 1.3, "dive_hop": 0.35,
+	"party_delay_ms": 250.0, "party_speed": 7.0, "party_ms": 1100.0, "hop_m": 0.45, "hop_ms": 330.0,
+}
+
 var params: Dictionary
 var challenge: Dictionary
 ## Premi della partita appena chiusa; c'è solo nel riepilogo.
@@ -128,7 +140,13 @@ var tap_from := 0.0
 var safe := {"top": 0.0, "bottom": 0.0}
 
 ## Scossa della telecamera in pixel: parte al gol e si spegne da sola.
-var shake := 0.0
+var trauma := 0.0
+var shake_t := 0.0
+var last_render_us := 0
+var stop_id := 0
+## Tuffo del portiere e festa dopo il gol: partono da un evento, li muove solo il disegno.
+var dive := {}
+var party := {}
 var confetti: CPUParticles2D
 var flash: ColorRect
 var shout: Label
@@ -169,6 +187,22 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	Input.use_accumulated_input = true
+	Engine.time_scale = 1.0
+
+
+func add_trauma(amount: float) -> void:
+	trauma = clampf(trauma + amount, 0.0, 1.0)
+
+
+## Fermo-immagine all'impatto: il tempo rallenta per un attimo e riparte dopo un'attesa in tempo
+## reale. Con due impatti vicini riparte solo dall'ultimo.
+func hit_stop(duration: float) -> void:
+	stop_id += 1
+	var mine := stop_id
+	Engine.time_scale = FEEL.stop_scale
+	await get_tree().create_timer(duration, true, false, true).timeout
+	if mine == stop_id:
+		Engine.time_scale = 1.0
 
 
 func phase() -> String:
@@ -449,14 +483,25 @@ func _sim_step() -> void:
 					"power": _live_kick(cur, e.by).get("power", 0.0),
 					"at": now,
 				}
+				var hit := clampf(last_shot.power, 0.0, 1.0)
+				add_trauma(lerpf(FEEL.trauma.shot[0], FEEL.trauma.shot[1], hit))
+				if hit >= FEEL.stop_from_power:
+					hit_stop(lerpf(FEEL.stop_shot[0], FEEL.stop_shot[1], hit))
 			"post":
 				Sfx.play("post")
+				add_trauma(FEEL.trauma.post)
+				hit_stop(FEEL.stop_post)
 				_note_bounce(cur.ball.vel.length() / params.rebound.postRestitution, now)
 			"parry":
 				Sfx.play("thud")
+				add_trauma(FEEL.trauma.parry)
+				_dive(now)
 				_note_bounce(e.speed, now)
+			"save":
+				_dive(now)
 			"tackle":
 				Sfx.play("thud")
+				add_trauma(FEEL.trauma.tackle)
 				if e.has("speed"):
 					_note_bounce(e.speed, now)
 			"dribble":
@@ -466,6 +511,12 @@ func _sim_step() -> void:
 				var color := Pal.ACCENT if e.result == "beaten" else Color.WHITE
 				dribble_note.add_theme_color_override("font_color", color)
 				dribble_note_until = now + DRIBBLE_NOTE_MS
+
+
+## Il portiere si butta dal lato della palla: di poco se la blocca, lungo se la respinge o la manca.
+func _dive(now: float) -> void:
+	var dx: float = cur.ball.pos.x - cur.keeper.pos.x
+	dive = {"at": now, "side": 1.0 if dx >= 0.0 else -1.0, "reach": minf(absf(dx), FEEL.dive_reach)}
 
 
 ## Sbuffo nel punto dell'urto (palo, respinta, contrasto), grande quanto la velocità d'impatto.
@@ -530,7 +581,7 @@ func _concede() -> void:
 		if phase() != "transition" or counter.is_empty():
 			return
 		Sfx.play("concede")
-		shake = 5.0
+		add_trauma(FEEL.trauma.concede)
 		_pop_shout(T.rival_goal(Game.rival_name()), 34, Pal.DANGER))
 
 
@@ -555,7 +606,32 @@ func _pop_shout(text: String, font_size: int, color: Color) -> void:
 
 ## Gol: coriandoli dalla porta, scossa, lampo e scritta che salta fuori.
 func _celebrate() -> void:
-	shake = 9.0
+	var now := float(Time.get_ticks_msec())
+	add_trauma(FEEL.trauma.goal)
+	hit_stop(FEEL.stop_goal)
+	# Come per il gol subito, il pannello aspetta: prima si vede la festa. Un tocco la salta.
+	challenge.transitionMsLeft += FEEL.party_ms
+	panel_from = now + FEEL.party_ms
+	# Su un tiro che entra il portiere si butta comunque, in ritardo.
+	if dive.is_empty():
+		_dive(now)
+	# Chi ha segnato corre verso il pubblico dal lato della palla, l'altro lo raggiunge.
+	var f: Dictionary = params.field
+	var side := 1.0 if cur.ball.pos.x >= 0.0 else -1.0
+	var scorer: String = "mate" if cur.outcome.get("scorer", "player") == "mate" else "player"
+	var spot := Vector2(side * (f.goalHalfWidth + 1.8), f.goalLineY - 1.5)
+	party = {
+		"at": now + FEEL.party_delay_ms,
+		"to": {scorer: spot, ("player" if scorer == "mate" else "mate"): spot - Vector2(side * 1.4, 0.9)},
+		"from": {"player": cur.player.pos, "mate": cur.mate.pos},
+	}
+	# La palla gonfia la rete: prosegue nella sua direzione e si ferma sul fondo.
+	var dir: Vector2 = cur.ball.vel.normalized() if cur.ball.vel.length() > 0.5 else Vector2(0, 1)
+	var rest: Vector2 = cur.ball.pos + dir * FEEL.net_push
+	rest.x = clampf(rest.x, -f.goalHalfWidth + 0.3, f.goalHalfWidth - 0.3)
+	rest.y = clampf(rest.y, f.goalLineY + 0.3, f.goalLineY + NET_DEPTH - 0.3)
+	party["ball"] = rest
+	last_bounce = {"origin": rest, "power": 0.9, "at": now + FEEL.net_ms * 0.6}
 	cheer_until = float(Time.get_ticks_msec()) + 2200.0
 	confetti.position = fs(Vector2(0, params.field.goalLineY - 1.0))
 	confetti.restart()
@@ -575,6 +651,9 @@ func _start_action() -> void:
 	router.release_all()
 	buffered = {}
 	counter = {}
+	dive = {}
+	party = {}
+	trauma = 0.0
 	panel_from = 0.0
 	shout.hide()
 	last_shot = {}
@@ -648,13 +727,36 @@ func _anim_step(a: Dictionary, body: String) -> Dictionary:
 	var vel: Vector2 = Vector2.ZERO if (m.is_empty() or s.has("outcome")) else m.vel
 	if body == counter.get("body", "-"):
 		vel = Vector2(0, -COUNTER.speed)
+	var feast := _party_at(body, float(Time.get_ticks_msec()))
+	if not feast.is_empty() and feast.moving:
+		vel = feast.dir * FEEL.party_speed
 	var rest := _rest_facing(body, s)
 	var facing := vel if (body != "player" and vel.length() > NPC_TURN_SPEED) else rest
+	if not feast.is_empty():
+		# In corsa guarda dove va; arrivato, si gira verso il campo e salta.
+		facing = feast.dir if feast.moving else Vector2(0, -1)
 	# Metri di campo per ciclo: la falcata disegnata coincide con lo spostamento reale.
 	var k := sprite_k / px
 	var cycle := {"jog": Animator.RUN_CYCLE_PX.jog * k, "run": Animator.RUN_CYCLE_PX.run * k}
 	var kick := _kick_view(s, body) if (body == "player" or body == "mate") else {}
 	return Animator.step_anim(a, vel, facing, kick, params.dt, cycle)
+
+
+## Dove sta chi festeggia: corsa in linea retta fino al posto, poi salti sul posto. Vuoto se non festeggia.
+func _party_at(body: String, now: float) -> Dictionary:
+	if party.is_empty() or not party.to.has(body) or now < party.at:
+		return {}
+	var from: Vector2 = party.from[body]
+	var to: Vector2 = party.to[body]
+	var total := from.distance_to(to)
+	var done: float = FEEL.party_speed * (now - party.at) / 1000.0
+	if done < total:
+		return {"pos": from.move_toward(to, done), "dir": (to - from).normalized(), "moving": true, "hop": 0.0}
+	var since: float = (done - total) / FEEL.party_speed * 1000.0
+	return {
+		"pos": to, "dir": Vector2(0, -1), "moving": false,
+		"hop": absf(sin(PI * since / FEEL.hop_ms)) * FEEL.hop_m,
+	}
 
 
 ## Pulsanti ad arco attorno al pollice destro: il tiro, il più usato, sta sotto e più grande.
@@ -708,9 +810,18 @@ func _render(alpha: float) -> void:
 	cam_y = wanted if cam_y < 0 else lerpf(cam_y, wanted, CAM_SMOOTH)
 	field.position = Vector2(roundf(view.x / 2.0 - cam_x * px), roundf(cam_y))
 	crowd.queue_redraw()
-	if shake > 0.2:
-		field.position += Vector2(randf_range(-shake, shake), randf_range(-shake, shake)).round()
-		shake *= 0.86
+	# Scossa: decade in tempo reale anche durante il fermo-immagine; seni sommati, non rumore.
+	var us := Time.get_ticks_usec()
+	var real_dt := minf((us - last_render_us) / 1e6, 0.1) if last_render_us > 0 else 0.0
+	last_render_us = us
+	if trauma > 0.0:
+		trauma = maxf(0.0, trauma - FEEL.decay * real_dt)
+		shake_t += real_dt * 30.0
+		var k := trauma * trauma
+		field.position += Vector2(
+			FEEL.shake_px.x * k * sin(shake_t * 1.7), FEEL.shake_px.y * k * sin(shake_t * 2.3)
+		).round()
+	var now_ms := float(Time.get_ticks_msec())
 
 	for body: String in BODIES:
 		var from := _mover(prev, body)
@@ -723,13 +834,34 @@ func _render(alpha: float) -> void:
 		var at: Vector2 = from.pos.lerp(to.pos, alpha)
 		if body == counter.get("body", "-"):
 			at.y -= COUNTER.speed * (float(Time.get_ticks_msec()) - counter.at) / 1000.0
+		var hop := 0.0
+		var feast := _party_at(body, now_ms)
+		if not feast.is_empty():
+			at = feast.pos
+			hop = feast.hop
+		s.rotation = 0.0
+		if body == "keeper" and not dive.is_empty():
+			# Tuffo: scatto rapido che si assesta, il corpo ruota attorno ai piedi e resta a terra.
+			var t := clampf((now_ms - dive.at) / FEEL.dive_ms, 0.0, 1.0)
+			var e := 1.0 - pow(1.0 - t, 3.0)
+			if not cur.has("outcome"):
+				# Palla ancora in gioco dopo la respinta: il portiere si rialza e torna dov'è davvero.
+				e *= 1.0 - smoothstep(0.0, 1.0, (now_ms - dive.at - FEEL.dive_ms - FEEL.dive_hold_ms) / FEEL.dive_up_ms)
+			var far: float = dive.reach / FEEL.dive_reach
+			at.x += dive.side * dive.reach * e
+			hop = sin(PI * t) * FEEL.dive_hop * far
+			s.rotation = dive.side * FEEL.dive_angle * far * e
 		body_at[body] = at
-		s.position = fs(at).round()
+		s.position = (fs(at) - Vector2(0, hop * px)).round()
 		s.scale = Vector2(sprite_k, sprite_k)
 		s.region_rect = Animator.frame_rect(poses[body].frame)
 		# Il difensore saltato resta fermo e sbiadito finché non si riprende.
 		s.modulate.a = STUNNED_ALPHA if to.get("stunnedTicks", 0) > 0 else 1.0
 	ball_at = prev.ball.pos.lerp(cur.ball.pos, alpha)
+	if party.has("ball"):
+		# Scatta oltre il fondo e torna: la rete cede e la riporta.
+		var t := clampf((now_ms - (party.at - FEEL.party_delay_ms)) / FEEL.net_ms, 0.0, 1.0)
+		ball_at = ball_at.lerp(party.ball, ease(t, 0.35) + 0.18 * sin(PI * t))
 	if body_at.has(counter.get("body", "-")):
 		# La palla va sul piede di chi l'ha presa e scappa con lui verso la tua porta.
 		var grab := clampf((float(Time.get_ticks_msec()) - counter.at) / COUNTER.grab_ms, 0.0, 1.0)
@@ -1068,9 +1200,19 @@ func _draw_ball() -> void:
 	if not last_bounce.is_empty():
 		_puff(last_bounce.origin, last_bounce.power, now - last_bounce.at)
 	Pal.fill_ellipse(ball_node, b + Vector2(r * 0.4, r * 0.3), r * 2.4, r * 1.1, Color(0, 0, 0, 0.3))
-	ball_node.draw_circle(b - Vector2(0, r), r + 1, Pal.INK)
-	ball_node.draw_circle(b - Vector2(0, r), r, Color.WHITE)
-	ball_node.draw_rect(Rect2(b.x - 1, b.y - r - 1, 2, 2), Color(Pal.INK, 0.7))
+	# In volo la palla si allunga nel verso del moto, a parità di area: più forte, più lunga.
+	var c := b - Vector2(0, r)
+	var long := 1.0
+	var angle := 0.0
+	if cur.ball.has("shot") and not cur.has("outcome"):
+		var v: Vector2 = cur.ball.vel
+		long = 1.0 + FEEL.stretch * clampf(v.length() / params.shot.maxSpeed, 0.0, 1.0)
+		angle = Vector2(v.x, -v.y * v_scale).angle()
+	ball_node.draw_set_transform(c - ball_node.position, angle, Vector2(long, 1.0 / long))
+	ball_node.draw_circle(Vector2.ZERO, r + 1, Pal.INK)
+	ball_node.draw_circle(Vector2.ZERO, r, Color.WHITE)
+	ball_node.draw_rect(Rect2(-1, -1, 2, 2), Color(Pal.INK, 0.7))
+	ball_node.draw_set_transform(-ball_node.position)
 
 
 # ------------------------------------------------------------------ comandi a schermo

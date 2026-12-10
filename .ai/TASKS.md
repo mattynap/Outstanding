@@ -8,8 +8,9 @@
 
 ## Prossimi
 <!-- l'ordine è la priorità -->
-- [ ] Prova Godot: verificare il salvataggio riaprendo l'app e misurare la difficoltà dei livelli oltre il primo (2026-12-10)
-- [ ] Prova Godot: figure che camminano e campo di gioco nello stile B, partendo da una prova piccola (2026-12-10)
+- [ ] Prova Godot: sviluppo completo per aree con `reports/proto-godot/prompt-claude-sviluppo-completo.md`, prima area campo e figure nello stile B (2026-12-10)
+- [ ] Prova Godot: decidere se il tiro respinto vale un gol subito; confermare sul telefono contropiede visibile e mira rossa (2026-12-10)
+- [ ] Prova Godot: misurare la difficoltà dei livelli oltre il primo con abilità realistiche (2026-12-10)
 - [ ] Prova Godot: portare il finale «Che calciatore sei stato»; nome vero del gioco al posto di «OUTSTANDING» (2026-12-10)
 - [ ] Prova Godot: tarare obiettivi di tappa, pesi dei rapporti, rimborso e `SHOT_WILDNESS` dopo la prova di Ciro (2026-12-10)
 - [ ] Prova Godot: decidere regola di vittoria, larghezza della porta, mira dal joystick; raccordare il testo della scena 9; «una cronista» anche in `proto-citta` (2026-12-10)
@@ -52,6 +53,7 @@
 
 ## Fatti
 <!-- ultimi 10; i più vecchi restano in git -->
+- [x] Prova Godot: gol subito visibile in campo, mira rossa sul tiro coperto, posizione in città salvata in pausa, ripresa del salvataggio verificata fra due avvii (2026-12-10)
 - [x] Prova Godot: 19 scene di trama illustrate, schermata iniziale, prologo, scheda «Come si gioca», città e interfaccia nello stile fumetto, obiettivi di tappa, rapporti che pesano, correzioni della review (2026-12-10)
 - [x] Prova Godot: carriera intera (19 tappe, avversari, oggetti, salvataggio), comandi a pulsanti, compagno che si smarca, città ridisegnata, proporzioni reali, suoni; installata su iPhone (2026-12-10)
 - [x] Prova Godot: città, prima tappa e scena del campetto portate da `proto-citta`, con Godot 4.7.2 e Xcode (2026-12-10)
@@ -61,4 +63,3 @@
 - [x] Prototipo città: tappe 2b e 2c (sfida e proposta) (2026-12-06)
 - [x] Prototipo città tappa 2a: compagno che tira, richiamo, attribuzione di gol e assist, segnale nella scena, sonde sui cinque scenari (2026-12-04)
 - [x] Prototipo città: spec della tappa 2 (sfida con assist e proposta) e piano della 2a (2026-12-03)
-- [x] Prototipo città: fisica della palla deterministica, palo, respinta del portiere e contrasto che lasciano continuare l'azione (2026-12-02)

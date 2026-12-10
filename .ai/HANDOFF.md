@@ -1,40 +1,39 @@
 # Handoff
 
 ## Stato
-Prova Godot (`packages/proto-godot`, ramo locale `proto-godot`, nessun push), commit da `0bffff5` a `b0bffb0`.
-Ciro ha trovato il gioco "piatto, all'inizio non si capisce dove si va" e ha chiesto grafica con Higgsfield.
-Ora ci sono: schermata iniziale, prologo, scheda «Come si gioca», 19 scene di trama illustrate, città ed
-interfaccia nello stile "fumetto sportivo" (stile B, scelto da Ciro sul telefono), obiettivi di tappa con
-stelle, rapporti che pesano, correzioni della review. Installata sull'iPhone; lì non vista girare da me.
-- Verifiche sul Mac: `test/shots.gd` (piani `stories`, `intro`, `guide`, `rules`, `city`, `match`), `career_check.gd`. Note e id Higgsfield: `.claude/memory/proto-godot-prova.md`.
+Prova Godot (`packages/proto-godot`, ramo locale `proto-godot`, nessun push), commit da `a1adcce` a `d1e7f07`.
+Sessione di sviluppo autonomo: tre miglioramenti provati sul Mac e installati sull'iPhone (lì non visti girare).
+- Gol subito visibile: il difensore scappa con la palla, scritta rossa, pannello in ritardo, tocco subito ignorato.
+- Linea di mira rossa con ✕ quando un difensore respingerebbe il tiro (previsti 6 respinti su 6 nelle prove).
+- Posizione in città salvata quando l'app va in secondo piano; ripresa del salvataggio verificata fra due avvii.
+Dettagli e comandi: `.claude/memory/proto-godot-prova.md`, `packages/proto-godot/README.md`.
 
 ## Prossimo passo
-1. Raccogliere i riscontri di Ciro dall'iPhone: nuova città, prologo, obiettivi, rapporti, precisione del tiro.
-2. Figure che camminano e campo di gioco nello stile B (oggi pixel: lo stacco si vede). Partire da una prova piccola.
-3. Portare in Godot il finale «Che calciatore sei stato» (`Game.answers` salva già le risposte).
-4. Tarare i numeri nuovi dopo che Ciro ha giocato oltre il primo livello.
+Obiettivo dato da Ciro: portare avanti il gioco in tutti i suoi aspetti (grafica, video, audio, meccaniche…).
+1. Aprire la sessione con `reports/proto-godot/prompt-claude-sviluppo-completo.md`: nove aree in ordine, una per sessione.
+2. Prima area: campo e figure nello stile B, con una prova piccola da mostrare sul telefono.
+3. Prima di tutto chiedere a Ciro i riscontri dall'iPhone sulle tre modifiche di oggi e su quelle precedenti.
 
 ## Blocchi e domande aperte
-- La prova convince abbastanza da migrare a Godot? Resta la domanda principale, senza risposta.
-- Nome del gioco: «OUTSTANDING» e «Dal campetto alla finale mondiale» sono provvisori, messi dalla sessione.
-- `CLAUDE.md` dice ancora "grafica generata dal codice": l'eccezione decisa da Ciro è solo nelle note. Aggiornarlo?
-- `SHOT_WILDNESS` (tiro meno preciso a piena potenza) cambia comandi che Ciro aveva approvato: da confermare.
-- Obiettivi, percentuali dei rapporti, rimborso unico: prime proposte, mai giocate oltre il primo livello.
-- Somiglianze da rivedere prima di pubblicare: coppa della scena 18, trofeo della 19, motorino e utilitaria della concessionaria.
-- «Una cronista» (scene 9 e 12) solo in Godot; `proto-citta` e `reports/proto-citta/testi-scene.md` dicono «un cronista».
-- Un tocco su «Avanti» non registrato una volta su quattro nelle prove automatiche, causa non trovata.
-- Review: una review indipendente di Codex sul gioco (applicata); i commit di oggi non sono stati rivisti da nessuno.
-- Non committare: `export_presets.cfg` (identificativo Apple), `sfx.gd.uid`, file estranei (iOS, `progression.json`, ricerche, `founder-*`).
-- `CHANGELOG.md` e `.ai/MAPPA.md` non aggiornati. Crediti Higgsfield: circa 44. L'app scade dopo 7 giorni. Altri punti minori in `.ai/TASKS.md`.
+- Un tiro respinto dal difensore deve valere un gol subito? È stato il modo più frequente di prendere gol nelle prove.
+- La prova convince abbastanza da migrare a Godot? Resta senza risposta.
+- Durate nuove (`COUNTER`, `TAP_GUARD_MS` in `scenes/action.gd`): scelte della sessione, mai provate da un giocatore.
+- `SHOT_WILDNESS`, obiettivi, pesi dei rapporti, rimborso unico: ancora da confermare giocando.
+- Nome del gioco provvisorio; `CLAUDE.md` §10 dice ancora "grafica generata dal codice".
+- Somiglianze da rivedere prima di pubblicare: coppa della scena 18, trofeo della 19, motorino e utilitaria.
+- «Una cronista» solo in Godot; `proto-citta` dice «un cronista».
+- «Avanti» non registrato una volta su quattro nelle prove automatiche: probabile difetto della prova (tocco calcolato prima del nuovo impaginato), non verificato.
+- Avvio delle prove senza `SHOTS_PLAN`: la scheda «Come si gioca» blocca la camminata del piano `city`.
+- Parità della simulazione ferma a 9 tracce su 13. `CHANGELOG.md` e `.ai/MAPPA.md` non aggiornati. L'app sul telefono scade dopo 7 giorni.
+- Non committare: `export_presets.cfg`, `sfx.gd.uid`, file estranei (iOS, `progression.json`, ricerche, `founder-*`). Mai `git stash` qui.
+- Review: una review indipendente di Codex sul diff della sessione, due punti corretti e riprovati.
 
 ## File toccati
-- `packages/proto-godot/`: `game.gd`, `text.gd`, `project.godot`, `career/career.gd`, `career/story_data.gd` (nuovo),
-  `scenes/{title,intro}.gd` (nuovi), `scenes/{story,city,action}.gd`, `ui/pal.gd`, `test/shots.gd`,
-  `assets/story/`, `assets/city/`, `assets/fonts/`, `README.md`
-- `ASSETS.md`, `.claude/memory/proto-godot-prova.md`
+- `packages/proto-godot/`: `scenes/action.gd`, `scenes/city.gd`, `game.gd`, `sfx.gd`, `text.gd`, `test/shots.gd`, `README.md`
+- `.claude/memory/proto-godot-prova.md`, `reports/proto-godot/prompt-claude-sviluppo-completo.md` (nuovo)
 
 ## Skill consigliate
-- `game-playtest` per i riscontri, `game-feel` per tiro e figure, `rpg` per tarare obiettivi e rapporti, `game-ui-ux` per le schede.
+- `game-feel` per figure e movimento, `audio-design` per musica e suoni, `game-ui-ux` per HUD e schede, `rpg` per difficoltà ed economia.
 
 ## Firma
-Claude Code, Fable 5.2, 2026-12-10 16:24. Deleghe Codex oggi: 16 (7 giorni: 54; standard 44, leggero 8, forte 2), falliti 0; in questa sessione 2.
+Claude Code, Fable 5.2, 2026-12-10 17:33. Deleghe Codex oggi: 18 (7 giorni: 56; standard 46, leggero 8, forte 2), falliti 0; in questa sessione 1.

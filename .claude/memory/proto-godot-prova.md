@@ -22,6 +22,9 @@ di migrare non è presa: dipende dalla sua prova su iPhone.
 - Il tema dei controlli non attraversa i nodi che non sono controlli: va messo sulla radice
   dell'interfaccia di ogni scena (`Game.ui_root`).
 - `ai-codex` in background va lanciato con `< /dev/null`, altrimenti resta in attesa dell'ingresso.
+- Comandi: il 2026-12-10 Ciro ha provato sull'iPhone lo swipe del tiro ("non parte sempre", comandi
+  "non dei migliori") e ha scelto joystick + pulsanti fissi (Tiro a carica, Passa, Dribbling, mira dal
+  joystick). Provati sul telefono: "mi piace come è gestito attualmente". Non tornare allo swipe.
 
 **Why:** serve a non rifare l'installazione e a ricordare i limiti già misurati.
 **How to apply:** prima di estendere la prova leggi `packages/proto-godot/README.md`.

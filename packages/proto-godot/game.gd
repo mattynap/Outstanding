@@ -8,15 +8,6 @@ const SAVE_PATH := "user://career.json"
 const SAVE_VERSION := 1
 const BOND_LIMIT := 8
 const BONDS := ["coach", "rival", "press"]
-## Le tre risposte della scena «campetto» (story-content.ts).
-const STORY_CHOICES := [
-	{"bonds": {"rival": 1}, "money_share": -0.3},
-	{"bonds": {"rival": -1, "press": 1}},
-	{"bonds": {"press": -1}, "skill": "control"},
-]
-## L'unica scena della trama portata in Godot arriva dopo la prima vittoria su questa tappa.
-const STORY_STAGE := "rival"
-
 var money := Career.START_MONEY
 var fame := 0
 ## Abilità allenate, senza le scarpe.
@@ -29,7 +20,15 @@ var equipped := {}
 var trophies: Array = []
 var matches := 0
 var wins := 0
-var story_pending := false
+## Scena della trama in attesa (id di StoryData), vuota se non ce n'è.
+var story_id := ""
+var story_pending: bool:
+	get:
+		return story_id != ""
+	set(v):
+		story_id = (story_id if story_id != "" else "campetto") if v else ""
+## Risposta data a ogni scena già vista: id -> indice della scelta.
+var answers := {}
 var bonds := {"coach": 0, "rival": 0, "press": 0}
 ## Tappa che si sta per giocare o si è appena giocata.
 var stage_id := "rival"
@@ -57,7 +56,8 @@ func reset(write := true) -> void:
 	trophies = []
 	matches = 0
 	wins = 0
-	story_pending = false
+	story_id = ""
+	answers = {}
 	bonds = {"coach": 0, "rival": 0, "press": 0}
 	stage_id = "rival"
 	city_pos = Vector2(10, 4.6)
@@ -267,8 +267,7 @@ func finish_match(goals: int, against := 0, stats := {}) -> Dictionary:
 		if st.has("trophy"):
 			trophy = st.trophy
 			trophies.append(trophy)
-		if st.id == STORY_STAGE:
-			story_pending = true
+		story_id = StoryData.after(st.id).get("id", "")
 	var growth := grow(stats) if not stats.is_empty() else {}
 	_commit()
 	return {
@@ -291,7 +290,8 @@ func save() -> void:
 	var data := {
 		"version": SAVE_VERSION, "money": money, "fame": fame, "skills": skills, "ladder": ladder,
 		"owned": owned, "equipped": equipped, "trophies": trophies, "matches": matches,
-		"wins": wins, "story_pending": story_pending, "bonds": bonds,
+		"wins": wins, "story_pending": story_pending, "story_id": story_id,
+		"answers": answers, "bonds": bonds,
 		"city_pos": [city_pos.x, city_pos.y],
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -316,7 +316,11 @@ func load_career() -> bool:
 	trophies = Array(data.trophies)
 	matches = int(data.matches)
 	wins = int(data.wins)
-	story_pending = bool(data.story_pending)
+	# I salvataggi precedenti alle 19 scene avevano solo il sì/no della prima.
+	story_id = String(data.get("story_id", "campetto" if bool(data.story_pending) else ""))
+	if StoryData.by_id(story_id).is_empty():
+		story_id = ""
+	answers = Dictionary(data.get("answers", {}))
 	for b: String in bonds:
 		bonds[b] = int(data.bonds.get(b, 0))
 	city_pos = Vector2(data.city_pos[0], data.city_pos[1])
@@ -325,7 +329,8 @@ func load_career() -> bool:
 
 ## Applica la risposta alla scena in attesa; negli esiti va solo ciò che è cambiato davvero.
 func answer_scene(choice: int) -> Dictionary:
-	var def: Dictionary = STORY_CHOICES[choice]
+	var scene := StoryData.by_id(story_id)
+	var def: Dictionary = scene.choices[choice]
 	var moved := {}
 	for b in BONDS:
 		var d: int = def.bonds.get(b, 0)
@@ -337,11 +342,12 @@ func answer_scene(choice: int) -> Dictionary:
 		bonds[b] = next
 	var before := money
 	if def.has("money_share"):
-		money = maxi(0, money + roundi(Career.stage_by_id(STORY_STAGE).money * def.money_share))
+		money = maxi(0, money + roundi(Career.stage_by_id(scene.after).money * def.money_share))
 	var skill := ""
 	if def.has("skill") and _raise(def.skill, 1) > 0:
 		skill = def.skill
-	story_pending = false
+	answers[story_id] = choice
+	story_id = ""
 	_commit()
 	return {"choice": choice, "bonds": moved, "money": money - before, "skill": skill}
 

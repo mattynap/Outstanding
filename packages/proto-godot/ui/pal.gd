@@ -75,6 +75,27 @@ static func wrapped(text: String, size := 16, color := TEXT) -> Label:
 	return l
 
 
+## Titolo leggibile sopra un'illustrazione: centrato, con contorno scuro.
+static func outlined(text: String, size := 16, color := TEXT) -> Label:
+	var l := wrapped(text, size, color)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	l.add_theme_constant_override("outline_size", maxi(4, size / 5))
+	return l
+
+
+## Illustrazione a tutto schermo da assets/story. Non è pixel art: va filtrata.
+static func art(name: String) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = load("res://assets/story/%s.jpg" % name)
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
 static func button(text: String, primary := false) -> Button:
 	var b := Button.new()
 	b.text = text

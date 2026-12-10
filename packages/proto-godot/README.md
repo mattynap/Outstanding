@@ -11,7 +11,9 @@ Non sostituisce nulla: il prototipo Phaser resta com'è.
 - **Partita** (`scenes/action.gd`): «La sfida del rivale», cinque azioni, tre gol per vincere.
   Stessi comandi del prototipo: joystick a sinistra, swipe a destra per tirare, tocco sul
   compagno per passare, pulsante dribbling.
-- **Scena di trama** (`scenes/story.gd`): «Il campetto cambia padrone», dopo la prima vittoria.
+- **Schermata iniziale** (`scenes/title.gd`) e **scene di trama** (`scenes/story.gd`): le 19 scene
+  di `career/story_data.gd`, una dopo la prima vittoria di ogni tappa, con illustrazione a tutto
+  schermo (`assets/story/`, vedi `ASSETS.md`).
 - **Simulazione** (`sim/`): traduzione in GDScript di `proto-citta/src/sim`, con prova di
   parità contro l'originale (`test/parity.gd`).
 

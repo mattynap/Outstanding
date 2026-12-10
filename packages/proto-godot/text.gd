@@ -137,22 +137,12 @@ const SKILL := {
 }
 const BOND := {"coach": "Mister", "rival": "Rivale", "press": "Stampa"}
 
-const STORY_TITLE := "Il campetto cambia padrone"
-const STORY_SPEAKER := "Dario Ferrante"
-const STORY_OPEN := "Dario ti lancia il pallone, a muso duro. «Il campetto è tuo, per ora. Ci rivediamo più in alto, e lassù non ti regalo niente.»"
-const STORY_SECOND := "Sul muretto un ragazzino riprende tutto con il telefono. Mezzo quartiere aspetta la tua mossa."
-const STORY_CHOICES := [
-	"Paghi la pizza a tutto il campetto",
-	"Fai il balletto davanti al telefono",
-	"Resti a palleggiare fino al buio",
-]
-const STORY_REACTIONS := [
-	"Dario prende la fetta più grande. «Così mi togli tutta la rabbia. La pizza la accetto, la rivincita resta.»",
-	"Il video gira in tutto il quartiere prima di cena. Dario lo guarda due volte e non ride. «Segnatelo, questo giorno.»",
-	"Il ragazzino spegne il telefono: «Che noia.» Dario se ne va senza voltarsi. Tu fai cento palleggi, poi altri cento.",
-]
 ## Solo della prova: scritta dell'esultanza.
 const GOAL_SHOUT := "GOL!"
+const TITLE_NAME := "OUTSTANDING"
+const TITLE_SUB := "Dal campetto alla finale mondiale"
+const TITLE_PLAY := "Gioca"
+const TITLE_CONTINUE := "Continua la carriera"
 const STORY_NEXT := "Avanti"
 const STORY_GO := "Continua"
 

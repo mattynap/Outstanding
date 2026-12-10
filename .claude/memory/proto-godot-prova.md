@@ -32,6 +32,17 @@ di migrare non è presa: dipende dalla sua prova su iPhone.
   Controllo dei numeri: `test/career_check.gd`.
 - Proporzioni: le figure si scalano sull'altezza reale (1,8 m su 31 pixel), mai con un moltiplicatore
   fisso. Ciro ha bocciato giocatori più alti della porta.
+- Illustrazioni: il 2026-12-10 Ciro ha confrontato sull'iPhone due stili generati con Higgsfield
+  (A effetto pixel, B fumetto sportivo piatto) e ha scelto **B** per schermata iniziale e tutte le 19
+  scene di trama. È un'eccezione decisa da lui alla regola "grafica generata dal codice" del CLAUDE.md;
+  giocatori, palla e città restano disegnati dal codice. Le immagini stanno in `assets/story/<id>.jpg`,
+  la scena le carica per id (`Pal.art`). Per tenere uguali i personaggi si passa come riferimento la
+  tavola dei cinque personaggi (job Higgsfield `1201de5c-f5c8-4714-ab63-849093ce0c11`) più la scena
+  «campetto» (`4eee411e-285b-4e75-937f-4bab7f19359e`). Con la tavola il modello tende a mettere in
+  scena anche chi non c'entra: nel prompt va scritto chi NON deve comparire. Costo: 0,75 crediti a
+  immagine, massimo 4 lavori insieme. Rigenerare costa crediti: chiedere prima a Ciro.
+- Le 19 scene (dati e testi) sono in `career/story_data.gd`, portate da `proto-citta`; la scena in
+  attesa è `Game.story_id`, le risposte date in `Game.answers` (serviranno al finale, non ancora portato).
 
 **Why:** serve a non rifare l'installazione e a ricordare i limiti già misurati.
 **How to apply:** prima di estendere la prova leggi `packages/proto-godot/README.md`.

@@ -34,3 +34,14 @@ audio esterno. Oggi suona solo il +1 di un'abilità; si spegne con "Suoni" nelle
 `packages/proto-citta/public/icon.svg` è disegnata dal codice per questo progetto (pallone in pixel
 su campo verde), nessuna fonte esterna. `apple-touch-icon.png`, `icon-192.png` e `icon-512.png`
 sono la stessa SVG resa in PNG.
+
+## Illustrazioni della prova Godot
+
+`packages/proto-godot/assets/story/*.jpg` (20 immagini: schermata iniziale e le 19 scene della
+trama) sono generate il 2026-12-10 con Higgsfield (modello GPT Image 2.6, piano Starter) da
+descrizioni scritte per questo progetto, con una tavola dei personaggi come riferimento. Fonte:
+https://higgsfield.ai. Licenza: secondo il centro assistenza di Higgsfield l'azienda non rivendica
+la proprietà dei risultati e non ne limita l'uso commerciale, senza distinzione di piano
+(https://higgsfield.ai/creator-hub/help-center/account/who-owns-my-generations-and-can-i-use-them-commercially);
+le Condizioni d'uso complete non sono state lette per intero: da rileggere prima della pubblicazione (M12).
+Da controllare in M12 anche le somiglianze: coppa di `dedication.jpg` e trofeo di `echo.jpg`.

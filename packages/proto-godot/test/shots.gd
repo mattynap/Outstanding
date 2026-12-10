@@ -103,8 +103,26 @@ func plan_city() -> void:
 	await shot("city-4-sheet")
 
 
+## Ogni scena della trama alla prima battuta e alla scelta, più la schermata iniziale.
+func plan_stories() -> void:
+	get_tree().change_scene_to_file("res://scenes/title.tscn")
+	await wait(0.5)
+	await shot("title")
+	for sc: Dictionary in StoryData.SCENES:
+		Game.story_id = sc.id
+		get_tree().change_scene_to_file("res://scenes/story.tscn")
+		await wait(0.6)
+		await shot("scene-%s-1" % sc.id)
+		await tap(center_of(scene().next_btn))
+		await wait(0.15)
+		await tap(center_of(scene().next_btn))
+		await wait(0.3)
+		await shot("scene-%s-2" % sc.id)
+
+
 func plan_story() -> void:
-	Game.story_pending = true
+	var wanted := OS.get_environment("SHOTS_SCENE")
+	Game.story_id = wanted if wanted != "" else "campetto"
 	Game.ladder = 1
 	Game.money = 60
 	var choice := int(OS.get_environment("SHOTS_CHOICE"))

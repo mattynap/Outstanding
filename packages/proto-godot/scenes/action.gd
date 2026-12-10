@@ -1091,8 +1091,6 @@ func shot_block() -> Vector2:
 		if d.stunnedTicks > 0:
 			continue
 		var t: Variant = SimShot.segment_circle_entry(d.pos + d.vel * ahead, params.defender.blockRadius, from, to)
-		if t == null:
-			t = SimShot.segment_circle_entry(d.pos, params.defender.blockRadius, from, to)
 		if t != null and t < first:
 			first = t
 	return Vector2.INF if first == INF else from.lerp(to, first)

@@ -5,7 +5,8 @@ extends Node
 signal changed
 
 ## Le prove a schermo scrivono su un file loro: non toccano la carriera di chi gioca sul Mac.
-var SAVE_PATH := "user://career-test.json" if OS.get_environment("SHOTS_PLAN") != "" else "user://career.json"
+var testing := OS.get_environment("SHOTS_PLAN") != "" or "res://test/shots.tscn" in OS.get_cmdline_args()
+var SAVE_PATH := "user://career-test.json" if testing else "user://career.json"
 const SAVE_VERSION := 1
 const BOND_LIMIT := 8
 const BONDS := ["coach", "rival", "press"]
@@ -376,7 +377,7 @@ func save() -> void:
 ## Carica la carriera salvata; un file assente, rotto o di un'altra versione lascia la nuova.
 func load_career() -> bool:
 	# Le prove partono da una carriera nuova, tranne quella che riapre il salvataggio.
-	var fresh: bool = OS.get_environment("SHOTS_PLAN") not in ["", "resume_open"]
+	var fresh: bool = testing and OS.get_environment("SHOTS_PLAN") != "resume_open"
 	if fresh or not FileAccess.file_exists(SAVE_PATH):
 		return false
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))

@@ -51,6 +51,12 @@ di migrare non è presa: dipende dalla sua prova su iPhone.
   `scenes/action.gd`, a 0 torna com'era: prima l'abilità cambiava solo i tempi di caricamento).
 - Inizio: prologo a tre carte alla prima carriera (`scenes/intro.gd`, `Game.intro_seen`), comandi
   spiegati nelle prime due partite, «Tappa n di 19» in città. Nelle scene 9 e 12 è «una cronista».
+- Dal 2026-12-10, su richiesta di Ciro ("obiettivi per livello e scelte che pesano"), con valori
+  scelti dalla sessione come prime proposte in `career/career.gd`: ogni tappa ha un obiettivo
+  facoltativo (`goal`) che vale una stella e il 50% del premio, una volta sola, anche rigiocando;
+  i rapporti pesano entro ±3 punti: Mister ±10% a punto sul costo dell'allenamento, Stampa ±5% a
+  punto sui premi, Rivale da ±2 un tick in più o in meno prima del contrasto. Scheda «Come si gioca»
+  al primo ingresso in città e da Casa (`Game.guide_seen`). Regole provate da `SHOTS_PLAN=rules`.
 
 **Why:** serve a non rifare l'installazione e a ricordare i limiti già misurati.
 **How to apply:** prima di estendere la prova leggi `packages/proto-godot/README.md`.

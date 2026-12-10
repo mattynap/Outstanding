@@ -12,26 +12,29 @@ const TIERS := [
 ]
 
 ## La scala: si sale vincendo, nell'ordine. first: scenario da cui parte la sequenza.
+## goal: obiettivo facoltativo della tappa, vale una stella e un premio in più (prime proposte).
+## own_goals, assists, dribbles: almeno n; clean: nessuna palla persa; margin: scarto di n gol;
+## goals: n gol di squadra.
 const STAGES := [
-	{"id": "rival", "tier": 0, "kind": "match", "defenders": 1, "first": "counter", "money": 40, "fame": 5},
-	{"id": "scout", "tier": 0, "kind": "match", "defenders": 2, "first": "wing", "money": 80, "fame": 10},
-	{"id": "street_cup", "tier": 0, "kind": "cup", "defenders": 2, "first": "box", "money": 200, "fame": 20, "trophy": "street_cup"},
-	{"id": "youth_trial", "tier": 1, "kind": "trial", "defenders": 2, "first": "between", "money": 300, "fame": 25},
-	{"id": "youth_1", "tier": 1, "kind": "match", "defenders": 2, "first": "longshot", "money": 500, "fame": 30},
-	{"id": "youth_2", "tier": 1, "kind": "match", "defenders": 2, "first": "counter", "money": 700, "fame": 35},
-	{"id": "youth_cup", "tier": 1, "kind": "cup", "defenders": 2, "first": "wing", "money": 1500, "fame": 60, "trophy": "youth_cup"},
-	{"id": "pro_trial", "tier": 2, "kind": "trial", "defenders": 2, "first": "box", "money": 2500, "fame": 70},
-	{"id": "pro_1", "tier": 2, "kind": "match", "defenders": 2, "first": "between", "money": 4000, "fame": 80},
-	{"id": "pro_2", "tier": 2, "kind": "match", "defenders": 2, "first": "longshot", "money": 6000, "fame": 90},
-	{"id": "pro_3", "tier": 2, "kind": "match", "defenders": 3, "first": "counter", "money": 8000, "fame": 100},
-	{"id": "province_cup", "tier": 2, "kind": "cup", "defenders": 3, "first": "wing", "money": 15000, "fame": 150, "trophy": "province_cup"},
-	{"id": "top_1", "tier": 3, "kind": "match", "defenders": 3, "first": "box", "money": 30000, "fame": 180},
-	{"id": "top_2", "tier": 3, "kind": "match", "defenders": 3, "first": "between", "money": 45000, "fame": 200},
-	{"id": "top_3", "tier": 3, "kind": "match", "defenders": 3, "first": "longshot", "money": 60000, "fame": 220},
-	{"id": "title", "tier": 3, "kind": "cup", "defenders": 3, "first": "counter", "money": 120000, "fame": 350, "trophy": "title"},
-	{"id": "continental", "tier": 4, "kind": "cup", "defenders": 3, "first": "wing", "money": 250000, "fame": 450, "trophy": "continental"},
-	{"id": "world_cup", "tier": 4, "kind": "cup", "defenders": 3, "first": "box", "money": 400000, "fame": 600, "trophy": "world_cup"},
-	{"id": "final", "tier": 4, "kind": "final", "defenders": 3, "first": "between", "money": 800000, "fame": 1000, "trophy": "platinum_ball"},
+	{"id": "rival", "goal": {"kind": "own_goals", "n": 2}, "tier": 0, "kind": "match", "defenders": 1, "first": "counter", "money": 40, "fame": 5},
+	{"id": "scout", "goal": {"kind": "dribbles", "n": 1}, "tier": 0, "kind": "match", "defenders": 2, "first": "wing", "money": 80, "fame": 10},
+	{"id": "street_cup", "goal": {"kind": "assists", "n": 1}, "tier": 0, "kind": "cup", "defenders": 2, "first": "box", "money": 200, "fame": 20, "trophy": "street_cup"},
+	{"id": "youth_trial", "goal": {"kind": "clean", "n": 0}, "tier": 1, "kind": "trial", "defenders": 2, "first": "between", "money": 300, "fame": 25},
+	{"id": "youth_1", "goal": {"kind": "own_goals", "n": 2}, "tier": 1, "kind": "match", "defenders": 2, "first": "longshot", "money": 500, "fame": 30},
+	{"id": "youth_2", "goal": {"kind": "margin", "n": 2}, "tier": 1, "kind": "match", "defenders": 2, "first": "counter", "money": 700, "fame": 35},
+	{"id": "youth_cup", "goal": {"kind": "dribbles", "n": 2}, "tier": 1, "kind": "cup", "defenders": 2, "first": "wing", "money": 1500, "fame": 60, "trophy": "youth_cup"},
+	{"id": "pro_trial", "goal": {"kind": "clean", "n": 0}, "tier": 2, "kind": "trial", "defenders": 2, "first": "box", "money": 2500, "fame": 70},
+	{"id": "pro_1", "goal": {"kind": "assists", "n": 1}, "tier": 2, "kind": "match", "defenders": 2, "first": "between", "money": 4000, "fame": 80},
+	{"id": "pro_2", "goal": {"kind": "own_goals", "n": 3}, "tier": 2, "kind": "match", "defenders": 2, "first": "longshot", "money": 6000, "fame": 90},
+	{"id": "pro_3", "goal": {"kind": "dribbles", "n": 2}, "tier": 2, "kind": "match", "defenders": 3, "first": "counter", "money": 8000, "fame": 100},
+	{"id": "province_cup", "goal": {"kind": "margin", "n": 2}, "tier": 2, "kind": "cup", "defenders": 3, "first": "wing", "money": 15000, "fame": 150, "trophy": "province_cup"},
+	{"id": "top_1", "goal": {"kind": "clean", "n": 0}, "tier": 3, "kind": "match", "defenders": 3, "first": "box", "money": 30000, "fame": 180},
+	{"id": "top_2", "goal": {"kind": "assists", "n": 2}, "tier": 3, "kind": "match", "defenders": 3, "first": "between", "money": 45000, "fame": 200},
+	{"id": "top_3", "goal": {"kind": "own_goals", "n": 3}, "tier": 3, "kind": "match", "defenders": 3, "first": "longshot", "money": 60000, "fame": 220},
+	{"id": "title", "goal": {"kind": "margin", "n": 3}, "tier": 3, "kind": "cup", "defenders": 3, "first": "counter", "money": 120000, "fame": 350, "trophy": "title"},
+	{"id": "continental", "goal": {"kind": "dribbles", "n": 3}, "tier": 4, "kind": "cup", "defenders": 3, "first": "wing", "money": 250000, "fame": 450, "trophy": "continental"},
+	{"id": "world_cup", "goal": {"kind": "clean", "n": 0}, "tier": 4, "kind": "cup", "defenders": 3, "first": "box", "money": 400000, "fame": 600, "trophy": "world_cup"},
+	{"id": "final", "goal": {"kind": "goals", "n": 4}, "tier": 4, "kind": "final", "defenders": 3, "first": "between", "money": 800000, "fame": 1000, "trophy": "platinum_ball"},
 ]
 
 ## La partitella del campetto: sempre disponibile, paga poco, non dà fama.
@@ -72,6 +75,16 @@ const MAX_EFFECTIVE_SKILL := 100
 const LOSS_SHARE := 0.15
 const REPLAY_SHARE := 0.4
 const TRAIN_GAIN := 2
+## Premio dell'obiettivo, come quota del premio della tappa; si incassa una volta sola.
+const GOAL_SHARE := 0.5
+## Peso dei rapporti: contano fino a BOND_STEPS punti in un verso o nell'altro.
+const BOND_STEPS := 3
+## Mister: sconto (o rincaro) dell'allenamento per punto.
+const COACH_TRAIN_STEP := 0.1
+## Stampa: premi in più (o in meno) per punto.
+const PRESS_PRIZE_STEP := 0.05
+## Rivale: da questo valore in su i difensori entrano un tick più tardi; all'opposto, uno prima.
+const RIVAL_TACKLE_AT := 2
 
 ## Nome, battuta e avversario di ogni tappa. Nomi inventati o storpiati.
 const STAGE_TEXT := {

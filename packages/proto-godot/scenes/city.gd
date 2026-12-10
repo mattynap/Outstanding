@@ -123,6 +123,9 @@ func _ready() -> void:
 	_build_hud()
 	_refresh()
 	_check_door(true)
+	# Prima volta in città: la scheda che spiega il gioco, una volta sola.
+	if not Game.guide_seen and OS.get_environment("SHOTS_PLAN") in ["", "guide"]:
+		_open_guide.call_deferred()
 
 
 func _build_world() -> void:
@@ -596,6 +599,34 @@ func _open_sheet() -> void:
 	_show_invite()
 
 
+## La scheda per chi comincia: come funziona il gioco, in sette righe. Si riapre da Casa.
+func _open_guide() -> void:
+	sheet_open = true
+	for c in sheet_box.get_children():
+		sheet_box.remove_child(c)
+		c.queue_free()
+	sheet_box.add_child(Pal.label(T.GUIDE, 20, Pal.ACCENT))
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 10)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for i in T.GUIDE_LINES.size():
+		_note(list, "%d. %s" % [i + 1, T.GUIDE_LINES[i]], 14, Pal.TEXT)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.add_child(list)
+	sheet_box.add_child(scroll)
+	var limit := get_viewport_rect().size.y * 0.62
+	scroll.custom_minimum_size = Vector2(0, minf(list.get_combined_minimum_size().y + 4, limit))
+	var ok := Pal.button(T.GUIDE_OK, true)
+	ok.pressed.connect(_close_sheet)
+	sheet_box.add_child(ok)
+	sheet.show()
+	_show_invite()
+	if not Game.guide_seen:
+		Game.guide_seen = true
+		Game.save()
+
+
 func _note(box: VBoxContainer, text: String, size := 14, color := Pal.DIM) -> void:
 	box.add_child(Pal.wrapped(text, size, color))
 
@@ -613,6 +644,9 @@ func _fill_sheet(box: VBoxContainer) -> void:
 				box.add_child(Pal.label(text.name, 18))
 				_note(box, text.line)
 				_note(box, T.stage_detail(5, st.defenders, T.money(Game.prize(st, true))), 14, Pal.TEXT)
+				if st.has("goal"):
+					var done := Game.stars.has(st.id)
+					_note(box, T.goal_line(st.goal, T.money(Game.goal_bonus(st)), done), 14, Pal.GOOD if done else Pal.ACCENT)
 				var play := Pal.button(T.PLAY, not won)
 				play.pressed.connect(_play.bind(st.id))
 				box.add_child(play)
@@ -623,10 +657,19 @@ func _fill_sheet(box: VBoxContainer) -> void:
 			var worn := Game.effective_skills()
 			for skill: String in Game.skills:
 				box.add_child(Pal.skill_row(T.SKILL[skill], worn[skill], worn[skill] - Game.skills[skill], Career.MAX_EFFECTIVE_SKILL))
+			_note(box, T.BONDS_TITLE, 13, Pal.ACCENT)
+			for b: String in Game.BONDS:
+				var effect := T.bond_effect(b, Game.bond_level(b), Game.rival_ticks())
+				var v: int = Game.bonds[b]
+				var sign := "+" if v > 0 else ""
+				_note(box, "%s %s%d%s" % [T.BOND[b], sign, v, " · " + effect if effect != "" else ""], 14, Pal.GOOD if v > 0 else (Pal.DANGER if v < 0 else Pal.TEXT))
 			if not Game.trophies.is_empty():
 				_note(box, T.TROPHIES, 13, Pal.ACCENT)
 				for t: String in Game.trophies:
 					_note(box, "★ " + Career.TROPHY_TEXT[t], 14, Pal.TEXT)
+			var guide := Pal.button(T.GUIDE)
+			guide.pressed.connect(_open_guide)
+			box.add_child(guide)
 			var fresh := Pal.button(T.NEW_CAREER_SURE if reset_armed else T.NEW_CAREER)
 			fresh.pressed.connect(_new_career)
 			box.add_child(fresh)
@@ -676,6 +719,8 @@ func _fill_sheet(box: VBoxContainer) -> void:
 					last_tier = st.tier
 					_note(box, T.TIER[st.tier], 13, Pal.DIM)
 				var mark := "✓" if i < Game.ladder else ("►" if i == Game.ladder else "·")
+				if Game.stars.has(st.id):
+					mark = "★"
 				var color := Pal.GOOD if i < Game.ladder else (Pal.ACCENT if i == Game.ladder else Pal.DIM)
 				_note(box, "%s %s · %s" % [mark, Career.STAGE_TEXT[st.id].name, T.money(st.money)], 14, color)
 		_:
@@ -720,7 +765,7 @@ func _refresh() -> void:
 	var next := Game.next_stage()
 	goal_label.text = T.CAREER_DONE if next.is_empty() else T.goal(T.PLACE[Career.venue(next)], Career.STAGE_TEXT[next.id].name)
 	var total := Career.STAGES.size()
-	step_label.text = T.step(mini(Game.ladder + 1, total), total, T.TIER[Game.tier()])
+	step_label.text = T.step(mini(Game.ladder + 1, total), total, T.TIER[Game.tier()], Game.stars.size())
 	fame_label.text = T.fame(Game.fame)
 	money_label.text = T.money(Game.money)
 

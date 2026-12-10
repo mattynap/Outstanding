@@ -142,7 +142,8 @@ func _outcome_line(o: Dictionary) -> String:
 	var parts: Array[String] = []
 	for b: String in Game.BONDS:
 		if o.bonds.has(b):
-			parts.append("%s %s" % [T.BOND[b], "▲" if o.bonds[b] > 0 else "▼"])
+			var effect := T.bond_effect(b, Game.bond_level(b), Game.rival_ticks())
+			parts.append("%s %s%s" % [T.BOND[b], "▲" if o.bonds[b] > 0 else "▼", " (%s)" % effect if effect != "" else ""])
 	if o.money != 0:
 		parts.append(("+" if o.money > 0 else "") + T.money(o.money))
 	if o.skill != "":

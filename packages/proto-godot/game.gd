@@ -31,6 +31,10 @@ var story_pending: bool:
 var intro_seen := false
 ## Tappe per cui il rimborso della sconfitta è già stato pagato: una volta sola per tappa.
 var refunds: Array = []
+## Tappe di cui si è centrato l'obiettivo: una stella a testa.
+var stars: Array = []
+## Scheda «Come si gioca» già mostrata al primo ingresso in città.
+var guide_seen := false
 ## Risposta data a ogni scena già vista: id -> indice della scelta.
 var answers := {}
 var bonds := {"coach": 0, "rival": 0, "press": 0}
@@ -64,6 +68,8 @@ func reset(write := true) -> void:
 	answers = {}
 	intro_seen = false
 	refunds = []
+	stars = []
+	guide_seen = false
 	bonds = {"coach": 0, "rival": 0, "press": 0}
 	stage_id = "rival"
 	city_pos = Vector2(10, 4.6)
@@ -145,8 +151,45 @@ func city_speed() -> float:
 	return _equipped_item("car").get("speed", 1.0)
 
 
+## Quanto pesa un rapporto: il suo valore, entro BOND_STEPS in un verso o nell'altro.
+func bond_level(bond: String) -> int:
+	return clampi(bonds[bond], -Career.BOND_STEPS, Career.BOND_STEPS)
+
+
+## Un Mister che ti stima ti allena a meno; uno che non ti sopporta te lo fa pagare.
 func train_cost() -> int:
-	return Career.TIERS[tier()].train_cost
+	var base: int = Career.TIERS[tier()].train_cost
+	return maxi(1, roundi(base * (1.0 - Career.COACH_TRAIN_STEP * bond_level("coach"))))
+
+
+## La stampa dalla tua parte porta ingaggi migliori; contro, li abbassa.
+func press_share() -> float:
+	return Career.PRESS_PRIZE_STEP * bond_level("press")
+
+
+## Tick in più (o in meno) prima del contrasto: la voce che gira su di te fra gli avversari.
+func rival_ticks() -> int:
+	var b: int = bonds["rival"]
+	return 1 if b >= Career.RIVAL_TACKLE_AT else (-1 if b <= -Career.RIVAL_TACKLE_AT else 0)
+
+
+func goal_bonus(st: Dictionary) -> int:
+	return roundi(st.money * Career.GOAL_SHARE)
+
+
+## Obiettivo centrato: solo vincendo. stats come in finish_match, più goals e against.
+static func goal_met(st: Dictionary, stats: Dictionary) -> bool:
+	if not st.has("goal") or stats.goals <= stats.against:
+		return false
+	var g: Dictionary = st.goal
+	match g.kind:
+		"clean":
+			return stats.conceded == 0
+		"margin":
+			return stats.goals - stats.against >= g.n
+		"goals":
+			return stats.goals >= g.n
+	return stats.get(g.kind, 0) >= g.n
 
 
 func _raise(skill: String, by: int) -> int:
@@ -206,7 +249,7 @@ func match_params(base: Dictionary) -> Dictionary:
 	p.keeper.speed = d.keeper_speed
 	p.keeper.reactionTicks = d.keeper_reaction
 	p.defender.speed = d.defender_speed
-	p.defender.tackleDelayTicks = d.tackle_delay
+	p.defender.tackleDelayTicks = maxi(1, d.tackle_delay + rival_ticks())
 	p.mate.passing = d.mate_passing
 	p.mate.shotPower = d.mate_power
 	var all: Array = SimParams.scenarios_with(st.defenders, base.challenge.scenarios)
@@ -226,7 +269,8 @@ func prize(st: Dictionary, won: bool) -> int:
 		var refund: bool = st.kind != "pickup" and not has_won(st.id) and not refunds.has(st.id)
 		return roundi(st.money * Career.LOSS_SHARE) if refund else 0
 	var replay: bool = st.kind != "pickup" and has_won(st.id)
-	return roundi(st.money * Career.REPLAY_SHARE) if replay else st.money
+	var full: float = st.money * (Career.REPLAY_SHARE if replay else 1.0)
+	return roundi(full * (1.0 + press_share()))
 
 
 ## Palla persa: contrasto subito, palla fuori o passaggio intercettato.
@@ -284,8 +328,21 @@ func finish_match(goals: int, against := 0, stats := {}) -> Dictionary:
 			trophies.append(trophy)
 		story_id = StoryData.after(st.id).get("id", "")
 	var growth := grow(stats) if not stats.is_empty() else {}
+	# Obiettivo della tappa: stella e premio alla prima volta, anche rigiocandola.
+	var goal := {}
+	if st.has("goal") and not stats.is_empty():
+		var all := stats.duplicate()
+		all["goals"] = goals
+		all["against"] = against
+		var met := goal_met(st, all)
+		var fresh: bool = met and not stars.has(st.id)
+		if fresh:
+			stars.append(st.id)
+			money += goal_bonus(st)
+		goal = {"met": met, "had": stars.has(st.id) and not fresh, "bonus": goal_bonus(st) if fresh else 0}
 	_commit()
 	return {
+		"goal": goal,
 		"won": won, "draw": goals == against, "money": base, "sponsor": sponsor,
 		"fame": st.fame if advanced else 0, "growth": growth, "trophy": trophy,
 		"advanced": advanced, "new_tier": tier() if tier() > tier_before else -1,
@@ -306,7 +363,8 @@ func save() -> void:
 		"version": SAVE_VERSION, "money": money, "fame": fame, "skills": skills, "ladder": ladder,
 		"owned": owned, "equipped": equipped, "trophies": trophies, "matches": matches,
 		"wins": wins, "story_pending": story_pending, "story_id": story_id,
-		"answers": answers, "intro_seen": intro_seen, "refunds": refunds, "bonds": bonds,
+		"answers": answers, "intro_seen": intro_seen, "refunds": refunds,
+		"stars": stars, "guide_seen": guide_seen, "bonds": bonds,
 		"city_pos": [city_pos.x, city_pos.y],
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -339,6 +397,8 @@ func load_career() -> bool:
 	# Chi ha già giocato non rivede il prologo.
 	intro_seen = bool(data.get("intro_seen", matches > 0))
 	refunds = Array(data.get("refunds", []))
+	stars = Array(data.get("stars", []))
+	guide_seen = bool(data.get("guide_seen", matches > 0))
 	for b: String in bonds:
 		bonds[b] = int(data.bonds.get(b, 0))
 	city_pos = Vector2(data.city_pos[0], data.city_pos[1])

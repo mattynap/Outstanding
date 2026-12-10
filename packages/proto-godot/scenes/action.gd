@@ -726,6 +726,8 @@ func _fill_panel(ph: String) -> void:
 		title = text.name
 		var prize := T.money(Game.prize(st, true))
 		lines = [text.line, T.stage_detail(TOTAL_ACTIONS, st.defenders, prize), T.rule(Game.rival_name())]
+		if st.has("goal"):
+			lines.append(T.goal_line(st.goal, T.money(Game.goal_bonus(st)), Game.stars.has(st.id)))
 		# Le prime partite spiegano i comandi; poi il pannello torna corto.
 		if Game.matches < HELP_MATCHES:
 			rows = T.CONTROLS
@@ -755,6 +757,11 @@ func _fill_panel(ph: String) -> void:
 			if report.sponsor > 0:
 				money += " · %s %s" % [T.SPONSOR, T.money(report.sponsor)]
 			lines.append(money + (" · Fama +%d" % report.fame if report.fame > 0 else ""))
+			var goal: Dictionary = report.goal
+			if goal.get("bonus", 0) > 0:
+				lines.append("★ %s · +%s" % [T.GOAL_DONE, T.money(goal.bonus)])
+			elif not goal.is_empty() and not goal.had and not goal.met:
+				rows.append(T.GOAL_MISSED)
 			if report.trophy != "":
 				lines.append("%s: %s" % [T.TROPHY, Career.TROPHY_TEXT[report.trophy]])
 			if report.new_tier >= 0:

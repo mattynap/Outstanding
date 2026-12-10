@@ -132,6 +132,49 @@ func plan_intro() -> void:
 	await shot("intro-4-city")
 
 
+## La scheda «Come si gioca» al primo ingresso in città.
+func plan_guide() -> void:
+	await wait(0.5)
+	await shot("guide-1")
+	print("guide_seen ", Game.guide_seen, " sheet ", scene().sheet_open)
+
+
+## Regole di obiettivi, rimborsi e rapporti, senza schermate: stampa RULES OK o i punti falliti.
+func plan_rules() -> void:
+	var bad: Array[String] = []
+	var none := {"own_goals": 0, "assists": 0, "dribbles": 0, "conceded": 0}
+	Game.reset(false)
+	Game.stage_id = "rival"
+	var r: Dictionary = Game.finish_match(0, 2, none.merged({"conceded": 2}, true))
+	if r.money != 6 or Game.money != 26:
+		bad.append("primo rimborso %d" % r.money)
+	r = Game.finish_match(0, 2, none.merged({"conceded": 2}, true))
+	if r.money != 0:
+		bad.append("secondo rimborso %d" % r.money)
+	# Vittoria senza obiettivo (serve 2 gol propri): niente stella, scena in attesa.
+	r = Game.finish_match(1, 0, none.merged({"own_goals": 1}, true))
+	if not r.advanced or r.goal.met or Game.stars.size() != 0 or Game.story_id != "campetto":
+		bad.append("vittoria senza obiettivo %s" % [r.goal])
+	var before := Game.money
+	Game.answer_scene(1)
+	# Rigiocata con l'obiettivo: stella e premio una volta sola.
+	r = Game.finish_match(2, 0, none.merged({"own_goals": 2}, true))
+	if r.goal.bonus != 20 or Game.stars != ["rival"] or Game.money != before + 17 + 20:
+		bad.append("stella alla rigiocata %s soldi %d" % [r.goal, Game.money - before])
+	r = Game.finish_match(2, 0, none.merged({"own_goals": 2}, true))
+	if r.goal.bonus != 0 or not r.goal.had:
+		bad.append("stella pagata due volte")
+	# Rapporti: Mister +2 = allenamento -20%, Stampa -3 e oltre = premi -15%, Rivale -2 = un tick in meno.
+	Game.bonds = {"coach": 2, "rival": -2, "press": -5}
+	if Game.train_cost() != 12 or Game.prize(Career.stage_by_id("scout"), true) != 68 or Game.rival_ticks() != -1:
+		bad.append("rapporti: allen %d premio %d tick %d" % [Game.train_cost(), Game.prize(Career.stage_by_id("scout"), true), Game.rival_ticks()])
+	var checks := {"clean": [{"conceded": 0}, true], "margin": [{}, true], "assists": [{"assists": 0}, false]}
+	for st: Dictionary in Career.STAGES:
+		if not st.has("goal"):
+			bad.append("tappa senza obiettivo %s" % st.id)
+	print("RULES OK" if bad.is_empty() else "RULES FAIL " + "; ".join(bad))
+
+
 func plan_story() -> void:
 	var wanted := OS.get_environment("SHOTS_SCENE")
 	Game.story_id = wanted if wanted != "" else "campetto"

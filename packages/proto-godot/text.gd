@@ -207,12 +207,61 @@ static func score(pts: int, against: int, rival: String) -> String:
 	return "Tu %d – %d %s" % [pts, against, rival]
 
 
+const GOAL_TITLE := "Obiettivo"
+const GOAL_DONE := "Obiettivo centrato"
+const GOAL_MISSED := "Obiettivo mancato: puoi rigiocare la tappa per la stella."
+const BONDS_TITLE := "Rapporti"
+const GUIDE := "Come si gioca"
+const GUIDE_OK := "Ho capito"
+const GUIDE_LINES: Array[String] = [
+	"Sali una tappa alla volta: la freccia gialla porta dove si gioca la prossima.",
+	"Ogni partita sono cinque azioni. Vince chi segna di più; ogni palla persa è un gol loro.",
+	"Vincere porta soldi e fama. Gol, assist, dribbling e zero palle perse alzano le abilità.",
+	"Ogni tappa ha un obiettivo in più: vale una stella ★ e un premio extra. Puoi riprovarci quando vuoi.",
+	"Con i soldi: Centro sportivo per allenarti, Negozio per scarpe e maglie. La Partitella paga poco ma fa crescere.",
+	"Dopo ogni tappa vinta c’è una scena con una scelta. Sposta i rapporti con Mister, Rivale e Stampa, e i rapporti pesano: allenamento più o meno caro, difensori più o meno duri, premi più o meno ricchi.",
+	"Dal Procuratore vedi tutta la scala. A Casa trovi abilità, rapporti e questa scheda.",
+]
+
+
+static func goal_text(g: Dictionary) -> String:
+	var n: int = g.n
+	match g.kind:
+		"own_goals":
+			return "segna %d gol tuoi" % n
+		"assists":
+			return "fai un assist" if n == 1 else "fai %d assist" % n
+		"dribbles":
+			return "salta l’uomo una volta" if n == 1 else "salta l’uomo %d volte" % n
+		"clean":
+			return "non perdere mai palla"
+		"margin":
+			return "vinci con %d gol di scarto" % n
+	return "segnate %d gol in tutto" % n
+
+
+static func goal_line(g: Dictionary, bonus: String, done: bool) -> String:
+	return "%s %s: vinci e %s · %s" % ["★" if done else "☆", GOAL_TITLE, goal_text(g), "fatto" if done else "+" + bonus]
+
+
+## Cosa comporta oggi un rapporto, in parole; vuoto se non pesa.
+static func bond_effect(bond: String, level: int, rival_ticks: int) -> String:
+	match bond:
+		"coach":
+			return "" if level == 0 else "allenamento %s%d%%" % ["−" if level > 0 else "+", roundi(absi(level) * Career.COACH_TRAIN_STEP * 100)]
+		"press":
+			return "" if level == 0 else "premi %s%d%%" % ["+" if level > 0 else "−", roundi(absi(level) * Career.PRESS_PRIZE_STEP * 100)]
+	if rival_ticks == 0:
+		return ""
+	return "i difensori ti entrano più tardi" if rival_ticks > 0 else "i difensori ti entrano prima"
+
+
 static func rule(rival: String) -> String:
 	return "Segna più di %s. Ogni palla persa è un gol loro." % rival
 
 
-static func step(n: int, total: int, tier: String) -> String:
-	return "Tappa %d di %d · %s" % [n, total, tier]
+static func step(n: int, total: int, tier: String, stars: int) -> String:
+	return "Tappa %d di %d · %s · ★ %d" % [n, total, tier, stars]
 
 
 static func counter(rival: String) -> String:

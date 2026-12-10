@@ -96,6 +96,9 @@ const CHAT := [
 ]
 const MAXED := "Al massimo"
 const PLAY := "Gioca"
+## Prova di stile da confrontare sul telefono: il pulsante dice lo stile in uso.
+const STYLE_COMIC := "Stile: fumetto · cambia"
+const STYLE_PIXEL := "Stile: pixel · cambia"
 const SKIP := "Tocca per continuare"
 const LAST := "Ultima azione giocata."
 const POINT := "●"

@@ -72,6 +72,15 @@ di migrare non è presa: dipende dalla sua prova su iPhone.
   e tronca con una ✕ se un difensore respingerebbe il tiro (`shot_block()`, stima con i difensori
   proiettati a fine rincorsa: nelle prove automatiche 6 tiri respinti previsti su 6; al primo livello
   nessun falso allarme su 6 tiri non respinti; lo scarto casuale del tiro non è previsto). La città salva la posizione quando l'app va in secondo piano.
+- Area 1 «campo e figure» (2026-12-10, sera): prova dello stile B in partita, in attesa del giudizio
+  di Ciro sull'iPhone prima di estenderla a città e figure che camminano. Figure a fumetto disegnate
+  dal codice (`view/figure.gd`: scheletro letto dallo stato di `Animator`, niente atlante), campo, rete,
+  pubblico e palla nello stesso tratto; `Game.comic` (salvato, predefinito sì) e pulsante «Stile» nel
+  pannello iniziale per il confronto coi pixel. Scelte della sessione da confermare: protagonista e
+  compagno in maglia rossa come nelle illustrazioni, avversari in blu, anello giallo sotto chi guidi.
+  Nel renderer Compatibility cerchi e poligoni costano una chiamata di disegno ciascuno: usare
+  `Figure.disc/seg/tri/quad` (primitive con una sola trama). Misura sul Mac: pixel 45 chiamate,
+  fumetto 101 (erano 832 con `draw_circle`). Le prove a tocchi finti valgono solo a 390x844.
 - Le prove `SHOTS_PLAN` scrivono su `user://career-test.json`, non sulla carriera vera del Mac.
   Chiusura e riapertura: `SHOTS_PLAN=resume_close` poi `SHOTS_PLAN=resume_open` (due avvii distinti).
 - Mai `git stash` in questa repository per un confronto: porta via anche `export_presets.cfg` e i

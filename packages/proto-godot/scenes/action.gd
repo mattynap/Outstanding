@@ -73,6 +73,12 @@ const CROWD_SKIN := [0xf0c9a0, 0xd9a877, 0xa9744a, 0x7a4f30]
 const GRASS_A := 0x2f7a35
 const GRASS_B := 0x2a6e30
 const BEYOND := 0x1f5626
+## Stile fumetto: verdi più caldi e piatti, china per i contorni, ombre nette.
+const COMIC := {
+	"grass_a": 0x4fa24a, "grass_b": 0x449640, "beyond": 0x2f7038, "line": 0xf6f2e2,
+	"line_shadow": 0x2c6a33, "tuft": 0x2f7038, "tufts": 150, "wall": 0x9a8fa3, "wall_shade": 0x7d7288,
+	"rail": 0xf0ece0, "net": 0xf6f2e2, "goal_dark": 0x1d4a2a, "marker": 0xffd23f,
+}
 const FIELD_LINE := 0xe8f2e4
 const NET := 0xdfe8e0
 const POST := 0xf7f7f2
@@ -99,6 +105,9 @@ var poses := {}
 var sprites := {}
 var body_at := {}
 var ball_at := Vector2.ZERO
+var ball_was := Vector2.ZERO
+var ball_roll := 0.0
+var ball_dir := Vector2.UP
 ## Dribbling riusciti nella partita: contano per la crescita.
 var dribbles := 0
 var skill_box: VBoxContainer
@@ -211,6 +220,9 @@ func _build_field() -> void:
 	crowd = Node2D.new()
 	crowd.z_index = -2
 	crowd.draw.connect(_draw_crowd)
+	if Game.comic:
+		# I dischi a fumetto usano una trama sfumata: va filtrata, al contrario dei pixel.
+		crowd.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	field.add_child(crowd)
 	_seat_fans()
 	shadows = Node2D.new()
@@ -226,6 +238,8 @@ func _build_field() -> void:
 	sorted.add_child(goal_frame)
 	ball_node = Node2D.new()
 	ball_node.draw.connect(_draw_ball)
+	if Game.comic:
+		ball_node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	sorted.add_child(ball_node)
 	confetti = CPUParticles2D.new()
 	confetti.emitting = false
@@ -247,8 +261,13 @@ func _build_field() -> void:
 	confetti.color_initial_ramp = colors
 	field.add_child(confetti)
 	for body: String in BODIES:
-		var key: String = TEXTURES["def" if body.begins_with("def") else body]
-		var s := Animator.make_sprite(load("res://assets/%s.png" % key))
+		var role := "def" if body.begins_with("def") else body
+		var s: Node2D
+		if Game.comic:
+			s = Figure.new()
+			s.kit = Figure.KITS[role]
+		else:
+			s = Animator.make_sprite(load("res://assets/%s.png" % TEXTURES[role]))
 		sprites[body] = s
 		sorted.add_child(s)
 
@@ -364,6 +383,10 @@ func _on_button(id: String) -> void:
 			_go("story" if Game.story_pending else "city")
 		"again":
 			_go("story" if Game.story_pending else "action")
+		"style":
+			Game.comic = not Game.comic
+			Game.save()
+			_go("action")
 
 
 func _go(scene: String) -> void:
@@ -582,6 +605,10 @@ func _start_action() -> void:
 	late_kick = {}
 	late_kick_of = {}
 	dribble_note_until = 0.0
+	# La palla rimessa al suo posto non ha rotolato fin lì.
+	ball_was = cur.ball.pos
+	ball_roll = 0.0
+	ball_dir = Vector2.UP
 	if phase() == "action":
 		Sfx.play("whistle", -6.0)
 	for body: String in BODIES:
@@ -715,7 +742,7 @@ func _render(alpha: float) -> void:
 	for body: String in BODIES:
 		var from := _mover(prev, body)
 		var to := _mover(cur, body)
-		var s: Sprite2D = sprites[body]
+		var s: Node2D = sprites[body]
 		s.visible = not (from.is_empty() or to.is_empty())
 		if not s.visible:
 			body_at.erase(body)
@@ -725,8 +752,11 @@ func _render(alpha: float) -> void:
 			at.y -= COUNTER.speed * (float(Time.get_ticks_msec()) - counter.at) / 1000.0
 		body_at[body] = at
 		s.position = fs(at).round()
-		s.scale = Vector2(sprite_k, sprite_k)
-		s.region_rect = Animator.frame_rect(poses[body].frame)
+		if s is Figure:
+			s.show_anim(poses[body], px * PLAYER_HEIGHT)
+		else:
+			s.scale = Vector2(sprite_k, sprite_k)
+			s.region_rect = Animator.frame_rect(poses[body].frame)
 		# Il difensore saltato resta fermo e sbiadito finché non si riprende.
 		s.modulate.a = STUNNED_ALPHA if to.get("stunnedTicks", 0) > 0 else 1.0
 	ball_at = prev.ball.pos.lerp(cur.ball.pos, alpha)
@@ -806,7 +836,7 @@ func _fill_panel(ph: String) -> void:
 		# Le prime partite spiegano i comandi; poi il pannello torna corto.
 		if Game.matches < HELP_MATCHES:
 			rows = T.CONTROLS
-		buttons = [["start", T.PLAY], ["back", T.BACK]]
+		buttons = [["start", T.PLAY], ["back", T.BACK], ["style", T.STYLE_COMIC if Game.comic else T.STYLE_PIXEL]]
 	elif ph == "transition":
 		var o: Dictionary = challenge.results[-1]
 		var list: Array = SimChallenge.scenarios_of(challenge, params)
@@ -882,7 +912,7 @@ func _fill_panel(ph: String) -> void:
 		c.queue_free()
 	panel_buttons.visible = not buttons.is_empty()
 	for b: Array in buttons:
-		var btn := Pal.button(b[1], true)
+		var btn := Pal.button(b[1], b[0] != "style")
 		btn.custom_minimum_size = Vector2(200, 56)
 		btn.add_theme_font_size_override("font_size", 18)
 		btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -903,6 +933,14 @@ func _field_line(points: Array) -> void:
 	var pts := PackedVector2Array()
 	for p: Vector2 in points:
 		pts.append(fs(p))
+	if Game.comic:
+		# Riga piena con la sua ombra netta sotto, come un tratto di pennarello.
+		var low := PackedVector2Array()
+		for p: Vector2 in pts:
+			low.append(p + Vector2(0, 2))
+		pitch.draw_polyline(low, Pal.rgb(COMIC.line_shadow), 3.0, true)
+		pitch.draw_polyline(pts, Pal.rgb(COMIC.line), 3.0, true)
+		return
 	pitch.draw_polyline(pts, Pal.rgb(FIELD_LINE, 0.85), 2.0)
 
 
@@ -911,15 +949,30 @@ func _draw_pitch() -> void:
 	var hw: float = f.halfWidth
 	var line: float = f.goalLineY
 	# Fondo oltre il campo: riempie lo schermo a ogni formato.
-	_band(-hw - 40, hw + 40, -60, line + 40, BEYOND)
+	var comic: bool = Game.comic
+	var beyond: int = COMIC.beyond if comic else BEYOND
+	var step := 5.0 if comic else 2.5
+	_band(-hw - 40, hw + 40, -60, line + 40, beyond)
 	var y := -10.0
 	var i := 0
 	while y < line:
-		_band(-hw, hw, y, minf(y + 2.5, line), GRASS_A if i % 2 else GRASS_B)
-		y += 2.5
+		var even: int = COMIC.grass_a if comic else GRASS_A
+		var odd: int = COMIC.grass_b if comic else GRASS_B
+		_band(-hw, hw, y, minf(y + step, line), even if i % 2 else odd)
+		y += step
 		i += 1
-	_band(-hw - 6, -hw, -10, line, BEYOND)
-	_band(hw, hw + 6, -10, line, BEYOND)
+	_band(-hw - 6, -hw, -10, line, beyond)
+	_band(hw, hw + 6, -10, line, beyond)
+	if comic:
+		# Ciuffi d'erba a china sparsi: sempre gli stessi, danno il tratto del fumetto al prato.
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 11
+		var tuft := Pal.rgb(COMIC.tuft, 0.75)
+		for n: int in COMIC.tufts:
+			var t := fs(Vector2(rng.randf_range(-hw, hw), rng.randf_range(-10.0, line - 0.3)))
+			var w := rng.randf_range(3.0, 5.0)
+			Figure.seg(pitch, t, t + Vector2(-w * 0.5, -w), tuft, 1.5)
+			Figure.seg(pitch, t, t + Vector2(w * 0.5, -w * 0.8), tuft, 1.5)
 	_field_line([Vector2(-hw, -10), Vector2(-hw, line), Vector2(hw, line), Vector2(hw, -10)])
 	_field_line([
 		Vector2(-16, line), Vector2(-16, line - 16), Vector2(16, line - 16), Vector2(16, line)
@@ -936,7 +989,10 @@ func _draw_pitch() -> void:
 		a += 0.08
 	_field_line(arc)
 	var spot := fs(Vector2(0, line - 11))
-	pitch.draw_rect(Rect2(spot.x - 2, spot.y - 1, 4, 3), Pal.rgb(FIELD_LINE, 0.9))
+	if comic:
+		Pal.fill_ellipse(pitch, spot, 7, 5, Pal.rgb(COMIC.line))
+	else:
+		pitch.draw_rect(Rect2(spot.x - 2, spot.y - 1, 4, 3), Pal.rgb(FIELD_LINE, 0.9))
 
 	# Rete e fondo della porta: stanno sotto a tutto il resto.
 	var ghw: float = f.goalHalfWidth
@@ -946,6 +1002,9 @@ func _draw_pitch() -> void:
 	var fl := fs(Vector2(-ghw, line))
 	var fr := fs(Vector2(ghw, line))
 	var up := Vector2(0, h * 0.85)
+	if comic:
+		_draw_net(bl, br, fl, fr, up, h)
+		return
 	pitch.draw_colored_polygon(PackedVector2Array([bl - up, br - up, fr, fl]), Pal.rgb(0x0f2a14, 0.55))
 	var net := Pal.rgb(NET, 0.45)
 	for c in 13:
@@ -957,6 +1016,35 @@ func _draw_pitch() -> void:
 	for side: Array in [[fl, bl], [fr, br]]:
 		pitch.draw_line(side[0] - Vector2(0, h), side[1] - up, net, 1.0)
 		pitch.draw_line(side[0], side[1], net, 1.0)
+
+
+## Rete a fumetto: fondo scuro pieno e maglie a rombi, con i fianchi chiusi.
+func _draw_net(bl: Vector2, br: Vector2, fl: Vector2, fr: Vector2, up: Vector2, h: float) -> void:
+	var top_l := fl - Vector2(0, h)
+	var top_r := fr - Vector2(0, h)
+	for quad: Array in [[top_l, top_r, br - up, bl - up], [bl - up, br - up, br, bl], [top_l, bl - up, bl, fl], [top_r, br - up, br, fr]]:
+		pitch.draw_primitive(PackedVector2Array([quad[0], quad[1], quad[2]]), PackedColorArray([Pal.rgb(COMIC.goal_dark)]), PackedVector2Array())
+		pitch.draw_primitive(PackedVector2Array([quad[0], quad[2], quad[3]]), PackedColorArray([Pal.rgb(COMIC.goal_dark)]), PackedVector2Array())
+	var net := Pal.rgb(COMIC.net, 0.55)
+	var cols := 14
+	var cell := (br.x - bl.x) / cols
+	var top := bl.y - up.y
+	# Diagonali nei due versi, tagliate sul rettangolo di fondo.
+	for c in range(-cols, 2 * cols + 1):
+		for dir: float in [1.0, -1.0]:
+			var x0 := bl.x + c * cell
+			var a := Vector2(x0, bl.y)
+			var b := Vector2(x0 + dir * up.y, top)
+			var lo := clampf(inverse_lerp(a.x, b.x, bl.x if dir > 0 else br.x), 0.0, 1.0)
+			var hi := clampf(inverse_lerp(a.x, b.x, br.x if dir > 0 else bl.x), 0.0, 1.0)
+			if hi > lo:
+				Figure.seg(pitch, a.lerp(b, lo), a.lerp(b, hi), net, 1.0)
+	for side: Array in [[fl, bl, top_l], [fr, br, top_r]]:
+		for k in 4:
+			var t := k / 3.0
+			Figure.seg(pitch, side[0].lerp(side[2], t), side[1].lerp(side[1] - up, t), net, 1.0)
+		Figure.seg(pitch, side[1], side[1] - up, net, 1.5)
+	Figure.seg(pitch, bl - up, br - up, net, 1.5)
 
 
 ## Posti del pubblico dietro la porta: più fama, più gente. Sempre gli stessi a parità di fama.
@@ -983,8 +1071,11 @@ func _draw_crowd() -> void:
 	var now := float(Time.get_ticks_msec())
 	var a := fs(Vector2(-14, line + 12.0))
 	var b := fs(Vector2(14, line + 3.0))
-	crowd.draw_rect(Rect2(a, b - a), Pal.rgb(0x6b6470))
 	var cheering := now < cheer_until
+	if Game.comic:
+		_draw_crowd_comic(a, b, now, cheering)
+		return
+	crowd.draw_rect(Rect2(a, b - a), Pal.rgb(0x6b6470))
 	# Uno spettatore è alto 15 unità: 1,5 m, più lontano dei giocatori.
 	var u := px * 1.5 / 15.0
 	for f: Dictionary in fans:
@@ -1005,6 +1096,45 @@ func _draw_crowd() -> void:
 		crowd.draw_rect(Rect2(a.x, top - h * u, b.x - a.x, 2 * u), rail)
 
 
+## Gradinata a fumetto: muretto con ombra netta, spettatori tondi con contorno, ringhiera a china.
+func _draw_crowd_comic(a: Vector2, b: Vector2, now: float, cheering: bool) -> void:
+	var line: float = params.field.goalLineY
+	Figure.quad(crowd, Rect2(a, b - a), Pal.rgb(COMIC.wall))
+	var steps := 3
+	for i in steps:
+		var y := lerpf(a.y, b.y, (i + 1.0) / steps)
+		Figure.quad(crowd, Rect2(a.x, y - 5, b.x - a.x, 5), Pal.rgb(COMIC.wall_shade))
+		Figure.seg(crowd, Vector2(a.x, y), Vector2(b.x, y), Pal.INK, 2.0)
+	var u := px * 1.5 / 15.0
+	var ink := maxf(1.0, u)
+	for f: Dictionary in fans:
+		var hop := absf(sin(now / 110.0 + f.phase)) * 6.0 * u if cheering else sin(now / 600.0 + f.phase) * 1.0
+		var p := fs(Vector2(f.x, f.y)) - Vector2(0, hop)
+		var body := Rect2(p.x - 4.5 * u, p.y - 9 * u, 9 * u, 9 * u)
+		if cheering:
+			for sgn: float in [-1.0, 1.0]:
+				var hand := p + Vector2(sgn * 6.5 * u, -17 * u)
+				var sh := p + Vector2(sgn * 4 * u, -8 * u)
+				Figure.seg(crowd, sh, hand, Pal.INK, 2.4 * u + 2 * ink)
+				Figure.seg(crowd, sh, hand, Pal.rgb(f.skin), 2.4 * u)
+		Figure.quad(crowd, body.grow(ink), Pal.INK)
+		Figure.quad(crowd, body, Pal.rgb(f.shirt))
+		Figure.quad(crowd, Rect2(body.position.x + 6 * u, body.position.y, 3 * u, 9 * u), Pal.shade(f.shirt, 0.75))
+		var head := p - Vector2(0, 12.5 * u)
+		Figure.disc(crowd, head, 3.6 * u + ink, Pal.INK)
+		Figure.disc(crowd, head, 3.6 * u, Pal.rgb(f.skin))
+		Figure.quad(crowd, Rect2(head.x - 3.0 * u, head.y - 3.9 * u, 6.0 * u, 2.6 * u), Pal.rgb(0x2a1a14))
+	var top := fs(Vector2(0, line + 3.0)).y
+	for pass_: Array in [[ink, Pal.INK], [0.0, Pal.rgb(COMIC.rail)]]:
+		var o: float = pass_[0]
+		var c: Color = pass_[1]
+		for i in 15:
+			var x := fs(Vector2(-14.0 + i * 2.0, 0)).x
+			Figure.quad(crowd, Rect2(x - u - o, top - 12 * u - o, 2 * u + 2 * o, 12 * u + 2 * o), c)
+		for h: float in [11.0, 5.0]:
+			Figure.quad(crowd, Rect2(a.x, top - h * u - o, b.x - a.x, 2 * u + 2 * o), c)
+
+
 ## Pali e traversa: stanno alla profondità della linea di porta.
 func _draw_goal_frame() -> void:
 	var f: Dictionary = params.field
@@ -1013,8 +1143,8 @@ func _draw_goal_frame() -> void:
 	var h := GOAL_HEIGHT * px
 	var l := fs(Vector2(-f.goalHalfWidth, f.goalLineY))
 	var r := fs(Vector2(f.goalHalfWidth, f.goalLineY))
-	var w := maxf(3.0, roundf(px * 0.16))
-	for pass_: Array in [[1.0, Pal.INK], [0.0, Pal.rgb(POST)]]:
+	var w := maxf(3.0, roundf(px * (0.2 if Game.comic else 0.16)))
+	for pass_: Array in [[2.0 if Game.comic else 1.0, Pal.INK], [0.0, Pal.rgb(POST)]]:
 		var o: float = pass_[0]
 		var color: Color = pass_[1]
 		goal_frame.draw_rect(Rect2(l.x - w / 2 - o, l.y - h - o, w + 2 * o, h + 2 * o), color)
@@ -1025,6 +1155,12 @@ func _draw_goal_frame() -> void:
 func _draw_shadows() -> void:
 	for body: String in body_at:
 		var p := fs(body_at[body]).round()
+		if Game.comic:
+			Pal.fill_ellipse(shadows, p + Vector2(px * 0.12, 0), px * 0.95, px * 0.36, Color(Pal.INK, 0.42))
+			if body == "player":
+				# Con la stessa maglia del compagno, l'anello dice chi stai guidando.
+				Pal.stroke_ellipse(shadows, p, px * 1.3, px * 0.6, Pal.rgb(COMIC.marker, 0.9), 2.5)
+			continue
 		Pal.fill_ellipse(shadows, p, 13 * sprite_k, 4 * sprite_k, Color(0, 0, 0, 0.28))
 
 
@@ -1067,10 +1203,32 @@ func _draw_ball() -> void:
 				)
 	if not last_bounce.is_empty():
 		_puff(last_bounce.origin, last_bounce.power, now - last_bounce.at)
+	if Game.comic:
+		_draw_ball_comic(b, r)
+		return
 	Pal.fill_ellipse(ball_node, b + Vector2(r * 0.4, r * 0.3), r * 2.4, r * 1.1, Color(0, 0, 0, 0.3))
 	ball_node.draw_circle(b - Vector2(0, r), r + 1, Pal.INK)
 	ball_node.draw_circle(b - Vector2(0, r), r, Color.WHITE)
 	ball_node.draw_rect(Rect2(b.x - 1, b.y - r - 1, 2, 2), Color(Pal.INK, 0.7))
+
+
+## Palla a fumetto: contorno a china e toppe scure che girano con la strada fatta.
+func _draw_ball_comic(b: Vector2, r: float) -> void:
+	var c := b - Vector2(0, r)
+	ball_roll += ball_at.distance_to(ball_was) / BALL_RADIUS
+	var heading := ball_at - ball_was
+	if heading.length() > 1e-4:
+		ball_dir = Vector2(heading.x, -heading.y * v_scale).normalized()
+	ball_was = ball_at
+	Pal.fill_ellipse(ball_node, b + Vector2(r * 0.5, r * 0.3), r * 2.6, r * 1.1, Color(Pal.INK, 0.42))
+	Figure.disc(ball_node, c, r + 1.2, Pal.INK)
+	Figure.disc(ball_node, c, r, Color.WHITE)
+	# Tre toppe sulla sfera che rotola: quelle sul retro non si vedono.
+	for k in 3:
+		var a := ball_roll + k * TAU / 3.0
+		if cos(a) > -0.2:
+			var side := Vector2(-ball_dir.y, ball_dir.x) * (0.45 if k == 1 else (-0.45 if k == 2 else 0.0))
+			Figure.disc(ball_node, c + (ball_dir * sin(a) * 0.62 + side) * r, r * 0.3, Pal.INK)
 
 
 # ------------------------------------------------------------------ comandi a schermo

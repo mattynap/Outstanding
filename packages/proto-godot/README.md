@@ -30,6 +30,15 @@ Le immagini in `assets/` sono esportate dal codice del prototipo, non disegnate 
 pnpm exec tsx packages/proto-godot/tools/export-assets.ts
 ```
 
+### Stile del campo (prova)
+
+La partita ha due stili, scelti da `Game.comic` e dal pulsante «Stile: … · cambia» nel pannello
+iniziale: **fumetto** (predefinito; figure di `view/figure.gd`, campo, rete, pubblico e palla
+disegnati dal codice con contorno a china) e **pixel** (l'atlante esportato). Città e figure che
+camminano restano pixel finché la prova non è approvata. Dischi, tratti e riquadri a fumetto
+passano da `Figure.disc/seg/tri/quad`: un solo tipo di primitiva con la stessa trama, altrimenti
+ogni cerchio costa una chiamata di disegno (832 contro 101 a partita in corso).
+
 ## Avvio
 
 Serve Godot 4.7.2 (`/Applications/Godot.app`). Dal Finder: apri Godot, importa
@@ -52,6 +61,9 @@ $G --headless --path packages/proto-godot --script res://test/parity.gd
 
 # Prova a schermo con tocchi simulati; SHOTS_PLAN: city, story, match
 SHOTS_DIR=/tmp/shots SHOTS_PLAN=city $G --path packages/proto-godot --resolution 390x844 res://test/shots.tscn
+
+# Tavola della figura a fumetto (8 direzioni per posa); SHOTS_STYLE=pixel rigioca un piano coi pixel
+SHOTS_DIR=/tmp/shots SHOTS_PLAN=figures $G --path packages/proto-godot --resolution 780x1688 res://test/shots.tscn
 
 # Chiusura e riapertura del salvataggio: due avvii, il secondo deve ritrovare la stessa carriera
 SHOTS_PLAN=resume_close $G --path packages/proto-godot --resolution 390x844 res://test/shots.tscn

@@ -37,6 +37,8 @@ var refunds: Array = []
 var stars: Array = []
 ## Scheda «Come si gioca» già mostrata al primo ingresso in città.
 var guide_seen := false
+## Campo e figure a fumetto (stile B) al posto dei pixel: prova da confrontare sul telefono.
+var comic := OS.get_environment("SHOTS_STYLE") != "pixel"
 ## Risposta data a ogni scena già vista: id -> indice della scelta.
 var answers := {}
 var bonds := {"coach": 0, "rival": 0, "press": 0}
@@ -366,7 +368,7 @@ func save() -> void:
 		"owned": owned, "equipped": equipped, "trophies": trophies, "matches": matches,
 		"wins": wins, "story_pending": story_pending, "story_id": story_id,
 		"answers": answers, "intro_seen": intro_seen, "refunds": refunds,
-		"stars": stars, "guide_seen": guide_seen, "bonds": bonds,
+		"stars": stars, "guide_seen": guide_seen, "bonds": bonds, "comic": comic,
 		"city_pos": [city_pos.x, city_pos.y],
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -403,6 +405,7 @@ func load_career() -> bool:
 	refunds = Array(data.get("refunds", []))
 	stars = Array(data.get("stars", []))
 	guide_seen = bool(data.get("guide_seen", matches > 0))
+	comic = bool(data.get("comic", true))
 	for b: String in bonds:
 		bonds[b] = int(data.bonds.get(b, 0))
 	city_pos = Vector2(data.city_pos[0], data.city_pos[1])

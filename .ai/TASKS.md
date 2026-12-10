@@ -2,12 +2,16 @@
 
 ## In corso
 <!-- max 3 -->
+- [ ] Prova Godot: riscontri di Ciro dall'iPhone sull'ultima versione e decisione se migrare (`reports/proto-godot/piano.md`) (2026-12-10)
 - [ ] Prototipo città: test con utenti veri sulla prima versione completa (distribuzione, protocollo, misure); riscontri solo riportati in `reports/proto-citta/` (2026-12-06)
 - [ ] Prototipo città: riscontri di Ciro dall'iPhone sulle 19 scene (testi in `reports/proto-citta/testi-scene.md`, nome "Tino Moscardi", ricarica a metà scena) (2026-12-10)
-- [ ] Eseguire il piano settimana leggibile con subagenti, dal Task 0 (2026-11-20)
 
 ## Prossimi
 <!-- l'ordine è la priorità -->
+- [ ] Prova Godot: verificare il salvataggio riaprendo l'app e misurare la difficoltà dei livelli oltre il primo (2026-12-10)
+- [ ] Prova Godot: portare le altre 18 scene della trama; decidere regola di vittoria, larghezza della porta, mira dal joystick (2026-12-10)
+- [ ] Prova Godot: review dei commit `5888e1d`–`0ce319c`; parità della simulazione senza `Vector2` se si migra (2026-12-10)
+- [ ] Eseguire il piano settimana leggibile con subagenti, dal Task 0 (2026-11-20)
 - [ ] Prototipo città: progresso visibile dopo le partite (riscontro 7), brainstorming poi piano (2026-12-10)
 - [ ] Prototipo città: rivedere il compagno di squadra e l'estetica della città (riscontri 2 e 4), dopo le risposte di Ciro (2026-12-10)
 - [ ] Prototipo città: dividere `src/pixel/rooms.ts` per fondale; esito dei legami quando il limite taglia l'aumento (2026-12-10)
@@ -44,6 +48,8 @@
 
 ## Fatti
 <!-- ultimi 10; i più vecchi restano in git -->
+- [x] Prova Godot: carriera intera (19 tappe, avversari, oggetti, salvataggio), comandi a pulsanti, compagno che si smarca, città ridisegnata, proporzioni reali, suoni; installata su iPhone (2026-12-10)
+- [x] Prova Godot: città, prima tappa e scena del campetto portate da `proto-citta`, con Godot 4.7.2 e Xcode (2026-12-10)
 - [x] Prototipo città: trama a 19 scene in pixel art, una per tappa, legami e finale con profilo; 8 fondali (B8, B9) (2026-12-10)
 - [x] Prototipo città: prima prova di Ciro su iPhone, riscontri in `reports/proto-citta/riscontri-2026-12-06.md` (2026-12-06)
 - [x] Prototipo città: prima versione completa B1–B7 (carriera, città, allenamento, oggetti visibili, scala e finale, titolo, salvataggi, offline, rifinitura) (2026-12-06)
@@ -52,5 +58,3 @@
 - [x] Prototipo città: spec della tappa 2 (sfida con assist e proposta) e piano della 2a (2026-12-03)
 - [x] Prototipo città: fisica della palla deterministica, palo, respinta del portiere e contrasto che lasciano continuare l'azione (2026-12-02)
 - [x] Prototipo città: azione completa giocabile, bordi con causa, telecamera che segue, gol portato, portiere sulla palla condotta, indicatore del compagno fuori schermo (2026-12-02)
-- [x] Prototipo città: contrasto a 14 tick, riscontro del tiro, ritorno sulla corsa, palla mancata che frena, compagno che sceglie il momento ed è contrastabile (2026-12-02)
-- [x] Prototipo città: difensore che pressa, contrasto con protezione del corpo, dribbling a finestra, difensore nella scena (2026-12-01)

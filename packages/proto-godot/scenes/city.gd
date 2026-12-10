@@ -582,7 +582,7 @@ func _open_sheet() -> void:
 			var has: bool = Game.owned.has(item.id)
 			var text := T.item(T.ITEM[item.id], T.SKILL[item.skill], item.gain, item.cost)
 			var b := Pal.button(T.ITEM[item.id] + " · " + T.OWNED if has else text, true)
-			b.disabled = has or Game.money < item.cost
+			b.disabled = has or Game.money < item.cost or Game.skills[item.skill] >= Game.SKILL_CAP
 			b.pressed.connect(_spend.bind(Game.buy.bind(item)))
 			sheet_box.add_child(b)
 	else:

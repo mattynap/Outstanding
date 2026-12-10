@@ -92,7 +92,7 @@ func train(skill: String) -> bool:
 
 
 func buy(item: Dictionary) -> bool:
-	if money < item.cost or owned.has(item.id):
+	if money < item.cost or owned.has(item.id) or skills[item.skill] >= SKILL_CAP:
 		return false
 	money -= item.cost
 	owned.append(item.id)

@@ -1,40 +1,39 @@
 # Handoff
 
 ## Stato
-Prova Godot (`packages/proto-godot`, ramo locale `proto-godot`, nessun push), commit da `2834993` a `31c97de`.
-Sessione per aree: 1 (fumetto vettoriale provato e bocciato, tornati i pixel), 2 sensazione di gioco, 3 audio, 4 scene animate.
-Poi Ciro ha detto che l'insieme non gli piaceva: approvata la linea comune «l'illustrazione del titolo detta la regola»
-(tramonto, verde petrolio, cemento caldo, ombre lunghe, figure in pixel). Fatti e installati sull'iPhone: campetto della
-prima fascia (`view/venue.gd`), pannelli verde petrolio, città con la stessa luce. Sul telefono non visti girare.
-Dettagli: `.claude/memory/proto-godot-prova.md`, confronti in `reports/proto-godot/*.png`.
+Prova Godot (`packages/proto-godot`, ramo locale `proto-godot`, nessun push). Costruito il prologo 3D di prova
+«Il posto sul muretto» (commit `4cff214`), chiesto con `reports/proto-godot/prompt-claude-prova-3d.md`: arrivo al
+cancello, attesa di Dario (sguardo abbassato, laccio, pausa), passaggio a due compagni con errore possibile, quattro
+esiti il giorno dopo. Giocabile sul Mac da capo a fine, prove di logica tutte passate senza finestra. Non provato su
+iPhone, non visto giocare da Ciro. Avvio, comandi, prove: `packages/proto-godot/README.md`, ultima sezione.
 
 ## Prossimo passo
-1. Chiedere a Ciro i riscontri dall'iPhone su campetto, città e inquadratura più stretta (16 m invece di 19).
-2. Luogo della seconda fascia (giovanili) nella stessa luce; poi una fascia per sessione.
-3. Ombra lunga per gli alberi illustrati della città; spettatori meno squadrati.
-4. Le aree 5–9 del prompt restano in pausa finché l'aspetto non è deciso.
+1. Ciro gioca il prologo sul Mac (frecce + Spazio, o mouse) e dà i riscontri su atteggiamento di Dario, scelta, giorno dopo.
+2. Esportare e installare su iPhone (comandi in `.claude/memory/proto-godot-prova.md`) e provare i comandi touch.
+3. Poi i riscontri in sospeso dall'iPhone su campetto, città, inquadratura a 16 m, audio, apertura.
+4. Ciro vuole rivedere la base TONO30: è un'altra sessione, in `~/Documents/base-aziendale`.
 
 ## Blocchi e domande aperte
-- La linea comune regge sul telefono? Confermata solo su schermate del Mac.
-- `VIEW_METERS` 16: si vedono abbastanza i difensori? Cambia la leggibilità, non i comandi.
-- Regia a inquadrature: estenderla alle altre 18 scene così, o strati veri con Higgsfield (spesa da preventivare)?
-- Musica sintetizzata dal codice: va bene o servono brani a pagamento (spesa da confermare)?
-- Tuffo del portiere a figura ruotata o fotogrammi pixel veri; durata di fermo-immagine ed esultanza.
-- Regolatori di accessibilità (scossa, lampi) rimandati all'area 8.
-- Restano aperte dall'handoff precedente: tiro respinto = gol subito, migrazione a Godot, `SHOT_WILDNESS`, nome del gioco.
-- La prova `match` ha fallito una volta girando insieme a una review (indice su lista vuota in `test/shots.gd:425`), poi tre volte pulita.
-- Avviso Godot «resources still in use at exit» in alcune prove: solo alla chiusura, non risolto.
-- `reports/proto-godot/ripresa-presentazione.mp4` (16 MB) non versionata; `CHANGELOG.md` e `.ai/MAPPA.md` non aggiornati.
-- Non committare: `export_presets.cfg`, `sfx.gd.uid`, file estranei. Mai `git stash` qui. L'app sul telefono scade dopo 7 giorni.
-- Review: una review indipendente di Codex per blocco (7 in tutto), punti reali corretti e riprovati.
+- Comando del passaggio: tenuto joystick + Passa come in partita, con mira che resta sull'ultimo compagno scelto.
+  Va bene, o serve il pollice che trascina e rilascia? Da decidere sull'iPhone.
+- Scelte della sessione da confermare: nome «Lello», le sei battute (`text.gd`, `PROLOGO_BATTUTE`), la borsa rossa
+  portata in spalla e posata accanto a quella di Dario, i quattro esiti del giorno dopo.
+- Figure a blocchi provvisorie: bastano per giudicare la regia o serve un passo sul cast prima dell'iPhone?
+- `tools/make-prologo.gd` riscrive `scenes/prologo.tscn`: non rilanciarlo dopo modifiche di Ciro nell'editor.
+- Non fatti: ripresa in movimento, prova su iPhone, misura delle prestazioni 3D, review indipendente del commit `4cff214`.
+- Restano aperte dall'handoff precedente: linea comune sul telefono, `VIEW_METERS` 16, regia delle altre 18 scene,
+  musica sintetizzata, tuffo del portiere, tiro respinto = gol subito, migrazione a Godot, `SHOT_WILDNESS`, nome del gioco.
+- Non committare: `export_presets.cfg`, `sfx.gd.uid`, file estranei. Mai `git stash` qui. `CHANGELOG.md` e `.ai/MAPPA.md` non aggiornati.
 
 ## File toccati
-- `packages/proto-godot/`: `scenes/{action,city,story,title,intro}.gd`, `view/venue.gd` (nuovo), `ui/art_cam.gd` (nuovo),
-  `ui/pal.gd`, `sfx.gd`, `game.gd`, `text.gd`, `tools/make-music.ts` (nuovo), `assets/music/`, `test/shots.gd`, `README.md`
-- `ASSETS.md`, `.claude/memory/proto-godot-prova.md`, `reports/proto-godot/{fotogramma-bersaglio,citta-linea-comune}.png`
+- `packages/proto-godot/`: `scenes/prologo.{gd,tscn}` (nuovi), `view/figure3d.gd` (nuovo), `tools/make-prologo.gd` (nuovo),
+  `tools/make-gate.gd` e `assets/city/cancello_campetto.glb` (ora versionati), `scenes/title.gd`, `text.gd`, `test/shots.gd`, `README.md`
+- `.claude/memory/proto-godot-prova.md`, `reports/proto-godot/prologo-{1-arrivo,2-gesto-dario,3-scelta-passaggio}.png`,
+  `reports/proto-godot/{prompt-claude-prova-3d,ricerca-regia-interattiva}.md`
 
 ## Skill consigliate
-- `game-ui-ux` per i pannelli, `game-feel` e `audio-design` per ritocchi alle aree 2 e 3.
+- `game-feel` per il momento del calcio e della ricezione, `game-ui-ux` per i comandi touch del passaggio.
 
 ## Firma
-Claude Code, Fable 5.2, 2026-12-11 01:09. Deleghe Codex oggi: 3 (7 giorni: 55; standard 49, leggero 4, forte 2), falliti 0; in questa sessione 7.
+Claude Code, Fable 5.2, 2026-12-11 17:34. Deleghe Codex oggi: 5 (7 giorni: 57; standard 49, leggero 4, forte 4), falliti 0;
+in questa sessione 0 (nessuna review indipendente del prologo).

@@ -1,39 +1,40 @@
 # Handoff
 
 ## Stato
-Prova Godot (`packages/proto-godot`, ramo locale `proto-godot`, nessun push), commit da `a1adcce` a `d1e7f07`.
-Sessione di sviluppo autonomo: tre miglioramenti provati sul Mac e installati sull'iPhone (lì non visti girare).
-- Gol subito visibile: il difensore scappa con la palla, scritta rossa, pannello in ritardo, tocco subito ignorato.
-- Linea di mira rossa con ✕ quando un difensore respingerebbe il tiro (previsti 6 respinti su 6 nelle prove).
-- Posizione in città salvata quando l'app va in secondo piano; ripresa del salvataggio verificata fra due avvii.
-Dettagli e comandi: `.claude/memory/proto-godot-prova.md`, `packages/proto-godot/README.md`.
+Prova Godot (`packages/proto-godot`, ramo locale `proto-godot`, nessun push), commit da `2834993` a `31c97de`.
+Sessione per aree: 1 (fumetto vettoriale provato e bocciato, tornati i pixel), 2 sensazione di gioco, 3 audio, 4 scene animate.
+Poi Ciro ha detto che l'insieme non gli piaceva: approvata la linea comune «l'illustrazione del titolo detta la regola»
+(tramonto, verde petrolio, cemento caldo, ombre lunghe, figure in pixel). Fatti e installati sull'iPhone: campetto della
+prima fascia (`view/venue.gd`), pannelli verde petrolio, città con la stessa luce. Sul telefono non visti girare.
+Dettagli: `.claude/memory/proto-godot-prova.md`, confronti in `reports/proto-godot/*.png`.
 
 ## Prossimo passo
-Obiettivo dato da Ciro: portare avanti il gioco in tutti i suoi aspetti (grafica, video, audio, meccaniche…).
-1. Aprire la sessione con `reports/proto-godot/prompt-claude-sviluppo-completo.md`: nove aree in ordine, una per sessione.
-2. Prima area: campo e figure nello stile B, con una prova piccola da mostrare sul telefono.
-3. Prima di tutto chiedere a Ciro i riscontri dall'iPhone sulle tre modifiche di oggi e su quelle precedenti.
+1. Chiedere a Ciro i riscontri dall'iPhone su campetto, città e inquadratura più stretta (16 m invece di 19).
+2. Luogo della seconda fascia (giovanili) nella stessa luce; poi una fascia per sessione.
+3. Ombra lunga per gli alberi illustrati della città; spettatori meno squadrati.
+4. Le aree 5–9 del prompt restano in pausa finché l'aspetto non è deciso.
 
 ## Blocchi e domande aperte
-- Un tiro respinto dal difensore deve valere un gol subito? È stato il modo più frequente di prendere gol nelle prove.
-- La prova convince abbastanza da migrare a Godot? Resta senza risposta.
-- Durate nuove (`COUNTER`, `TAP_GUARD_MS` in `scenes/action.gd`): scelte della sessione, mai provate da un giocatore.
-- `SHOT_WILDNESS`, obiettivi, pesi dei rapporti, rimborso unico: ancora da confermare giocando.
-- Nome del gioco provvisorio; `CLAUDE.md` §10 dice ancora "grafica generata dal codice".
-- Somiglianze da rivedere prima di pubblicare: coppa della scena 18, trofeo della 19, motorino e utilitaria.
-- «Una cronista» solo in Godot; `proto-citta` dice «un cronista».
-- «Avanti» non registrato una volta su quattro nelle prove automatiche: probabile difetto della prova (tocco calcolato prima del nuovo impaginato), non verificato.
-- Avvio delle prove senza `SHOTS_PLAN`: la scheda «Come si gioca» blocca la camminata del piano `city`.
-- Parità della simulazione ferma a 9 tracce su 13. `CHANGELOG.md` e `.ai/MAPPA.md` non aggiornati. L'app sul telefono scade dopo 7 giorni.
-- Non committare: `export_presets.cfg`, `sfx.gd.uid`, file estranei (iOS, `progression.json`, ricerche, `founder-*`). Mai `git stash` qui.
-- Review: una review indipendente di Codex sul diff della sessione, due punti corretti e riprovati.
+- La linea comune regge sul telefono? Confermata solo su schermate del Mac.
+- `VIEW_METERS` 16: si vedono abbastanza i difensori? Cambia la leggibilità, non i comandi.
+- Regia a inquadrature: estenderla alle altre 18 scene così, o strati veri con Higgsfield (spesa da preventivare)?
+- Musica sintetizzata dal codice: va bene o servono brani a pagamento (spesa da confermare)?
+- Tuffo del portiere a figura ruotata o fotogrammi pixel veri; durata di fermo-immagine ed esultanza.
+- Regolatori di accessibilità (scossa, lampi) rimandati all'area 8.
+- Restano aperte dall'handoff precedente: tiro respinto = gol subito, migrazione a Godot, `SHOT_WILDNESS`, nome del gioco.
+- La prova `match` ha fallito una volta girando insieme a una review (indice su lista vuota in `test/shots.gd:425`), poi tre volte pulita.
+- Avviso Godot «resources still in use at exit» in alcune prove: solo alla chiusura, non risolto.
+- `reports/proto-godot/ripresa-presentazione.mp4` (16 MB) non versionata; `CHANGELOG.md` e `.ai/MAPPA.md` non aggiornati.
+- Non committare: `export_presets.cfg`, `sfx.gd.uid`, file estranei. Mai `git stash` qui. L'app sul telefono scade dopo 7 giorni.
+- Review: una review indipendente di Codex per blocco (7 in tutto), punti reali corretti e riprovati.
 
 ## File toccati
-- `packages/proto-godot/`: `scenes/action.gd`, `scenes/city.gd`, `game.gd`, `sfx.gd`, `text.gd`, `test/shots.gd`, `README.md`
-- `.claude/memory/proto-godot-prova.md`, `reports/proto-godot/prompt-claude-sviluppo-completo.md` (nuovo)
+- `packages/proto-godot/`: `scenes/{action,city,story,title,intro}.gd`, `view/venue.gd` (nuovo), `ui/art_cam.gd` (nuovo),
+  `ui/pal.gd`, `sfx.gd`, `game.gd`, `text.gd`, `tools/make-music.ts` (nuovo), `assets/music/`, `test/shots.gd`, `README.md`
+- `ASSETS.md`, `.claude/memory/proto-godot-prova.md`, `reports/proto-godot/{fotogramma-bersaglio,citta-linea-comune}.png`
 
 ## Skill consigliate
-- `game-feel` per figure e movimento, `audio-design` per musica e suoni, `game-ui-ux` per HUD e schede, `rpg` per difficoltà ed economia.
+- `game-ui-ux` per i pannelli, `game-feel` e `audio-design` per ritocchi alle aree 2 e 3.
 
 ## Firma
-Claude Code, Fable 5.2, 2026-12-10 17:33. Deleghe Codex oggi: 18 (7 giorni: 56; standard 46, leggero 8, forte 2), falliti 0; in questa sessione 1.
+Claude Code, Fable 5.2, 2026-12-11 01:09. Deleghe Codex oggi: 3 (7 giorni: 55; standard 49, leggero 4, forte 2), falliti 0; in questa sessione 7.

@@ -2,13 +2,15 @@
 
 ## In corso
 <!-- max 3 -->
-- [ ] Prova Godot: riscontri di Ciro dall'iPhone su città illustrata, prologo, obiettivi, rapporti e precisione del tiro; decisione se migrare (2026-12-10)
+- [ ] Prova Godot: riscontri di Ciro dall'iPhone su campetto al tramonto, città, inquadratura a 16 m, audio, apertura; poi obiettivi, rapporti, tiro; decisione se migrare (2026-12-11)
 - [ ] Prototipo città: test con utenti veri sulla prima versione completa (distribuzione, protocollo, misure); riscontri solo riportati in `reports/proto-citta/` (2026-12-06)
 - [ ] Prototipo città: riscontri di Ciro dall'iPhone sulle 19 scene (testi in `reports/proto-citta/testi-scene.md`, nome "Tino Moscardi", ricarica a metà scena) (2026-12-10)
 
 ## Prossimi
 <!-- l'ordine è la priorità -->
-- [ ] Prova Godot: sviluppo completo per aree con `reports/proto-godot/prompt-claude-sviluppo-completo.md`, prima area campo e figure nello stile B (2026-12-10)
+- [ ] Prova Godot: linea visiva comune, luoghi delle fasce 2–5 nella luce del campetto (uno per sessione), ombre degli alberi, spettatori (2026-12-11)
+- [ ] Prova Godot: decidere regia delle altre 18 scene (gratis) o strati Higgsfield (preventivo), musica sintetizzata o a pagamento, tuffo del portiere (2026-12-11)
+- [ ] Prova Godot: aree 5–9 del prompt (meccaniche, progressione, città e narrativa, interfaccia, solidità), dopo la decisione sull'aspetto (2026-12-11)
 - [ ] Prova Godot: decidere se il tiro respinto vale un gol subito; confermare sul telefono contropiede visibile e mira rossa (2026-12-10)
 - [ ] Prova Godot: misurare la difficoltà dei livelli oltre il primo con abilità realistiche (2026-12-10)
 - [ ] Prova Godot: portare il finale «Che calciatore sei stato»; nome vero del gioco al posto di «OUTSTANDING» (2026-12-10)
@@ -53,6 +55,8 @@
 
 ## Fatti
 <!-- ultimi 10; i più vecchi restano in git -->
+- [x] Prova Godot: linea visiva comune approvata; campetto al tramonto per la prima fascia, pannelli verde petrolio, città nella stessa luce (2026-12-11)
+- [x] Prova Godot: aree 2–4 (impatto del tiro, tuffo, esultanza; musica, brusio, canali audio; apertura animata e regia della scena del campetto) (2026-12-11)
 - [x] Prova Godot: gol subito visibile in campo, mira rossa sul tiro coperto, posizione in città salvata in pausa, ripresa del salvataggio verificata fra due avvii (2026-12-10)
 - [x] Prova Godot: 19 scene di trama illustrate, schermata iniziale, prologo, scheda «Come si gioca», città e interfaccia nello stile fumetto, obiettivi di tappa, rapporti che pesano, correzioni della review (2026-12-10)
 - [x] Prova Godot: carriera intera (19 tappe, avversari, oggetti, salvataggio), comandi a pulsanti, compagno che si smarca, città ridisegnata, proporzioni reali, suoni; installata su iPhone (2026-12-10)
@@ -61,5 +65,3 @@
 - [x] Prototipo città: prima prova di Ciro su iPhone, riscontri in `reports/proto-citta/riscontri-2026-12-06.md` (2026-12-06)
 - [x] Prototipo città: prima versione completa B1–B7 (carriera, città, allenamento, oggetti visibili, scala e finale, titolo, salvataggi, offline, rifinitura) (2026-12-06)
 - [x] Prototipo città: tappe 2b e 2c (sfida e proposta) (2026-12-06)
-- [x] Prototipo città tappa 2a: compagno che tira, richiamo, attribuzione di gol e assist, segnale nella scena, sonde sui cinque scenari (2026-12-04)
-- [x] Prototipo città: spec della tappa 2 (sfida con assist e proposta) e piano della 2a (2026-12-03)

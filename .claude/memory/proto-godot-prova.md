@@ -111,7 +111,9 @@ di migrare non è presa: dipende dalla sua prova su iPhone.
   caldo, sole basso con ombre lunghe; figure sempre in pixel. Fotogramma bersaglio: partita della
   prima fascia in `view/venue.gd` (cielo, case, muretto, rete, cemento), pannelli verde petrolio in
   `ui/pal.gd`, `VIEW_METERS` da 19 a 16 (figure più grandi). Fasce successive ancora col prato
-  vecchio; città non ancora adeguata. In attesa del giudizio di Ciro prima di estendere.
+  vecchio. Ciro ha confermato la linea il 2026-12-11; città adeguata lo stesso giorno (tinta calda
+  in `DAY`/`EVENING`, orizzonte con `Venue.draw_skyline`, terreno oliva e pietra calda, ombre lunghe
+  di figure, lampioni e case). Restano: luoghi delle fasce 2-5, alberi illustrati senza ombra lunga.
 - Le prove `SHOTS_PLAN` scrivono su `user://career-test.json`, non sulla carriera vera del Mac.
   Chiusura e riapertura: `SHOTS_PLAN=resume_close` poi `SHOTS_PLAN=resume_open` (due avvii distinti).
 - Mai `git stash` in questa repository per un confronto: porta via anche `export_presets.cfg` e i

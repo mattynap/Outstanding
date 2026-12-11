@@ -24,9 +24,9 @@ const DT := 1.0 / 60.0
 const WORLD_W := CityMap.WIDTH * PPM
 const WORLD_H := SKY + CityMap.HEIGHT * PPM * TILT
 
-const GRASS := 0x3c8a45
-const GRASS_DARK := 0x347c3d
-const ROAD := 0x55505f
+const GRASS := 0x6e9150
+const GRASS_DARK := 0x628445
+const ROAD := 0x5c4d57
 const ROAD_LINE := 0xd8d2c4
 const STYLE := {
 	"home": {"wall": 0xb89a7a, "roof": 0x6e4a3a, "door": 0x4a3226},
@@ -43,8 +43,9 @@ const LAMPS := [
 	Vector2(19, 6), Vector2(25, 13), Vector2(19, 24), Vector2(25, 33), Vector2(19, 44),
 	Vector2(25, 50), Vector2(8, 17), Vector2(36, 23), Vector2(8, 37), Vector2(36, 43),
 ]
-const DAY := Color.WHITE
-const EVENING := Color(0.5, 0.52, 0.78)
+## L'ora della città è quella dell'illustrazione del titolo: sole basso, luce calda.
+const DAY := Color(1.0, 0.91, 0.8)
+const EVENING := Color(0.6, 0.5, 0.74)
 ## Secondi per passare dal giorno alla sera e viceversa.
 const DUSK_S := 14.0
 const DAYLIGHT_S := 12.0
@@ -164,7 +165,7 @@ func _build_world() -> void:
 	player = Node2D.new()
 	player.draw.connect(
 		func() -> void:
-			Pal.fill_ellipse(player, Vector2.ZERO, 13 * SPRITE, 4 * SPRITE, Color(0, 0, 0, 0.28))
+			_long_shadow(player, 31.0 * SPRITE, 9 * SPRITE)
 	)
 	sprite = Animator.make_sprite(load("res://assets/kit_player.png"))
 	sprite.scale = Vector2(SPRITE, SPRITE)
@@ -239,7 +240,7 @@ func _build_walkers() -> void:
 		var node := Node2D.new()
 		node.draw.connect(
 			func() -> void:
-				Pal.fill_ellipse(node, Vector2.ZERO, 13 * SPRITE, 4 * SPRITE, Color(0, 0, 0, 0.28))
+				_long_shadow(node, 31.0 * SPRITE, 9 * SPRITE)
 		)
 		var kit: String = WALKER_KITS[i % WALKER_KITS.size()]
 		var body := Animator.make_sprite(load("res://assets/%s.png" % kit))
@@ -349,8 +350,16 @@ func _set_night(v: float, tint: CanvasModulate) -> void:
 		g.modulate.a = on
 
 
+## Ombra lunga verso chi guarda: il sole è basso dietro le case, come al campetto.
+func _long_shadow(n: Node2D, height: float, width: float) -> void:
+	var length := height * Venue.SHADOW_LEN
+	n.draw_set_transform(Vector2.ZERO, Venue.SHADOW_DIR.angle())
+	Pal.fill_ellipse(n, Vector2(length * 0.46, 0), length, width, Venue.SHADOW)
+	n.draw_set_transform(Vector2.ZERO)
+
+
 func _draw_lamp(lamp: Node2D) -> void:
-	Pal.fill_ellipse(lamp, Vector2.ZERO, 12, 5, Color(0, 0, 0, 0.22))
+	_long_shadow(lamp, 70.0, 4.0)
 	# Lampione di 3,5 m.
 	var top := -3.5 * RISE
 	lamp.draw_rect(Rect2(-2, top, 4, -top), Pal.INK)
@@ -408,7 +417,7 @@ func _build_hud() -> void:
 
 	hint_label = Pal.wrapped(T.WALK_HINT, 14, Color.WHITE)
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint_label.add_theme_stylebox_override("normal", Pal.box(Color(Pal.INK, 0.8)))
+	hint_label.add_theme_stylebox_override("normal", Pal.box(Color(Pal.PANEL, 0.92)))
 	_dock_bottom(hint_label, 16, 24 + safe.bottom)
 	hint_label.hide()
 	hud.add_child(hint_label)
@@ -868,23 +877,10 @@ static func _paved(p: Vector2) -> bool:
 func _draw_ground(g: Node2D) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
-	# Orizzonte: tetti e chiome lontane dietro una siepe.
-	g.draw_rect(Rect2(0, 0, WORLD_W, SKY), Pal.rgb(0x8fc7e8))
-	var x := -10.0
-	while x < WORLD_W:
-		var w := rng.randf_range(34, 70)
-		var h := rng.randf_range(26, 74)
-		if rng.randf() < 0.45:
-			Pal.fill_ellipse(g, Vector2(x + w / 2, SKY - h * 0.45), w, h * 0.9, Pal.rgb(0x2f6b3c))
-		else:
-			var tone: int = [0xc9b9a6, 0xb7c0c9, 0xd8c7a0, 0xbfa9b8][rng.randi() % 4]
-			g.draw_rect(Rect2(x, SKY - h, w, h), Pal.rgb(tone))
-			g.draw_rect(Rect2(x - 2, SKY - h - 6, w + 4, 8), Pal.shade(tone, 0.6))
-			for k in int(w / 16):
-				g.draw_rect(Rect2(x + 6 + k * 16, SKY - h + 10, 7, 9), Pal.rgb(0x5d7f96))
-		x += w + rng.randf_range(-6, 10)
-	g.draw_rect(Rect2(0, SKY - 12, WORLD_W, 12), Pal.rgb(0x245a30))
-	g.draw_rect(Rect2(0, SKY - 12, WORLD_W, 3), Pal.rgb(0x2f7340))
+	# Orizzonte: lo stesso tramonto del campetto, dietro una siepe.
+	Venue.draw_skyline(g, 0.0, WORLD_W, SKY, 20.0)
+	g.draw_rect(Rect2(0, SKY - 12, WORLD_W, 12), Pal.rgb(0x3f6a3a))
+	g.draw_rect(Rect2(0, SKY - 12, WORLD_W, 3), Pal.rgb(0x5a8a48))
 
 	g.draw_rect(Rect2(0, SKY, WORLD_W, WORLD_H - SKY), Pal.rgb(GRASS))
 	g.draw_rect(Rect2(0, WORLD_H, WORLD_W, GROUND), Pal.rgb(GRASS_DARK))
@@ -911,8 +907,8 @@ func _draw_ground(g: Node2D) -> void:
 			g.draw_rect(Rect2(at.x, at.y - 10, 4, 4), Pal.rgb(0xe0a020))
 
 	# Vialetti di pietra dalla porta di ogni luogo al marciapiede.
-	var stone := Pal.rgb(0xcbbf9f)
-	var stone_dark := Pal.rgb(0xa99c7c)
+	var stone := Pal.rgb(0xd8bf98)
+	var stone_dark := Pal.rgb(0xa88c6c)
 	for place: Dictionary in CityMap.PLACES:
 		var door := CityMap.door(place)
 		var edge: float = 20.0 - SIDEWALK if door.x < 22.0 else 24.0 + SIDEWALK
@@ -930,21 +926,34 @@ func _draw_ground(g: Node2D) -> void:
 
 	# Marciapiedi con cordolo, poi l'asfalto.
 	for r: Rect2 in CityMap.ROADS:
-		g.draw_rect(_box(r.grow(SIDEWALK)), Pal.rgb(0xb9b3a6))
+		g.draw_rect(_box(r.grow(SIDEWALK)), Pal.rgb(0xd0b592))
 	for r: Rect2 in CityMap.ROADS:
 		var walk := r.grow(SIDEWALK)
 		var vertical := r.size.y > r.size.x
 		var d := 0.0
 		while d < (walk.size.y if vertical else walk.size.x):
 			if vertical:
-				g.draw_rect(_box(Rect2(walk.position.x, walk.position.y + d, walk.size.x, 0.08)), Pal.rgb(0x9c968a))
+				g.draw_rect(_box(Rect2(walk.position.x, walk.position.y + d, walk.size.x, 0.08)), Pal.rgb(0xa88c6c))
 			else:
-				g.draw_rect(_box(Rect2(walk.position.x + d, walk.position.y, 0.08, walk.size.y)), Pal.rgb(0x9c968a))
+				g.draw_rect(_box(Rect2(walk.position.x + d, walk.position.y, 0.08, walk.size.y)), Pal.rgb(0xa88c6c))
 			d += 1.3
 	for r: Rect2 in CityMap.ROADS:
-		g.draw_rect(_box(r.grow(0.18)), Pal.rgb(0x7d7868))
+		g.draw_rect(_box(r.grow(0.18)), Pal.rgb(0x7a6455))
 	for r: Rect2 in CityMap.ROADS:
 		g.draw_rect(_box(r), Pal.rgb(ROAD))
+	# Ombre delle case sul terreno davanti.
+	for p: Dictionary in CityMap.PLACES:
+		if p.wall > 0.0:
+			var left := wx(p.rect.position.x)
+			var right := left + wx(p.rect.size.x)
+			var base := wy(p.rect.position.y)
+			var reach: Vector2 = Venue.SHADOW_DIR * p.wall * RISE * 0.6
+			g.draw_colored_polygon(
+				PackedVector2Array([
+					Vector2(left, base), Vector2(right, base), Vector2(right, base) + reach, Vector2(left, base) + reach
+				]),
+				Venue.SHADOW
+			)
 	var line := Pal.rgb(ROAD_LINE, 0.8)
 	for r: Rect2 in CityMap.ROADS:
 		var vertical := r.size.y > r.size.x
@@ -1136,7 +1145,7 @@ func _draw_place(n: Node2D, p: Dictionary) -> void:
 	var door_h := minf(DOOR_M.y * RISE, rise - 14)
 	var door_w := DOOR_M.x * PPM
 	var door := Rect2(cx - door_w / 2, base - door_h, door_w, door_h)
-	n.draw_rect(Rect2(cx - door_w / 2 - 6, base - 3, door_w + 12, 5), Pal.rgb(0xb9b3a6))
+	n.draw_rect(Rect2(cx - door_w / 2 - 6, base - 3, door_w + 12, 5), Pal.rgb(0xd0b592))
 	n.draw_rect(door, Pal.rgb(s.door))
 	n.draw_rect(Rect2(cx - door_w / 2 + 4, base - door_h + 4, door_w - 8, door_h * 0.4), Pal.shade(s.door, 1.35))
 	n.draw_rect(Rect2(cx + door_w / 2 - 8, base - door_h * 0.45, 3, 3), Pal.ACCENT)
@@ -1193,8 +1202,8 @@ func _draw_glow(g: Node2D, n: Node2D, p: Dictionary) -> void:
 
 func _draw_tree(t: Node2D) -> void:
 	# Disegnato su una griglia di 64 pixel d'altezza: la scala lo porta a circa 4,5 m.
+	_long_shadow(t, 80.0, 48.0)
 	t.draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.7, 1.7))
-	Pal.fill_ellipse(t, Vector2(6, 0), 40, 13, Color(0, 0, 0, 0.22))
 	t.draw_rect(Rect2(-4, -22, 8, 22), Pal.rgb(0x6b4a2f))
 	t.draw_rect(Rect2(-4, -22, 3, 22), Pal.rgb(0x86603f))
 	if int(t.position.x + t.position.y) % 3 == 0:

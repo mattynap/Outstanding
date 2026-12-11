@@ -471,7 +471,7 @@ func _make_theme() -> Theme:
 	t.default_font_size = 16
 	t.set_color("font_color", "Label", Pal.TEXT)
 	t.set_constant("line_spacing", "Label", 4)
-	t.set_stylebox("panel", "PanelContainer", Pal.box(Pal.INK))
+	t.set_stylebox("panel", "PanelContainer", Pal.box(Pal.PANEL))
 	t.set_stylebox("normal", "Button", Pal.box(Pal.RAISED, Pal.LINE, 4, 12))
 	t.set_stylebox("hover", "Button", Pal.box(Pal.RAISED, Pal.LINE, 4, 12))
 	t.set_stylebox("pressed", "Button", Pal.box(Pal.PANEL, Pal.LINE, 4, 12))

@@ -290,7 +290,7 @@ func _build_field() -> void:
 	for body: String in BODIES:
 		var key: String = TEXTURES["def" if body.begins_with("def") else body]
 		var s := Animator.make_sprite(load("res://assets/%s.png" % key))
-		if venue == "street":
+		if Venue.sunlit(venue):
 			s.modulate = Venue.FIGURE_TINT
 		sprites[body] = s
 		sorted.add_child(s)
@@ -1061,7 +1061,7 @@ func _field_line(points: Array) -> void:
 	var pts := PackedVector2Array()
 	for p: Vector2 in points:
 		pts.append(fs(p))
-	if venue == "street":
+	if Venue.sunlit(venue):
 		pitch.draw_polyline(pts, Pal.rgb(Venue.PAINT, 0.8), maxf(2.0, px * 0.14))
 	else:
 		pitch.draw_polyline(pts, Pal.rgb(FIELD_LINE, 0.85), 2.0)
@@ -1071,14 +1071,19 @@ func _draw_pitch() -> void:
 	var f: Dictionary = params.field
 	var hw: float = f.halfWidth
 	var line: float = f.goalLineY
-	if venue == "street":
+	if Venue.sunlit(venue):
 		var x0 := fs(Vector2(-hw - 40, 0)).x
 		var x1 := fs(Vector2(hw + 40, 0)).x
 		var foot := fs(Vector2(0, line + Venue.WALL_AT)).y
 		var top := foot - Venue.WALL_H * px
-		Venue.draw_skyline(pitch, x0, x1, top, px)
-		Venue.draw_street_ground(pitch, fs, px, hw, line)
-		Venue.draw_wall(pitch, x0, x1, top, foot, px)
+		if venue == "street":
+			Venue.draw_skyline(pitch, x0, x1, top, px)
+			Venue.draw_street_ground(pitch, fs, px, hw, line)
+			Venue.draw_wall(pitch, x0, x1, top, foot, px)
+		else:
+			Venue.draw_youth_backdrop(pitch, x0, x1, top, px)
+			Venue.draw_youth_ground(pitch, fs, px, hw, line)
+			Venue.draw_club_wall(pitch, x0, x1, top, foot, px)
 		# Ombre lunghe dei pali verso chi guarda.
 		var reach := Venue.SHADOW_DIR * GOAL_HEIGHT * px * Venue.SHADOW_LEN
 		var gl := fs(Vector2(-f.goalHalfWidth, line))
@@ -1171,7 +1176,7 @@ func _seat_fans() -> void:
 func _draw_crowd() -> void:
 	var line: float = params.field.goalLineY
 	var now := float(Time.get_ticks_msec())
-	if venue == "street":
+	if Venue.sunlit(venue):
 		_draw_neighbours(line, now)
 		return
 	var a := fs(Vector2(-14, line + 12.0))
@@ -1209,7 +1214,10 @@ func _draw_neighbours(line: float, now: float) -> void:
 		Venue.draw_neighbour(crowd, at, u, f.shirt, f.skin, f.hair, cheering)
 	var x0 := fs(Vector2(-60, 0)).x
 	var x1 := fs(Vector2(60, 0)).x
-	Venue.draw_fence(crowd, x0, x1, top - Venue.FENCE_H * px, top, px)
+	if venue == "street":
+		Venue.draw_fence(crowd, x0, x1, top - Venue.FENCE_H * px, top, px)
+	else:
+		Venue.draw_ball_stop(crowd, fs(Vector2(-Venue.STOP_HALF, 0)).x, fs(Vector2(Venue.STOP_HALF, 0)).x, top, px)
 	# Il muretto copre le gambe di chi guarda.
 	var cap := maxf(3.0, roundf(px * 0.16))
 	crowd.draw_rect(Rect2(x0, top - 1, x1 - x0, cap + 2), Pal.INK)
@@ -1225,7 +1233,7 @@ func _draw_goal_frame() -> void:
 	var l := fs(Vector2(-f.goalHalfWidth, f.goalLineY))
 	var r := fs(Vector2(f.goalHalfWidth, f.goalLineY))
 	var w := maxf(3.0, roundf(px * 0.16))
-	for pass_: Array in [[1.0, Pal.INK], [0.0, Pal.rgb(Venue.POST if venue == "street" else POST)]]:
+	for pass_: Array in [[1.0, Pal.INK], [0.0, Pal.rgb(Venue.POST if Venue.sunlit(venue) else POST)]]:
 		var o: float = pass_[0]
 		var color: Color = pass_[1]
 		goal_frame.draw_rect(Rect2(l.x - w / 2 - o, l.y - h - o, w + 2 * o, h + 2 * o), color)
@@ -1234,7 +1242,7 @@ func _draw_goal_frame() -> void:
 
 
 func _draw_shadows() -> void:
-	if venue == "street":
+	if Venue.sunlit(venue):
 		# Sole basso dietro la porta: ombre lunghe verso chi guarda.
 		var length := FIGURE_PX * sprite_k * Venue.SHADOW_LEN
 		var dir := Venue.SHADOW_DIR.normalized()

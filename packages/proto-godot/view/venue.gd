@@ -1,7 +1,7 @@
 class_name Venue
 extends RefCounted
 ## Il luogo della partita. Colori e luce vengono dall'illustrazione del titolo: tramonto arancio,
-## cielo verde petrolio, cemento caldo. Per ora esiste solo il campetto di quartiere (prima fascia).
+## cielo verde petrolio, cemento caldo. Prima fascia: campetto di quartiere. Seconda: campo delle giovanili.
 
 const SKY_TOP := 0x1d5550
 const SKY_MID := 0xe8853a
@@ -29,6 +29,20 @@ const SHADOW := Color(0.2, 0.09, 0.22, 0.36)
 const FIGURE_TINT := Color(1.0, 0.93, 0.84)
 const POST := 0xe9d9bd
 const RUST := 0xa85a36
+## Campo delle giovanili: erba secca nella luce arancio, terra battuta dove si gioca di più.
+const TURF_A := 0x84a04a
+const TURF_B := 0x789444
+const TURF_OUT := 0x66743c
+const EARTH := 0xb98c5c
+const CLUB_WALL := 0xe6d5b6
+const PINE := 0x1c4640
+const PINE_LIT := 0x3a7a5a
+const TRUNK := 0x3a2a30
+const ROOF := 0xb65a4a
+const PYLON := 0x4a4450
+## Rete parapalloni dietro la porta: mezza larghezza e altezza sopra il muretto (metri).
+const STOP_HALF := 8.0
+const STOP_H := 4.2
 ## Il muretto dietro la porta: distanza dalla linea di fondo, altezza, rete sopra (metri).
 const WALL_AT := 2.4
 const WALL_H := 1.3
@@ -39,7 +53,12 @@ const SHADOW_LEN := 1.25
 
 
 static func kind(tier: int) -> String:
-	return "street" if tier == 0 else "grass"
+	return "street" if tier == 0 else ("youth" if tier == 1 else "grass")
+
+
+## I luoghi già portati nella luce del tramonto: ombre lunghe, figure tinte, righe color gesso.
+static func sunlit(venue: String) -> bool:
+	return venue != "grass"
 
 
 static func _quad(ci: CanvasItem, a: Vector2, b: Vector2, top: Color, bottom: Color) -> void:
@@ -160,7 +179,11 @@ static func draw_street_ground(ci: CanvasItem, fs: Callable, px: float, hw: floa
 		var p: Vector2 = fs.call(Vector2(side * (hw + rng.randf_range(0.1, 1.4)), rng.randf_range(-9, line)))
 		var w := roundf(rng.randf_range(0.12, 0.3) * px)
 		ci.draw_rect(Rect2(p.x, p.y - w, w, w * 1.6), Pal.rgb(WEED, 0.9))
-	# Luce radente: calda vicino alla porta, in ombra verso chi guarda.
+	_draw_low_sun(ci, fs, hw, line)
+
+
+## Luce radente: calda vicino alla porta, in ombra verso chi guarda; più l'ombra del muretto.
+static func _draw_low_sun(ci: CanvasItem, fs: Callable, hw: float, line: float) -> void:
 	var t: Vector2 = fs.call(Vector2(-hw - 40, line + WALL_AT))
 	var m: Vector2 = fs.call(Vector2(hw + 40, line - 14))
 	var e: Vector2 = fs.call(Vector2(hw + 40, -30))
@@ -220,3 +243,127 @@ static func draw_neighbour(ci: CanvasItem, at: Vector2, u: float, shirt: int, sk
 	var arm_h := 7 * u if up else 3 * u
 	for side: float in [-1.0, 1.0]:
 		ci.draw_rect(Rect2(p.x + side * 6 * u - u, arm_y, 2 * u, arm_h), Pal.rgb(skin))
+
+
+## Cielo e case come al campetto, più quello che sta attorno a un campo di società: pini a
+## ombrello, gli spogliatoi, due torri faro ancora spente.
+static func draw_youth_backdrop(ci: CanvasItem, x0: float, x1: float, base: float, px: float) -> void:
+	draw_skyline(ci, x0, x1, base, px)
+	var one := maxf(1.0, roundf(px / 12.0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	var hut := Rect2(roundf(4.6 * px), roundf(base - 2.7 * px), roundf(7.6 * px), roundf(2.7 * px))
+	var x := x0 + rng.randf_range(0.5, 3.0) * px
+	while x < x1:
+		var h := roundf(rng.randf_range(3.6, 5.6) * px)
+		var w := roundf(rng.randf_range(3.0, 4.4) * px)
+		# Niente pini davanti al sole né dietro gli spogliatoi.
+		if absf(x + 6.5 * px) > 3.2 * px and (x < hut.position.x - 1.5 * px or x > hut.end.x + 1.5 * px):
+			var tw := maxf(2.0, roundf(0.22 * px))
+			ci.draw_rect(Rect2(roundf(x) - tw / 2 - one, base - h, tw + 2 * one, h), Pal.INK)
+			ci.draw_rect(Rect2(roundf(x) - tw / 2, base - h, tw, h), Pal.rgb(TRUNK))
+			var c := Vector2(roundf(x), base - h)
+			Pal.fill_ellipse(ci, c, w + 2 * one, w * 0.42 + 2 * one, Pal.INK)
+			Pal.fill_ellipse(ci, c, w, w * 0.42, Pal.rgb(PINE))
+			Pal.fill_ellipse(ci, c + Vector2(-0.16 * w, -0.06 * w), w * 0.6, w * 0.2, Pal.rgb(PINE_LIT))
+		x += rng.randf_range(3.4, 6.5) * px
+	# Spogliatoi: muro chiaro con la fascia verde, tetto di tegole, una porta e finestre alte.
+	ci.draw_rect(hut.grow(one), Pal.INK)
+	ci.draw_rect(hut, Pal.rgb(CLUB_WALL))
+	ci.draw_rect(Rect2(hut.position.x, hut.end.y - roundf(0.9 * px), hut.size.x, roundf(0.9 * px)), Pal.rgb(SHUTTER))
+	ci.draw_rect(Rect2(hut.end.x - roundf(1.6 * px), hut.position.y, roundf(1.6 * px), hut.size.y), Pal.rgb(0x3a1c40, 0.22))
+	var eave := roundf(0.55 * px)
+	ci.draw_rect(Rect2(hut.position.x - 0.3 * px - one, hut.position.y - eave - one, hut.size.x + 0.6 * px + 2 * one, eave + 2 * one), Pal.INK)
+	ci.draw_rect(Rect2(hut.position.x - 0.3 * px, hut.position.y - eave, hut.size.x + 0.6 * px, eave), Pal.rgb(ROOF))
+	ci.draw_rect(Rect2(hut.position.x - 0.3 * px, hut.position.y - eave, hut.size.x + 0.6 * px, 2 * one), Pal.shade(ROOF, 1.25))
+	var door := Rect2(hut.position.x + roundf(1.0 * px), hut.end.y - roundf(1.9 * px), roundf(1.0 * px), roundf(1.9 * px))
+	ci.draw_rect(door.grow(one), Pal.INK)
+	ci.draw_rect(door, Pal.rgb(WINDOW_LIT))
+	for k in 4:
+		var win := Rect2(hut.position.x + roundf((2.9 + k * 1.15) * px), hut.position.y + roundf(0.5 * px), roundf(0.7 * px), roundf(0.45 * px))
+		ci.draw_rect(win.grow(one), Pal.INK)
+		ci.draw_rect(win, Pal.rgb(WINDOW_LIT if k == 1 else WINDOW))
+	# Torri faro: spente, il sole basta ancora.
+	for tx: float in [-11.5, 14.5]:
+		var pw := maxf(2.0, roundf(0.2 * px))
+		var top := base - roundf(9.0 * px)
+		var cx := roundf(tx * px)
+		ci.draw_rect(Rect2(cx - pw / 2 - one, top, pw + 2 * one, base - top), Pal.INK)
+		ci.draw_rect(Rect2(cx - pw / 2, top, pw, base - top), Pal.rgb(PYLON))
+		var head := Rect2(cx - roundf(0.9 * px), top - roundf(0.9 * px), roundf(1.8 * px), roundf(0.9 * px))
+		ci.draw_rect(head.grow(one), Pal.INK)
+		ci.draw_rect(head, Pal.rgb(PYLON))
+		for k in 6:
+			var lamp := Rect2(head.position.x + roundf((0.15 + (k % 3) * 0.55) * px), head.position.y + roundf((0.1 + (k / 3) * 0.4) * px), roundf(0.4 * px), roundf(0.28 * px))
+			ci.draw_rect(lamp, Pal.rgb(SUN, 0.85))
+
+
+## Prato a fasce consumato dal sole, terra battuta davanti alla porta e sul dischetto.
+static func draw_youth_ground(ci: CanvasItem, fs: Callable, px: float, hw: float, line: float) -> void:
+	var a: Vector2 = fs.call(Vector2(-hw - 40, line + WALL_AT))
+	var b: Vector2 = fs.call(Vector2(hw + 40, -60))
+	ci.draw_rect(Rect2(a, b - a), Pal.rgb(TURF_OUT))
+	var step := 2.5
+	var y := -10.0
+	var row := 0
+	while y < line:
+		var p: Vector2 = fs.call(Vector2(-hw, minf(y + step, line)))
+		var q: Vector2 = fs.call(Vector2(hw, y))
+		ci.draw_rect(Rect2(p, q - p), Pal.rgb(TURF_A if row % 2 else TURF_B))
+		y += step
+		row += 1
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 17
+	# Terra battuta: fitta davanti alla porta, un po' sul dischetto.
+	for spot: Array in [[Vector2(0, line - 1.5), Vector2(4.0, 1.5), 70], [Vector2(0, line - 11), Vector2(1.6, 1.0), 12]]:
+		for n in int(spot[2]):
+			var c: Vector2 = spot[0] + Vector2(rng.randfn(0.0, 1.0) * spot[1].x * 0.5, rng.randfn(0.0, 1.0) * spot[1].y * 0.5)
+			if absf(c.x) > hw - 0.5 or c.y > line - 0.1:
+				continue
+			var p: Vector2 = fs.call(c)
+			var size := Vector2(roundf(rng.randf_range(0.5, 1.7) * px), roundf(rng.randf_range(0.25, 0.6) * px))
+			ci.draw_rect(Rect2((p - size / 2.0).round(), size), Pal.rgb(EARTH, 0.45))
+	# Ciuffi chiari e scuri: l'erba non è un tappeto.
+	for n in 110:
+		var p: Vector2 = fs.call(Vector2(rng.randf_range(-hw - 3, hw + 3), rng.randf_range(-9, line)))
+		var w := maxf(2.0, roundf(rng.randf_range(0.1, 0.22) * px))
+		ci.draw_rect(Rect2(p.round(), Vector2(w, w)), Pal.rgb(0x3f5a2e if n % 2 else 0xd8d27a, 0.35))
+	_draw_low_sun(ci, fs, hw, line)
+
+
+## Muretto della società: intonaco chiaro e fascia verde, come gli spogliatoi.
+static func draw_club_wall(ci: CanvasItem, x0: float, x1: float, top: float, bottom: float, px: float) -> void:
+	ci.draw_rect(Rect2(x0, top, x1 - x0, bottom - top), Pal.rgb(CLUB_WALL))
+	var band := roundf((bottom - top) * 0.42)
+	ci.draw_rect(Rect2(x0, bottom - band, x1 - x0, band), Pal.rgb(SHUTTER))
+	_quad(ci, Vector2(x0, top), Vector2(x1, bottom), Pal.rgb(WALL_DARK, 0.25), Pal.rgb(0x3a1c40, 0.6))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	for n in 40:
+		var p := Vector2(rng.randf_range(x0, x1), rng.randf_range(top, bottom))
+		var s := Vector2(rng.randf_range(0.3, 1.4), rng.randf_range(0.12, 0.4)) * px
+		ci.draw_rect(Rect2(p, s), Pal.rgb(WALL_DARK, 0.16))
+	var cap := maxf(3.0, roundf(px * 0.16))
+	ci.draw_rect(Rect2(x0, top - 1, x1 - x0, cap + 2), Pal.INK)
+	ci.draw_rect(Rect2(x0, top, x1 - x0, cap), Pal.rgb(WALL_CAP))
+
+
+## Rete parapalloni fra due pali alti, dietro la porta; `bottom` è la cima del muretto.
+static func draw_ball_stop(ci: CanvasItem, xl: float, xr: float, bottom: float, px: float) -> void:
+	var top := bottom - STOP_H * px
+	var mesh := PackedVector2Array()
+	var step := maxf(5.0, px * 0.3)
+	var x := xl
+	while x <= xr:
+		mesh.append_array([Vector2(x, top), Vector2(x, bottom)])
+		x += step
+	var y := top
+	while y <= bottom:
+		mesh.append_array([Vector2(xl, y), Vector2(xr, y)])
+		y += step
+	ci.draw_multiline(mesh, Pal.rgb(0x1c4640, 0.3), 1.0)
+	var w := maxf(2.0, roundf(px * 0.14))
+	for px_x: float in [xl, xr]:
+		ci.draw_rect(Rect2(roundf(px_x) - w / 2 - 1, top - 1, w + 2, bottom - top + 1), Pal.INK)
+		ci.draw_rect(Rect2(roundf(px_x) - w / 2, top, w, bottom - top), Pal.rgb(SHUTTER))
+	ci.draw_line(Vector2(xl, top), Vector2(xr, top), Pal.INK, maxf(2.0, w * 0.6))

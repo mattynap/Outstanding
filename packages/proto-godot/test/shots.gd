@@ -781,6 +781,37 @@ func plan_prologo_salta() -> void:
 	await shot("prologo-salta-fine")
 
 
+## «Salta» premuto mentre un'animazione è a metà: la palla che esce dal cancello e la dissolvenza
+## del giorno dopo non devono continuare nella fase successiva.
+func plan_prologo_salta_presto() -> void:
+	await _prologo()
+	var s := scene()
+	await wait(0.8)
+	await tap(center_of(s.salta_btn))
+	await wait(0.6)
+	s.attori.Protagonista.global_position.z = 3.0
+	await _fino_a("attesa")
+	var partenza := Vector3(1.6, s.RAGGIO_PALLA, -6.0)
+	var t0 := Time.get_ticks_msec()
+	while s.pallone.global_position.distance_to(partenza) > 0.5 and Time.get_ticks_msec() - t0 < 30000:
+		await frames(1)
+	await wait(0.15)
+	await tap(center_of(s.salta_btn))
+	await wait(0.5)
+	var scarto: float = s.pallone.global_position.distance_to(s._ai_piedi(s.attori.Protagonista))
+	print("SALTA con palla in uscita -> ", s.fase, " palla a ", snappedf(scarto, 0.01), " m dai piedi (atteso 0)")
+	await _passa("lello", false)
+	await _fino_a("reazione")
+	print("ESITO dopo il salto ", s.memo)
+	await tap(center_of(s.salta_btn))
+	await frames(3)
+	await tap(center_of(s.salta_btn))
+	await wait(1.0)
+	print("SALTA nella dissolvenza -> ", s.fase, " velo ", s.velo.color.a, " (atteso 0)")
+	var ok: bool = scarto < 0.05 and s.memo.esito == "arrivato" and s.fase == "fine" and s.velo.color.a == 0.0
+	print("SALTA PRESTO OK" if ok else "SALTA PRESTO FALLITO")
+
+
 ## Chiusura prima della scelta (al momento del passaggio) e dopo: due avvii per ciascuna.
 ## SHOTS_STEP: prima_chiudi, prima_riapri, dopo_chiudi, dopo_riapri, ricomincia.
 func plan_prologo_riapri() -> void:

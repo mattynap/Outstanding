@@ -106,4 +106,4 @@ trascinando a sinistra, si lascia e si clicca Passa.
   nell'editor non va rilanciato senza riportarci i valori.
 - Prove senza finestra (logica): `SHOTS_PLAN=prologo` con `SHOTS_STEP=dario|lello|sbagliato|lello_sbagliato`,
   `prologo_salta`, `prologo_riapri` (`SHOTS_STEP=prima_chiudi|prima_riapri|dopo_chiudi|dopo_riapri|ricomincia`),
-  `prologo_ingresso`, `prologo_tasti`, tutte con `--headless`. Con finestra e `SHOTS_DIR` salvano le schermate.
+  `prologo_ingresso`, `prologo_tasti`, `prologo_salta_presto` (deve stampare SALTA PRESTO OK), tutte con `--headless`. Con finestra e `SHOTS_DIR` salvano le schermate.

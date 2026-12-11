@@ -44,6 +44,7 @@ var attori := {}
 var anta: Node3D
 var movimenti := {}
 var cam_tween: Tween
+var liberi: Array[Tween] = []
 var borsa_in_spalla := true
 
 # Partitella di sfondo.
@@ -401,7 +402,7 @@ func gira(chi: String, verso_chi: String) -> void:
 
 
 func cancello(gradi: float, secondi: float) -> void:
-	create_tween().tween_property(anta, "rotation:y", deg_to_rad(gradi), maxf(0.01, secondi)).set_trans(Tween.TRANS_SINE)
+	_tw().tween_property(anta, "rotation:y", deg_to_rad(gradi), maxf(0.01, secondi)).set_trans(Tween.TRANS_SINE)
 
 
 func suono(id: String, db: float) -> void:
@@ -409,7 +410,7 @@ func suono(id: String, db: float) -> void:
 
 
 func schiarisci(secondi: float) -> void:
-	create_tween().tween_property(velo, "color:a", 0.0, secondi)
+	_tw().tween_property(velo, "color:a", 0.0, secondi)
 
 
 ## Il respiro prima della battuta: la timeline si ferma per pausa_dario_s secondi.
@@ -468,7 +469,7 @@ func posa_borsa() -> void:
 	var p: Figure3D = attori.Protagonista
 	p.posa = "posa_borsa"
 	var meta: Node3D = segni.get_node("BorsaRossa_Muretto")
-	var t := create_tween()
+	var t := _tw()
 	t.tween_property(borsa_rossa, "global_transform", meta.global_transform, 0.45).set_trans(Tween.TRANS_SINE)
 	t.tween_interval(0.2)
 	t.tween_callback(func() -> void: p.posa = "fermo")
@@ -483,7 +484,7 @@ func palla_esce() -> void:
 	var arrivo := _ai_piedi(attori.Protagonista)
 	var soglia := Vector3(0.38, RAGGIO_PALLA, 0.0)
 	pallone.global_position = Vector3(1.6, RAGGIO_PALLA, -6.0)
-	var t := create_tween()
+	var t := _tw()
 	t.tween_property(pallone, "global_position", soglia, 0.55)
 	t.tween_property(pallone, "global_position", arrivo, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	t.tween_callback(func() -> void: Sfx.play("thud", -6.0))
@@ -496,7 +497,7 @@ func palla_a(chi: String, secondi: float) -> void:
 	var f: Figure3D = attori[chi]
 	palla_di = null
 	Sfx.play("kick", -6.0)
-	var t := create_tween()
+	var t := _tw()
 	t.tween_interval(0.14)
 	t.tween_property(pallone, "global_position", _ai_piedi(f), secondi).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	t.tween_callback(func() -> void: palla_di = f)
@@ -527,11 +528,23 @@ func _dopo_regia(naturale: bool) -> void:
 			_entra_fine()
 
 
+## Le animazioni di scena passano da qui: «Salta» deve poterle fermare, altrimenti finiscono
+## nella fase successiva (il velo che torna nero sul menu finale).
+func _tw() -> Tween:
+	liberi = liberi.filter(func(t: Tween) -> bool: return t.is_valid())
+	var t := create_tween()
+	liberi.append(t)
+	return t
+
+
 func _ferma_movimenti() -> void:
 	for t: Tween in movimenti.values():
 		if t:
 			t.kill()
 	movimenti.clear()
+	for t: Tween in liberi:
+		t.kill()
+	liberi.clear()
 	if cam_tween:
 		cam_tween.kill()
 
@@ -725,7 +738,7 @@ func _avvia_domani() -> void:
 	var ramo := "%s_%s" % [memo.voluto, memo.esito]
 	regia.stop()
 	_ferma_movimenti()
-	var t := create_tween()
+	var t := _tw()
 	t.tween_property(velo, "color:a", 1.0, 0.35)
 	t.tween_property(cartello, "modulate:a", 1.0, 0.25)
 	t.tween_interval(1.1)

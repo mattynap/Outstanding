@@ -132,3 +132,10 @@ di migrare non è presa: dipende dalla sua prova su iPhone.
   dopo. La scena è generata da `tools/make-prologo.gd`, che la riscrive: non rilanciarlo dopo
   modifiche fatte da Ciro nell'editor. Le prove contano il tempo vero, non i fotogrammi: con
   `--headless` i fotogrammi corrono senza limite. Provato solo sul Mac, non su iPhone.
+- Seconda fascia (2026-12-11): campo delle giovanili in `view/venue.gd` (`kind` = "youth": prato secco,
+  terra battuta davanti alla porta, pini, spogliatoi, torri faro, rete parapalloni). `Venue.sunlit()`
+  dice quali luoghi hanno già luce del tramonto, ombre lunghe e righe color gesso; le fasce 3–5 sono
+  ancora sul prato vecchio. Scelta della sessione, non ancora vista da Ciro sul telefono.
+- Review indipendente del prologo (Codex, 2026-12-11): «Salta» non fermava i tween di scena; saltando
+  nella dissolvenza del giorno dopo restava il velo nero sul menu finale. Ora i tween di scena passano
+  da `_tw()` in `scenes/prologo.gd`. Prova: `SHOTS_PLAN=prologo_salta_presto`.

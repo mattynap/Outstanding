@@ -86,3 +86,24 @@ SHOTS_PLAN=resume_open $G --path packages/proto-godot --resolution 390x844 res:/
 ```
 
 Le prove scrivono su `user://career-test.json`: la carriera di chi gioca sul Mac resta intatta.
+
+## Prologo di prova «Il posto sul muretto»
+
+Scena 3D sperimentale, fuori dalla carriera (stato in `user://prologo.json`). Dal titolo: voce
+«Prova · Il posto sul muretto». Diretta:
+
+```bash
+$G --path packages/proto-godot --resolution 390x844 res://scenes/prologo.tscn
+```
+
+Sul Mac: frecce o WASD per camminare e mirare, Spazio per battute e passaggio; col mouse si mira
+trascinando a sinistra, si lascia e si clicca Passa.
+
+- Regia: `scenes/prologo.tscn`, nodo `Regia` (una traccia di chiamate per animazione), inquadrature
+  sotto `Riprese`, punti di scena sotto `Segni`. Pausa di Dario prima che parli: nodo `Prologo`,
+  Inspector, gruppo Regia, «Pausa Dario S».
+- `tools/make-prologo.gd` ha generato la scena e la riscrive da capo: dopo modifiche a mano
+  nell'editor non va rilanciato senza riportarci i valori.
+- Prove senza finestra (logica): `SHOTS_PLAN=prologo` con `SHOTS_STEP=dario|lello|sbagliato|lello_sbagliato`,
+  `prologo_salta`, `prologo_riapri` (`SHOTS_STEP=prima_chiudi|prima_riapri|dopo_chiudi|dopo_riapri|ricomincia`),
+  `prologo_ingresso`, `prologo_tasti`, tutte con `--headless`. Con finestra e `SHOTS_DIR` salvano le schermate.

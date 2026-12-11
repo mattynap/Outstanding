@@ -1,0 +1,2114 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/prologo.gd" id="1_ahj6u"]
+[ext_resource type="PackedScene" path="res://assets/city/cancello_campetto.glb" id="2_vw4o1"]
+[ext_resource type="Script" path="res://view/figure3d.gd" id="3_g45c3"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_k8opb"]
+sky_top_color = Color(0.11372549, 0.41568628, 0.3647059, 1)
+sky_horizon_color = Color(0.9529412, 0.6039216, 0.27058825, 1)
+sky_curve = 0.07
+ground_bottom_color = Color(0.3529412, 0.22745098, 0.17254902, 1)
+ground_horizon_color = Color(0.8980392, 0.5411765, 0.27058825, 1)
+sun_angle_max = 12.0
+sun_curve = 0.08
+
+[sub_resource type="Sky" id="Sky_5ritq"]
+sky_material = SubResource("ProceduralSkyMaterial_k8opb")
+
+[sub_resource type="Environment" id="Environment_c2km2"]
+background_mode = 2
+sky = SubResource("Sky_5ritq")
+ambient_light_source = 2
+ambient_light_color = Color(0.6627451, 0.6117647, 0.6039216, 1)
+ambient_light_energy = 0.55
+tonemap_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ty3ht"]
+resource_name = "Terra"
+albedo_color = Color(0.56078434, 0.4862745, 0.4117647, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_vexdr"]
+material = SubResource("StandardMaterial3D_ty3ht")
+size = Vector3(400, 0.2, 400)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ai8o0"]
+resource_name = "Asfalto_vicolo"
+albedo_color = Color(0.6392157, 0.57254905, 0.49803922, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_p6cb8"]
+material = SubResource("StandardMaterial3D_ai8o0")
+size = Vector3(7.2, 0.02, 17)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gemq2"]
+resource_name = "Cemento_caldo"
+albedo_color = Color(0.7882353, 0.7176471, 0.61960787, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_35wjf"]
+material = SubResource("StandardMaterial3D_gemq2")
+size = Vector3(15.2, 0.02, 25.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1jqtx"]
+resource_name = "Riga"
+albedo_color = Color(0.9372549, 0.89411765, 0.8117647, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_1u6jl"]
+material = SubResource("StandardMaterial3D_1jqtx")
+size = Vector3(0.09, 0.012, 23.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ja0gt"]
+material = SubResource("StandardMaterial3D_1jqtx")
+size = Vector3(13.2, 0.012, 0.09)
+
+[sub_resource type="BoxMesh" id="BoxMesh_pw4kn"]
+material = SubResource("StandardMaterial3D_1jqtx")
+size = Vector3(0.62, 0.012, 0.09)
+
+[sub_resource type="BoxMesh" id="BoxMesh_on6o2"]
+material = SubResource("StandardMaterial3D_1jqtx")
+size = Vector3(6, 0.012, 0.09)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_n0n08"]
+resource_name = "Muretto"
+albedo_color = Color(0.7372549, 0.68235296, 0.60784316, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_tj2ss"]
+material = SubResource("StandardMaterial3D_n0n08")
+size = Vector3(6.85, 0.95, 0.42)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_q8wlf"]
+resource_name = "Cimasa"
+albedo_color = Color(0.56078434, 0.52156866, 0.4627451, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_ugyj5"]
+material = SubResource("StandardMaterial3D_q8wlf")
+size = Vector3(6.95, 0.07, 0.5)
+
+[sub_resource type="Shader" id="Shader_65hd0"]
+code = "shader_type spatial;
+render_mode cull_disabled, unshaded, depth_draw_never;
+uniform vec4 tinta : source_color = vec4(0.30, 0.22, 0.18, 1.0);
+uniform float passo = 0.11;
+uniform float filo = 0.07;
+varying vec3 mondo;
+void vertex() { mondo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	float u = mondo.x + mondo.z;
+	vec2 g = vec2(u + mondo.y, u - mondo.y) / passo;
+	vec2 f = abs(fract(g) - 0.5);
+	float vicino = min(f.x, f.y);
+	float aa = fwidth(g.x) + fwidth(g.y);
+	float pieno = 1.0 - smoothstep(filo, filo + aa, vicino);
+	// Da lontano i fili non si distinguono più: resta un velo uniforme, senza sfarfallio.
+	float velo = clamp(aa * 1.2, 0.0, 1.0);
+	ALBEDO = tinta.rgb;
+	ALPHA = mix(pieno, filo * 3.2, velo) * 0.85;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_wipjv"]
+resource_name = "Rete"
+render_priority = 0
+shader = SubResource("Shader_65hd0")
+shader_parameter/tinta = null
+shader_parameter/passo = null
+shader_parameter/filo = null
+
+[sub_resource type="QuadMesh" id="QuadMesh_5tcoq"]
+material = SubResource("ShaderMaterial_wipjv")
+size = Vector2(6.81, 1.7)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_j6f7r"]
+resource_name = "Palo_ruggine"
+albedo_color = Color(0.47843137, 0.2901961, 0.21176471, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_t3bqb"]
+material = SubResource("StandardMaterial3D_j6f7r")
+size = Vector3(0.07, 1.75, 0.07)
+
+[sub_resource type="QuadMesh" id="QuadMesh_8vl16"]
+material = SubResource("ShaderMaterial_wipjv")
+size = Vector2(6.81, 1.7)
+
+[sub_resource type="BoxMesh" id="BoxMesh_we3w2"]
+material = SubResource("StandardMaterial3D_n0n08")
+size = Vector3(15.4, 1, 0.3)
+
+[sub_resource type="QuadMesh" id="QuadMesh_bab3g"]
+material = SubResource("ShaderMaterial_wipjv")
+size = Vector2(15.2, 2.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_is874"]
+material = SubResource("StandardMaterial3D_n0n08")
+size = Vector3(0.3, 1, 25.6)
+
+[sub_resource type="QuadMesh" id="QuadMesh_olkb8"]
+material = SubResource("ShaderMaterial_wipjv")
+size = Vector2(25.5, 2.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_yeohb"]
+material = SubResource("StandardMaterial3D_j6f7r")
+size = Vector3(0.07, 2.4, 0.07)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_svp6n"]
+resource_name = "Palo_porta"
+albedo_color = Color(0.9019608, 0.8627451, 0.79607844, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_t2wbq"]
+material = SubResource("StandardMaterial3D_svp6n")
+size = Vector3(0.1, 2, 0.1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_evy61"]
+material = SubResource("StandardMaterial3D_svp6n")
+size = Vector3(3.2, 0.1, 0.1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_fgqgx"]
+material = SubResource("ShaderMaterial_wipjv")
+size = Vector2(3.1, 2)
+
+[sub_resource type="QuadMesh" id="QuadMesh_whsy1"]
+material = SubResource("ShaderMaterial_wipjv")
+size = Vector2(1, 2)
+
+[sub_resource type="QuadMesh" id="QuadMesh_lnu4b"]
+material = SubResource("ShaderMaterial_wipjv")
+size = Vector2(1, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_l5j0r"]
+resource_name = "Intonaco_ocra"
+albedo_color = Color(0.8627451, 0.7176471, 0.46666667, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_ubf40"]
+material = SubResource("StandardMaterial3D_l5j0r")
+size = Vector3(6, 12.5, 27)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_atuqb"]
+resource_name = "Zoccolo"
+albedo_color = Color(0.6431373, 0.5529412, 0.45490196, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_mt16c"]
+material = SubResource("StandardMaterial3D_atuqb")
+size = Vector3(0.12, 1.1, 27)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3fmfv"]
+resource_name = "Finestra"
+albedo_color = Color(0.23137255, 0.22745098, 0.23529412, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_xm4mr"]
+material = SubResource("StandardMaterial3D_3fmfv")
+size = Vector3(0.06, 1.5, 0.9)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_si3xb"]
+resource_name = "Persiana"
+albedo_color = Color(0.18431373, 0.41960785, 0.30980393, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_utpf1"]
+material = SubResource("StandardMaterial3D_si3xb")
+size = Vector3(0.08, 1.5, 0.34)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gpnvg"]
+resource_name = "Soletta"
+albedo_color = Color(0.7254902, 0.6666667, 0.5882353, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_vcgh4"]
+material = SubResource("StandardMaterial3D_gpnvg")
+size = Vector3(0.7, 0.1, 1.9)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6ueg6"]
+resource_name = "Ferro"
+albedo_color = Color(0.21960784, 0.25490198, 0.28627452, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_ojf8k"]
+material = SubResource("StandardMaterial3D_6ueg6")
+size = Vector3(0.04, 0.8, 1.9)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kricy"]
+resource_name = "Panno0"
+albedo_color = Color(0.9254902, 0.9019608, 0.85490197, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_4g2aw"]
+material = SubResource("StandardMaterial3D_kricy")
+size = Vector3(0.04, 0.9, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fdyhn"]
+resource_name = "Panno1"
+albedo_color = Color(0.3647059, 0.49803922, 0.70980394, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_o6alp"]
+material = SubResource("StandardMaterial3D_fdyhn")
+size = Vector3(0.04, 0.9, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xbktx"]
+resource_name = "Panno2"
+albedo_color = Color(0.7882353, 0.43529412, 0.30980393, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_wdjoo"]
+material = SubResource("StandardMaterial3D_xbktx")
+size = Vector3(0.04, 0.9, 0.7)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ygfm5"]
+material = SubResource("StandardMaterial3D_6ueg6")
+size = Vector3(0.02, 0.02, 4.6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_750c6"]
+resource_name = "Intonaco_rosa"
+albedo_color = Color(0.8509804, 0.6039216, 0.47843137, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_x5ggs"]
+material = SubResource("StandardMaterial3D_750c6")
+size = Vector3(6, 10, 15.6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_30dy2"]
+resource_name = "Muro_vicolo"
+albedo_color = Color(0.78039217, 0.6784314, 0.54901963, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_1ypgf"]
+material = SubResource("StandardMaterial3D_30dy2")
+size = Vector3(0.4, 2.6, 15.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_y8st7"]
+material = SubResource("StandardMaterial3D_l5j0r")
+size = Vector3(7, 7, 12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_8qqne"]
+material = SubResource("StandardMaterial3D_750c6")
+size = Vector3(16, 9, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vg8j1"]
+resource_name = "Case_lontane"
+shading_mode = 0
+albedo_color = Color(0.6039216, 0.37254903, 0.29803923, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_pp5er"]
+material = SubResource("StandardMaterial3D_vg8j1")
+size = Vector3(6, 5, 6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nnv12"]
+resource_name = "Case_lontane_2"
+shading_mode = 0
+albedo_color = Color(0.7254902, 0.47843137, 0.33333334, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_40yhp"]
+material = SubResource("StandardMaterial3D_nnv12")
+size = Vector3(10, 13, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ar5d0"]
+material = SubResource("StandardMaterial3D_vg8j1")
+size = Vector3(14, 9.8, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1ber4"]
+material = SubResource("StandardMaterial3D_nnv12")
+size = Vector3(8, 6.6, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_xguhb"]
+material = SubResource("StandardMaterial3D_vg8j1")
+size = Vector3(12, 14.6, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_5luv4"]
+material = SubResource("StandardMaterial3D_nnv12")
+size = Vector3(6, 11.4, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lu0or"]
+material = SubResource("StandardMaterial3D_vg8j1")
+size = Vector3(10, 8.2, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0gldn"]
+material = SubResource("StandardMaterial3D_nnv12")
+size = Vector3(14, 5, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1lp3u"]
+material = SubResource("StandardMaterial3D_vg8j1")
+size = Vector3(8, 13, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_24wnd"]
+material = SubResource("StandardMaterial3D_nnv12")
+size = Vector3(12, 9.8, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_eqpua"]
+material = SubResource("StandardMaterial3D_vg8j1")
+size = Vector3(6, 6.6, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1qbpa"]
+material = SubResource("StandardMaterial3D_nnv12")
+size = Vector3(10, 14.6, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_q0nx3"]
+material = SubResource("StandardMaterial3D_vg8j1")
+size = Vector3(14, 11.4, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3x5g5"]
+material = SubResource("StandardMaterial3D_nnv12")
+size = Vector3(8, 8.2, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_8toh7"]
+material = SubResource("StandardMaterial3D_vg8j1")
+size = Vector3(12, 5, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_fmrom"]
+material = SubResource("StandardMaterial3D_nnv12")
+size = Vector3(6, 13, 6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2j7ll"]
+resource_name = "Vulcano"
+shading_mode = 0
+albedo_color = Color(0.42352942, 0.4, 0.5019608, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_xvfns"]
+material = SubResource("StandardMaterial3D_2j7ll")
+top_radius = 4.8
+bottom_radius = 80.0
+height = 40.0
+radial_segments = 14
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_vauqv"]
+material = SubResource("StandardMaterial3D_2j7ll")
+top_radius = 3.6
+bottom_radius = 62.0
+height = 30.0
+radial_segments = 14
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_iuaw3"]
+resource_name = "Tela_BorsaBlu"
+albedo_color = Color(0.16862746, 0.22745098, 0.47058824, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_u5k1y"]
+material = SubResource("StandardMaterial3D_iuaw3")
+size = Vector3(0.44, 0.22, 0.24)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fburl"]
+resource_name = "Tasca_BorsaBlu"
+albedo_color = Color(0.3647059, 0.45490196, 0.72156864, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_4ov3o"]
+material = SubResource("StandardMaterial3D_fburl")
+size = Vector3(0.2, 0.12, 0.03)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_odai2"]
+resource_name = "Manico"
+albedo_color = Color(0.16470589, 0.16862746, 0.1882353, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_fdcc0"]
+material = SubResource("StandardMaterial3D_odai2")
+size = Vector3(0.26, 0.03, 0.04)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mqamb"]
+resource_name = "Tela_BorsaRossa"
+albedo_color = Color(0.70980394, 0.20784314, 0.17254902, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_1w202"]
+material = SubResource("StandardMaterial3D_mqamb")
+size = Vector3(0.44, 0.22, 0.24)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tgcme"]
+resource_name = "Tasca_BorsaRossa"
+albedo_color = Color(0.8862745, 0.4392157, 0.3529412, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoxMesh_t2kr3"]
+material = SubResource("StandardMaterial3D_tgcme")
+size = Vector3(0.2, 0.12, 0.03)
+
+[sub_resource type="Shader" id="Shader_yyi8y"]
+code = "shader_type spatial;
+varying vec3 n;
+void vertex() { n = normalize(VERTEX); }
+void fragment() {
+	vec3 a = abs(n);
+	float m = max(a.x, max(a.y, a.z));
+	float diag = abs(n.x) + abs(n.y) + abs(n.z);
+	float toppa = max(step(0.93, m), step(1.68, diag));
+	ALBEDO = mix(vec3(0.93, 0.90, 0.84), vec3(0.10, 0.10, 0.11), toppa);
+	ROUGHNESS = 0.8;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_yp5ls"]
+resource_name = "Pallone"
+render_priority = 0
+shader = SubResource("Shader_yyi8y")
+
+[sub_resource type="SphereMesh" id="SphereMesh_8s0dd"]
+material = SubResource("ShaderMaterial_yp5ls")
+radius = 0.11
+height = 0.22
+radial_segments = 16
+rings = 8
+
+[sub_resource type="Animation" id="Animation_rx80x"]
+length = 5.0
+tracks/0/type = "method"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.25, 0.8, 1.15, 1.3, 1.75, 2.3, 2.35, 3.4, 4.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"values": [{
+"args": ["AperturaVolto", 0.0],
+"method": &"ripresa"
+}, {
+"args": ["thud", 0.0],
+"method": &"suono"
+}, {
+"args": ["thud", -2.0],
+"method": &"suono"
+}, {
+"args": ["kick", -1.0],
+"method": &"suono"
+}, {
+"args": [0.9],
+"method": &"schiarisci"
+}, {
+"args": ["thud", -1.0],
+"method": &"suono"
+}, {
+"args": ["Protagonista", 0.0],
+"method": &"capo"
+}, {
+"args": ["Protagonista", "Pallone"],
+"method": &"sguardo"
+}, {
+"args": ["AperturaSpalle", 0.0],
+"method": &"ripresa"
+}, {
+"args": [],
+"method": &"fine_regia"
+}]
+}
+
+[sub_resource type="Animation" id="Animation_qxmlv"]
+length = 12.0
+tracks/0/type = "method"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.02, 0.5, 0.55, 0.6, 1.5, 1.6, 2.2, 2.25, 3.3, 3.6, 4.4, 5.4, 5.45, 5.9, 5.95, 6.2, 6.3, 7.1, 8, 8.1, 8.2, 8.25, 8.3, 9, 9.6, 9.7, 10, 10.1, 11.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"values": [{
+"args": ["DueRagazzi", 1.0],
+"method": &"ripresa"
+}, {
+"args": ["Protagonista", "P_Muretto", 1.5],
+"method": &"vai"
+}, {
+"args": ["Dario"],
+"method": &"esce"
+}, {
+"args": ["Dario", "Protagonista"],
+"method": &"gira"
+}, {
+"args": ["Dario", "Protagonista"],
+"method": &"sguardo"
+}, {
+"args": [],
+"method": &"posa_borsa"
+}, {
+"args": ["Dario", "D_Cancello", 2.7],
+"method": &"vai"
+}, {
+"args": ["Protagonista", "P_Cancello", 1.3],
+"method": &"vai"
+}, {
+"args": ["Protagonista", "Dario"],
+"method": &"sguardo"
+}, {
+"args": [95.0, 0.8],
+"method": &"cancello"
+}, {
+"args": ["Protagonista", "Dario"],
+"method": &"gira"
+}, {
+"args": ["Dario", "Protagonista"],
+"method": &"sguardo"
+}, {
+"args": ["Dario", 1.0],
+"method": &"capo"
+}, {
+"args": ["Dario", "testa_bassa"],
+"method": &"gesto"
+}, {
+"args": ["Dario", -28.0],
+"method": &"ruota"
+}, {
+"args": ["Protagonista", "P_Vicino", 0.6],
+"method": &"vai"
+}, {
+"args": ["Dario", "laccio"],
+"method": &"gesto"
+}, {
+"args": ["PrimoPianoDario", 1.3],
+"method": &"ripresa"
+}, {
+"args": ["Dario", true],
+"method": &"tira"
+}, {
+"args": [],
+"method": &"pausa_dario"
+}, {
+"args": [0],
+"method": &"battuta"
+}, {
+"args": ["Dario", false],
+"method": &"tira"
+}, {
+"args": ["Dario", "testa_bassa"],
+"method": &"gesto"
+}, {
+"args": ["VoltoDario", 0.9],
+"method": &"ripresa"
+}, {
+"args": ["Dario", 0.0],
+"method": &"capo"
+}, {
+"args": [1],
+"method": &"battuta"
+}, {
+"args": ["Dario", 1.0],
+"method": &"capo"
+}, {
+"args": ["DueRagazzi", 0.7],
+"method": &"ripresa"
+}, {
+"args": [],
+"method": &"palla_esce"
+}, {
+"args": [],
+"method": &"fine_regia"
+}]
+}
+
+[sub_resource type="Animation" id="Animation_ky2hx"]
+length = 6.0
+tracks/0/type = "method"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.02, 0.1, 1, 2.5, 2.6, 3.3, 4, 4.05, 4.3, 5.8),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"values": [{
+"args": ["Domani", 0.0],
+"method": &"ripresa"
+}, {
+"args": [0.5],
+"method": &"schiarisci"
+}, {
+"args": ["Protagonista", "P_Cancello", 2.3],
+"method": &"vai"
+}, {
+"args": ["Dario", "saluto"],
+"method": &"gesto"
+}, {
+"args": ["Dario", "fermo"],
+"method": &"gesto"
+}, {
+"args": ["Protagonista", 0.45],
+"method": &"palla_a"
+}, {
+"args": ["Dario", "vieni"],
+"method": &"gesto"
+}, {
+"args": [2],
+"method": &"battuta"
+}, {
+"args": ["Dario", "D_Lato", 0.7],
+"method": &"vai"
+}, {
+"args": ["Protagonista", "P_Soglia", 1.5],
+"method": &"vai"
+}, {
+"args": [],
+"method": &"fine_regia"
+}]
+}
+
+[sub_resource type="Animation" id="Animation_v3nh4"]
+length = 6.4
+tracks/0/type = "method"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.02, 0.1, 1.6, 2.5, 2.6, 2.9, 3.8, 4.4, 4.6, 6.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"values": [{
+"args": ["Domani", 0.0],
+"method": &"ripresa"
+}, {
+"args": [0.5],
+"method": &"schiarisci"
+}, {
+"args": ["Protagonista", "P_Cancello", 2.3],
+"method": &"vai"
+}, {
+"args": ["Dario", "indica"],
+"method": &"gesto"
+}, {
+"args": [4],
+"method": &"battuta"
+}, {
+"args": ["Dario", "fermo"],
+"method": &"gesto"
+}, {
+"args": ["Protagonista", 0.6],
+"method": &"palla_a"
+}, {
+"args": ["Dario", "vieni"],
+"method": &"gesto"
+}, {
+"args": ["Dario", "D_Lato", 0.7],
+"method": &"vai"
+}, {
+"args": ["Protagonista", "P_Soglia", 1.5],
+"method": &"vai"
+}, {
+"args": [],
+"method": &"fine_regia"
+}]
+}
+
+[sub_resource type="Animation" id="Animation_8yrl2"]
+length = 9.2
+tracks/0/type = "method"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.02, 0.1, 1.6, 1.65, 1.7, 2.8, 2.9, 3.7, 3.8, 3.9, 4, 5.4, 5.9, 6, 6.6, 6.9, 7, 7.05, 7.3, 9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"values": [{
+"args": ["DomaniCampo", 0.0],
+"method": &"ripresa"
+}, {
+"args": [0.5],
+"method": &"schiarisci"
+}, {
+"args": ["Protagonista", "P_Cancello", 2.3],
+"method": &"vai"
+}, {
+"args": ["Dario"],
+"method": &"esce"
+}, {
+"args": ["Dario", "Protagonista"],
+"method": &"gira"
+}, {
+"args": ["Dario", "Protagonista"],
+"method": &"sguardo"
+}, {
+"args": ["Dario", 1.0],
+"method": &"capo"
+}, {
+"args": ["Dario", "testa_bassa"],
+"method": &"gesto"
+}, {
+"args": ["Dario"],
+"method": &"rientra"
+}, {
+"args": ["Lello"],
+"method": &"esce"
+}, {
+"args": ["Lello", "L_Dentro", 1.5],
+"method": &"vai"
+}, {
+"args": ["Domani", 1.4],
+"method": &"ripresa"
+}, {
+"args": [95.0, 0.6],
+"method": &"cancello"
+}, {
+"args": ["Lello", "L_Cancello", 0.7],
+"method": &"vai"
+}, {
+"args": ["Lello", "Protagonista"],
+"method": &"sguardo"
+}, {
+"args": ["Lello", "saluto"],
+"method": &"gesto"
+}, {
+"args": [3],
+"method": &"battuta"
+}, {
+"args": ["Lello", "vieni"],
+"method": &"gesto"
+}, {
+"args": ["Lello", "D_Lato", 0.6],
+"method": &"vai"
+}, {
+"args": ["Protagonista", "P_Soglia", 1.6],
+"method": &"vai"
+}, {
+"args": [],
+"method": &"fine_regia"
+}]
+}
+
+[sub_resource type="Animation" id="Animation_pukpy"]
+length = 7.0
+tracks/0/type = "method"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.02, 0.1, 1.6, 1.65, 1.7, 2.7, 3.5, 3.6, 3.9, 4.2, 4.8, 5, 5.9, 6.8),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"values": [{
+"args": ["DomaniCampo", 0.0],
+"method": &"ripresa"
+}, {
+"args": [0.5],
+"method": &"schiarisci"
+}, {
+"args": ["Protagonista", "P_Cancello", 2.3],
+"method": &"vai"
+}, {
+"args": ["Dario"],
+"method": &"esce"
+}, {
+"args": ["Dario", "Protagonista"],
+"method": &"gira"
+}, {
+"args": ["Dario", "Protagonista"],
+"method": &"sguardo"
+}, {
+"args": ["Dario", "spallucce"],
+"method": &"gesto"
+}, {
+"args": [5],
+"method": &"battuta"
+}, {
+"args": ["Dario"],
+"method": &"rientra"
+}, {
+"args": ["Domani", 1.2],
+"method": &"ripresa"
+}, {
+"args": ["Protagonista", "P_Maniglia", 0.7],
+"method": &"vai"
+}, {
+"args": ["Protagonista", "indica"],
+"method": &"gesto"
+}, {
+"args": [70.0, 0.9],
+"method": &"cancello"
+}, {
+"args": ["Protagonista", "porta_borsa"],
+"method": &"gesto"
+}, {
+"args": [],
+"method": &"fine_regia"
+}]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_2guip"]
+_data = {
+&"apertura": SubResource("Animation_rx80x"),
+&"attesa": SubResource("Animation_qxmlv"),
+&"domani_dario_arrivato": SubResource("Animation_ky2hx"),
+&"domani_dario_sbagliato": SubResource("Animation_v3nh4"),
+&"domani_lello_arrivato": SubResource("Animation_8yrl2"),
+&"domani_lello_sbagliato": SubResource("Animation_pukpy")
+}
+
+[node name="Prologo" type="Node3D" unique_id=1162790530]
+script = ExtResource("1_ahj6u")
+
+[node name="Ambiente" type="WorldEnvironment" parent="." unique_id=891284535]
+environment = SubResource("Environment_c2km2")
+
+[node name="Sole" type="DirectionalLight3D" parent="." unique_id=1349901852]
+transform = Transform3D(-0.8882176, -0.10933604, 0.44622305, 0, 0.97126865, 0.23798563, -0.4594229, 0.21138303, -0.86269796, 0, 0, 0)
+light_color = Color(1, 0.69803923, 0.40784314, 1)
+light_energy = 0.95
+shadow_enabled = true
+directional_shadow_max_distance = 45.0
+
+[node name="LuceDiRiempimento" type="DirectionalLight3D" parent="." unique_id=1569785914]
+transform = Transform3D(0.94299036, 0.14865829, -0.29777503, 0, 0.8947026, 0.44666252, 0.33282015, -0.42119846, 0.8436959, 0, 0, 0)
+light_color = Color(1, 0.7882353, 0.65882355, 1)
+light_energy = 0.22
+
+[node name="Set" type="Node3D" parent="." unique_id=758130215]
+
+[node name="Terreno" type="MeshInstance3D" parent="Set" unique_id=1741568823]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.11, -60)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_vexdr")
+
+[node name="Vicolo" type="MeshInstance3D" parent="Set" unique_id=1606095926]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 8.5)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_p6cb8")
+
+[node name="Campo" type="MeshInstance3D" parent="Set" unique_id=1618689635]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -12.75)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_35wjf")
+
+[node name="Righe" type="Node3D" parent="Set" unique_id=1068139028]
+
+[node name="Laterale" type="MeshInstance3D" parent="Set/Righe" unique_id=668341500]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.6, 0.014, -12.4)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_1u6jl")
+
+[node name="Laterale2" type="MeshInstance3D" parent="Set/Righe" unique_id=2076168064]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.6, 0.014, -12.4)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_1u6jl")
+
+[node name="Traversa" type="MeshInstance3D" parent="Set/Righe" unique_id=914952907]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.014, -0.8)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ja0gt")
+
+[node name="Traversa2" type="MeshInstance3D" parent="Set/Righe" unique_id=397780317]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.014, -12.4)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ja0gt")
+
+[node name="Traversa3" type="MeshInstance3D" parent="Set/Righe" unique_id=225302942]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.014, -24)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ja0gt")
+
+[node name="Cerchio" type="MeshInstance3D" parent="Set/Righe" unique_id=231531612]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2.3, 0.014, -12.4)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pw4kn")
+
+[node name="Cerchio2" type="MeshInstance3D" parent="Set/Righe" unique_id=1314150985]
+transform = Transform3D(0.25881907, 0, 0.9659258, 0, 1, 0, -0.9659258, 0, 0.25881907, 2.2216294, 0.014, -11.804716)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pw4kn")
+
+[node name="Cerchio3" type="MeshInstance3D" parent="Set/Righe" unique_id=1293847668]
+transform = Transform3D(0.49999997, 0, 0.86602545, 0, 1, 0, -0.86602545, 0, 0.49999997, 1.9918585, 0.014, -11.25)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pw4kn")
+
+[node name="Cerchio4" type="MeshInstance3D" parent="Set/Righe" unique_id=1397394858]
+transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, 1.6263456, 0.014, -10.773654)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pw4kn")
+
+[node name="Cerchio5" type="MeshInstance3D" parent="Set/Righe" unique_id=269615545]
+transform = Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, 1.15, 0.014, -10.408141)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pw4kn")
+
+[node name="Cerchio6" type="MeshInstance3D" parent="Set/Righe" unique_id=1200433152]
+transform = Transform3D(0.9659258, 0, 0.25881904, 0, 1, 0, -0.25881904, 0, 0.9659258, 0.5952838, 0.014, -10.17837)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pw4kn")
+
+[node name="Cerchio7" type="MeshInstance3D" parent="Set/Righe" unique_id=202554121]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4083438e-16, 0.014, -10.1)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pw4kn")
+
+[node name="Cerchio8" type="MeshInstance3D" parent="Set/Righe" unique_id=1650558831]
+transform = Transform3D(0.9659258, 0, -0.25881904, 0, 1, 0, 0.25881904, 0, 0.9659258, -0.5952838, 0.014, -10.17837)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pw4kn")
+
+[node name="Cerchio9" type="MeshInstance3D" parent="Set/Righe" unique_id=1322406004]
+transform = Transform3D(0.8660254, 0, -0.5, 0, 1, 0, 0.5, 0, 0.8660254, -1.15, 0.014, -10.408141)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pw4kn")
+
+[node name="Cerchio10" type="MeshInstance3D" parent="Set/Righe" unique_id=71006208]
+transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, -1.6263456, 0.014, -10.773654)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pw4kn")
+
+[node name="Cerchio11" type="MeshInstance3D" parent="Set/Righe" unique_id=2023947981]
+transform = Transform3D(0.49999997, 0, -0.86602545, 0, 1, 0, 0.86602545, 0, 0.49999997, -1.9918585, 0.014, -11.25)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pw4kn")
+
+[node name="Cerchio12" type="MeshInstance3D" parent="Set/Righe" unique_id=1337524798]
+transform = Transform3D(0.25881907, 0, -0.9659258, 0, 1, 0, 0.9659258, 0, 0.25881907, -2.2216294, 0.014, -11.804716)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pw4kn")
+
+[node name="Cerchio13" type="MeshInstance3D" parent="Set/Righe" unique_id=2113709715]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -2.3, 0.014, -12.4)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pw4kn")
+
+[node name="Cerchio14" type="MeshInstance3D" parent="Set/Righe" unique_id=860394518]
+transform = Transform3D(-0.25881904, 0, -0.9659258, 0, 1, 0, 0.9659258, 0, -0.25881904, -2.2216294, 0.014, -12.995284)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pw4kn")
+
+[node name="Cerchio15" type="MeshInstance3D" parent="Set/Righe" unique_id=849595855]
+transform = Transform3D(-0.50000006, 0, -0.8660254, 0, 1, 0, 0.8660254, 0, -0.50000006, -1.9918585, 0.014, -13.55)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pw4kn")
+
+[node name="Cerchio16" type="MeshInstance3D" parent="Set/Righe" unique_id=1526355852]
+transform = Transform3D(-0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, -0.70710677, -1.6263456, 0.014, -14.026345)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pw4kn")
+
+[node name="Cerchio17" type="MeshInstance3D" parent="Set/Righe" unique_id=364666440]
+transform = Transform3D(-0.8660254, 0, -0.50000006, 0, 1, 0, 0.50000006, 0, -0.8660254, -1.15, 0.014, -14.391858)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pw4kn")
+
+[node name="Cerchio18" type="MeshInstance3D" parent="Set/Righe" unique_id=548082071]
+transform = Transform3D(-0.9659258, 0, -0.25881913, 0, 1, 0, 0.25881913, 0, -0.9659258, -0.5952838, 0.014, -14.62163)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pw4kn")
+
+[node name="Cerchio19" type="MeshInstance3D" parent="Set/Righe" unique_id=1729585242]
+transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -4.2250316e-16, 0.014, -14.7)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pw4kn")
+
+[node name="Cerchio20" type="MeshInstance3D" parent="Set/Righe" unique_id=948376399]
+transform = Transform3D(-0.9659258, 0, 0.25881907, 0, 1, 0, -0.25881907, 0, -0.9659258, 0.5952838, 0.014, -14.62163)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pw4kn")
+
+[node name="Cerchio21" type="MeshInstance3D" parent="Set/Righe" unique_id=1688971584]
+transform = Transform3D(-0.8660254, 0, 0.49999997, 0, 1, 0, -0.49999997, 0, -0.8660254, 1.15, 0.014, -14.391858)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pw4kn")
+
+[node name="Cerchio22" type="MeshInstance3D" parent="Set/Righe" unique_id=1126703595]
+transform = Transform3D(-0.7071068, 0, 0.7071067, 0, 1, 0, -0.7071067, 0, -0.7071068, 1.6263456, 0.014, -14.026345)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pw4kn")
+
+[node name="Cerchio23" type="MeshInstance3D" parent="Set/Righe" unique_id=428122314]
+transform = Transform3D(-0.4999999, 0, 0.86602545, 0, 1, 0, -0.86602545, 0, -0.4999999, 1.9918585, 0.014, -13.55)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pw4kn")
+
+[node name="Cerchio24" type="MeshInstance3D" parent="Set/Righe" unique_id=1941614183]
+transform = Transform3D(-0.25881898, 0, 0.9659259, 0, 1, 0, -0.9659259, 0, -0.25881898, 2.2216294, 0.014, -12.995284)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pw4kn")
+
+[node name="Area" type="MeshInstance3D" parent="Set/Righe" unique_id=901806489]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.014, -3.4)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_on6o2")
+
+[node name="Area2" type="MeshInstance3D" parent="Set/Righe" unique_id=1362247446]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.014, -21.4)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_on6o2")
+
+[node name="MurettoCancello" type="Node3D" parent="Set" unique_id=1568808595]
+
+[node name="Muretto" type="MeshInstance3D" parent="Set/MurettoCancello" unique_id=926746540]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.215, 0.475, 0)
+mesh = SubResource("BoxMesh_tj2ss")
+
+[node name="Cimasa" type="MeshInstance3D" parent="Set/MurettoCancello" unique_id=317257458]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.215, 0.985, 0)
+mesh = SubResource("BoxMesh_ugyj5")
+
+[node name="Rete" type="MeshInstance3D" parent="Set/MurettoCancello" unique_id=1901757402]
+transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -4.195, 1.85, -0.17)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_5tcoq")
+
+[node name="Palo" type="MeshInstance3D" parent="Set/MurettoCancello" unique_id=1471473832]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 1.875, -0.17)
+mesh = SubResource("BoxMesh_t3bqb")
+
+[node name="Palo2" type="MeshInstance3D" parent="Set/MurettoCancello" unique_id=569072600]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.1, 1.875, -0.17)
+mesh = SubResource("BoxMesh_t3bqb")
+
+[node name="Palo3" type="MeshInstance3D" parent="Set/MurettoCancello" unique_id=826471898]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.35, 1.875, -0.17)
+mesh = SubResource("BoxMesh_t3bqb")
+
+[node name="Palo4" type="MeshInstance3D" parent="Set/MurettoCancello" unique_id=2041939240]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.6, 1.875, -0.17)
+mesh = SubResource("BoxMesh_t3bqb")
+
+[node name="Muretto2" type="MeshInstance3D" parent="Set/MurettoCancello" unique_id=997753988]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.215, 0.475, 0)
+mesh = SubResource("BoxMesh_tj2ss")
+
+[node name="Cimasa2" type="MeshInstance3D" parent="Set/MurettoCancello" unique_id=37238332]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.215, 0.985, 0)
+mesh = SubResource("BoxMesh_ugyj5")
+
+[node name="Rete2" type="MeshInstance3D" parent="Set/MurettoCancello" unique_id=1060956939]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.195, 1.85, -0.17)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_8vl16")
+
+[node name="Palo5" type="MeshInstance3D" parent="Set/MurettoCancello" unique_id=1216670047]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 1.875, -0.17)
+mesh = SubResource("BoxMesh_t3bqb")
+
+[node name="Palo6" type="MeshInstance3D" parent="Set/MurettoCancello" unique_id=549511960]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.1, 1.875, -0.17)
+mesh = SubResource("BoxMesh_t3bqb")
+
+[node name="Palo7" type="MeshInstance3D" parent="Set/MurettoCancello" unique_id=1567521124]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.35, 1.875, -0.17)
+mesh = SubResource("BoxMesh_t3bqb")
+
+[node name="Palo8" type="MeshInstance3D" parent="Set/MurettoCancello" unique_id=2116372755]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 1.875, -0.17)
+mesh = SubResource("BoxMesh_t3bqb")
+
+[node name="Recinto" type="Node3D" parent="Set" unique_id=1378314726]
+
+[node name="MuroFondo" type="MeshInstance3D" parent="Set/Recinto" unique_id=733462684]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -25.6)
+mesh = SubResource("BoxMesh_we3w2")
+
+[node name="ReteFondo" type="MeshInstance3D" parent="Set/Recinto" unique_id=567133063]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, -25.5)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_bab3g")
+
+[node name="MuroDestro" type="MeshInstance3D" parent="Set/Recinto" unique_id=1482233710]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.7, 0.5, -12.8)
+mesh = SubResource("BoxMesh_is874")
+
+[node name="ReteDestra" type="MeshInstance3D" parent="Set/Recinto" unique_id=1219278600]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 7.6, 2.2, -12.75)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_olkb8")
+
+[node name="Palo" type="MeshInstance3D" parent="Set/Recinto" unique_id=653128789]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 2.2, -25.5)
+mesh = SubResource("BoxMesh_yeohb")
+
+[node name="Palo2" type="MeshInstance3D" parent="Set/Recinto" unique_id=1487830441]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.6, 2.2, -25.5)
+mesh = SubResource("BoxMesh_yeohb")
+
+[node name="Palo3" type="MeshInstance3D" parent="Set/Recinto" unique_id=742360483]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 2.2, -21.86)
+mesh = SubResource("BoxMesh_yeohb")
+
+[node name="Palo4" type="MeshInstance3D" parent="Set/Recinto" unique_id=903492465]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.43, 2.2, -25.5)
+mesh = SubResource("BoxMesh_yeohb")
+
+[node name="Palo5" type="MeshInstance3D" parent="Set/Recinto" unique_id=1124993539]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 2.2, -18.22)
+mesh = SubResource("BoxMesh_yeohb")
+
+[node name="Palo6" type="MeshInstance3D" parent="Set/Recinto" unique_id=23049462]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.26, 2.2, -25.5)
+mesh = SubResource("BoxMesh_yeohb")
+
+[node name="Palo7" type="MeshInstance3D" parent="Set/Recinto" unique_id=1490571691]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 2.2, -14.58)
+mesh = SubResource("BoxMesh_yeohb")
+
+[node name="Palo8" type="MeshInstance3D" parent="Set/Recinto" unique_id=106143869]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.09, 2.2, -25.5)
+mesh = SubResource("BoxMesh_yeohb")
+
+[node name="Palo9" type="MeshInstance3D" parent="Set/Recinto" unique_id=1085272512]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 2.2, -10.94)
+mesh = SubResource("BoxMesh_yeohb")
+
+[node name="Palo10" type="MeshInstance3D" parent="Set/Recinto" unique_id=495704267]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.08, 2.2, -25.5)
+mesh = SubResource("BoxMesh_yeohb")
+
+[node name="Palo11" type="MeshInstance3D" parent="Set/Recinto" unique_id=1583759740]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 2.2, -7.3)
+mesh = SubResource("BoxMesh_yeohb")
+
+[node name="Palo12" type="MeshInstance3D" parent="Set/Recinto" unique_id=1811169192]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.25, 2.2, -25.5)
+mesh = SubResource("BoxMesh_yeohb")
+
+[node name="Palo13" type="MeshInstance3D" parent="Set/Recinto" unique_id=151686764]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 2.2, -3.66)
+mesh = SubResource("BoxMesh_yeohb")
+
+[node name="Palo14" type="MeshInstance3D" parent="Set/Recinto" unique_id=137415477]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.42, 2.2, -25.5)
+mesh = SubResource("BoxMesh_yeohb")
+
+[node name="Palo15" type="MeshInstance3D" parent="Set/Recinto" unique_id=23779609]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 2.2, -0.02)
+mesh = SubResource("BoxMesh_yeohb")
+
+[node name="Palo16" type="MeshInstance3D" parent="Set/Recinto" unique_id=1016871883]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.59, 2.2, -25.5)
+mesh = SubResource("BoxMesh_yeohb")
+
+[node name="Porta" type="Node3D" parent="Set" unique_id=380938609]
+
+[node name="Palo" type="MeshInstance3D" parent="Set/Porta" unique_id=130339721]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.55, 1, -24)
+mesh = SubResource("BoxMesh_t2wbq")
+
+[node name="Palo2" type="MeshInstance3D" parent="Set/Porta" unique_id=1286790243]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.55, 1, -24)
+mesh = SubResource("BoxMesh_t2wbq")
+
+[node name="Traversa" type="MeshInstance3D" parent="Set/Porta" unique_id=1028549166]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.05, -24)
+mesh = SubResource("BoxMesh_evy61")
+
+[node name="ReteDietro" type="MeshInstance3D" parent="Set/Porta" unique_id=2111534181]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -25)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_fgqgx")
+
+[node name="ReteLato" type="MeshInstance3D" parent="Set/Porta" unique_id=272348225]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -1.55, 1, -24.5)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_whsy1")
+
+[node name="ReteLato2" type="MeshInstance3D" parent="Set/Porta" unique_id=476083378]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 1.55, 1, -24.5)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_lnu4b")
+
+[node name="Facciata" type="Node3D" parent="Set" unique_id=61966603]
+
+[node name="Palazzo" type="MeshInstance3D" parent="Set/Facciata" unique_id=643970912]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.75, 6.25, -12.2)
+mesh = SubResource("BoxMesh_ubf40")
+
+[node name="Zoccolo" type="MeshInstance3D" parent="Set/Facciata" unique_id=507051667]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.7, 0.55, -12.2)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_mt16c")
+
+[node name="Vetro" type="MeshInstance3D" parent="Set/Facciata" unique_id=184314813]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.72, 2.2, -22)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana" type="MeshInstance3D" parent="Set/Facciata" unique_id=912975595]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 2.2, -22.62)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana2" type="MeshInstance3D" parent="Set/Facciata" unique_id=1341021250]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 2.2, -21.38)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Vetro2" type="MeshInstance3D" parent="Set/Facciata" unique_id=1241100048]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.72, 5.2, -22)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana3" type="MeshInstance3D" parent="Set/Facciata" unique_id=1297421364]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 5.2, -22.62)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana4" type="MeshInstance3D" parent="Set/Facciata" unique_id=903094392]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 5.2, -21.38)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Balcone" type="MeshInstance3D" parent="Set/Facciata" unique_id=239794937]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.37, 4.4, -22)
+mesh = SubResource("BoxMesh_vcgh4")
+
+[node name="Ringhiera" type="MeshInstance3D" parent="Set/Facciata" unique_id=2139948334]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.04, 4.85, -22)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ojf8k")
+
+[node name="Vetro3" type="MeshInstance3D" parent="Set/Facciata" unique_id=1901888407]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.72, 8.2, -22)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana5" type="MeshInstance3D" parent="Set/Facciata" unique_id=1637630265]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 8.2, -22.62)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana6" type="MeshInstance3D" parent="Set/Facciata" unique_id=1892303848]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 8.2, -21.38)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Vetro4" type="MeshInstance3D" parent="Set/Facciata" unique_id=328101611]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.72, 2.2, -18.6)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana7" type="MeshInstance3D" parent="Set/Facciata" unique_id=361929381]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 2.2, -19.22)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana8" type="MeshInstance3D" parent="Set/Facciata" unique_id=1623654670]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 2.2, -17.98)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Balcone2" type="MeshInstance3D" parent="Set/Facciata" unique_id=665677695]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.37, 1.4, -18.6)
+mesh = SubResource("BoxMesh_vcgh4")
+
+[node name="Ringhiera2" type="MeshInstance3D" parent="Set/Facciata" unique_id=329589033]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.04, 1.85, -18.6)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ojf8k")
+
+[node name="Vetro5" type="MeshInstance3D" parent="Set/Facciata" unique_id=2037585927]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.72, 5.2, -18.6)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana9" type="MeshInstance3D" parent="Set/Facciata" unique_id=21948345]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 5.2, -19.22)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana10" type="MeshInstance3D" parent="Set/Facciata" unique_id=1025776864]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 5.2, -17.98)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Vetro6" type="MeshInstance3D" parent="Set/Facciata" unique_id=1270941614]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.72, 8.2, -18.6)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana11" type="MeshInstance3D" parent="Set/Facciata" unique_id=1201839045]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 8.2, -19.22)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana12" type="MeshInstance3D" parent="Set/Facciata" unique_id=1341152308]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 8.2, -17.98)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Vetro7" type="MeshInstance3D" parent="Set/Facciata" unique_id=267084041]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.72, 2.2, -15.2)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana13" type="MeshInstance3D" parent="Set/Facciata" unique_id=266012040]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 2.2, -15.82)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana14" type="MeshInstance3D" parent="Set/Facciata" unique_id=508971350]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 2.2, -14.58)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Vetro8" type="MeshInstance3D" parent="Set/Facciata" unique_id=1330869865]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.72, 5.2, -15.2)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana15" type="MeshInstance3D" parent="Set/Facciata" unique_id=765079205]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 5.2, -15.82)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana16" type="MeshInstance3D" parent="Set/Facciata" unique_id=516354471]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 5.2, -14.58)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Vetro9" type="MeshInstance3D" parent="Set/Facciata" unique_id=424053482]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.72, 8.2, -15.2)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana17" type="MeshInstance3D" parent="Set/Facciata" unique_id=1897558411]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 8.2, -15.82)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana18" type="MeshInstance3D" parent="Set/Facciata" unique_id=1210296862]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 8.2, -14.58)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Balcone3" type="MeshInstance3D" parent="Set/Facciata" unique_id=2058470359]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.37, 7.4, -15.2)
+mesh = SubResource("BoxMesh_vcgh4")
+
+[node name="Ringhiera3" type="MeshInstance3D" parent="Set/Facciata" unique_id=1595853124]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.04, 7.85, -15.2)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ojf8k")
+
+[node name="Vetro10" type="MeshInstance3D" parent="Set/Facciata" unique_id=1721338923]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.72, 2.2, -11.8)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana19" type="MeshInstance3D" parent="Set/Facciata" unique_id=1766911232]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 2.2, -12.42)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana20" type="MeshInstance3D" parent="Set/Facciata" unique_id=1002561465]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 2.2, -11.18)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Vetro11" type="MeshInstance3D" parent="Set/Facciata" unique_id=1320362397]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.72, 5.2, -11.8)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana21" type="MeshInstance3D" parent="Set/Facciata" unique_id=1287463560]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 5.2, -12.42)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana22" type="MeshInstance3D" parent="Set/Facciata" unique_id=290099262]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 5.2, -11.18)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Balcone4" type="MeshInstance3D" parent="Set/Facciata" unique_id=1477933536]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.37, 4.4, -11.8)
+mesh = SubResource("BoxMesh_vcgh4")
+
+[node name="Ringhiera4" type="MeshInstance3D" parent="Set/Facciata" unique_id=1258765444]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.04, 4.85, -11.8)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ojf8k")
+
+[node name="Vetro12" type="MeshInstance3D" parent="Set/Facciata" unique_id=1931204913]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.72, 8.2, -11.8)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana23" type="MeshInstance3D" parent="Set/Facciata" unique_id=2105638517]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 8.2, -12.42)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana24" type="MeshInstance3D" parent="Set/Facciata" unique_id=701399545]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 8.2, -11.18)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Vetro13" type="MeshInstance3D" parent="Set/Facciata" unique_id=876939676]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.72, 2.2, -8.4)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana25" type="MeshInstance3D" parent="Set/Facciata" unique_id=602742157]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 2.2, -9.02)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana26" type="MeshInstance3D" parent="Set/Facciata" unique_id=998203407]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 2.2, -7.78)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Balcone5" type="MeshInstance3D" parent="Set/Facciata" unique_id=2142273294]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.37, 1.4, -8.4)
+mesh = SubResource("BoxMesh_vcgh4")
+
+[node name="Ringhiera5" type="MeshInstance3D" parent="Set/Facciata" unique_id=1955161079]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.04, 1.85, -8.4)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ojf8k")
+
+[node name="Vetro14" type="MeshInstance3D" parent="Set/Facciata" unique_id=1570576741]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.72, 5.2, -8.4)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana27" type="MeshInstance3D" parent="Set/Facciata" unique_id=1248386836]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 5.2, -9.02)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana28" type="MeshInstance3D" parent="Set/Facciata" unique_id=460224194]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 5.2, -7.78)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Vetro15" type="MeshInstance3D" parent="Set/Facciata" unique_id=176680132]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.72, 8.2, -8.4)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana29" type="MeshInstance3D" parent="Set/Facciata" unique_id=1966383924]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 8.2, -9.02)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana30" type="MeshInstance3D" parent="Set/Facciata" unique_id=1835460009]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 8.2, -7.78)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Vetro16" type="MeshInstance3D" parent="Set/Facciata" unique_id=956841550]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.72, 2.2, -5)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana31" type="MeshInstance3D" parent="Set/Facciata" unique_id=727068034]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 2.2, -5.62)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana32" type="MeshInstance3D" parent="Set/Facciata" unique_id=400596772]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 2.2, -4.38)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Vetro17" type="MeshInstance3D" parent="Set/Facciata" unique_id=1055181246]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.72, 5.2, -5)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana33" type="MeshInstance3D" parent="Set/Facciata" unique_id=381009143]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 5.2, -5.62)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana34" type="MeshInstance3D" parent="Set/Facciata" unique_id=2145011155]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 5.2, -4.38)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Vetro18" type="MeshInstance3D" parent="Set/Facciata" unique_id=476406651]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.72, 8.2, -5)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana35" type="MeshInstance3D" parent="Set/Facciata" unique_id=1138762184]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 8.2, -5.62)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana36" type="MeshInstance3D" parent="Set/Facciata" unique_id=1970790082]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.69, 8.2, -4.38)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Balcone6" type="MeshInstance3D" parent="Set/Facciata" unique_id=1882641920]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.37, 7.4, -5)
+mesh = SubResource("BoxMesh_vcgh4")
+
+[node name="Ringhiera6" type="MeshInstance3D" parent="Set/Facciata" unique_id=838117027]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.04, 7.85, -5)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ojf8k")
+
+[node name="Panno" type="MeshInstance3D" parent="Set/Facciata" unique_id=121146147]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.15, 4.6, -15.6)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_4g2aw")
+
+[node name="Panno2" type="MeshInstance3D" parent="Set/Facciata" unique_id=1196471423]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.15, 4.6, -14.75)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_o6alp")
+
+[node name="Panno3" type="MeshInstance3D" parent="Set/Facciata" unique_id=2006322075]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.15, 4.6, -13.9)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_wdjoo")
+
+[node name="Panno4" type="MeshInstance3D" parent="Set/Facciata" unique_id=1588483827]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.15, 4.6, -13.05)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_4g2aw")
+
+[node name="Panno5" type="MeshInstance3D" parent="Set/Facciata" unique_id=1200118652]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.15, 4.6, -12.2)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_o6alp")
+
+[node name="Filo" type="MeshInstance3D" parent="Set/Facciata" unique_id=685714779]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.15, 5.07, -13.9)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ygfm5")
+
+[node name="PalazziVicolo" type="Node3D" parent="Set" unique_id=678156920]
+
+[node name="PalazzoSinistro" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=1316419746]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.6, 5, 9.2)
+mesh = SubResource("BoxMesh_x5ggs")
+
+[node name="Vetro" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=476481343]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.57, 2.2, 3.2)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=1565185659]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.54, 2.2, 2.58)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana2" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=65208607]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.54, 2.2, 3.82)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Vetro2" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=897922179]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.57, 5.2, 3.2)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana3" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=858164219]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.54, 5.2, 2.58)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana4" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=482073615]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.54, 5.2, 3.82)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Balcone" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=1239446322]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.22, 4.4, 3.2)
+mesh = SubResource("BoxMesh_vcgh4")
+
+[node name="Ringhiera" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=450446969]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.89, 4.85, 3.2)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ojf8k")
+
+[node name="Vetro3" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=2006962981]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.57, 8.2, 3.2)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana5" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=861806076]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.54, 8.2, 2.58)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana6" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=1691588512]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.54, 8.2, 3.82)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Vetro4" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=1371146261]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.57, 2.2, 6.6)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana7" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=1710339453]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.54, 2.2, 5.98)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana8" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=988217653]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.54, 2.2, 7.22)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Balcone2" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=1590829855]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.22, 1.4, 6.6)
+mesh = SubResource("BoxMesh_vcgh4")
+
+[node name="Ringhiera2" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=152554004]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.89, 1.85, 6.6)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ojf8k")
+
+[node name="Vetro5" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=540546519]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.57, 5.2, 6.6)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana9" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=966377503]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.54, 5.2, 5.98)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana10" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=498737010]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.54, 5.2, 7.22)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Vetro6" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=1256081803]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.57, 8.2, 6.6)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana11" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=2083712463]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.54, 8.2, 5.98)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana12" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=1299513365]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.54, 8.2, 7.22)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Vetro7" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=800052114]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.57, 2.2, 10)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana13" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=332593275]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.54, 2.2, 9.38)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana14" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=321237729]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.54, 2.2, 10.62)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Vetro8" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=1451986248]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.57, 5.2, 10)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana15" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=199149676]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.54, 5.2, 9.38)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana16" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=1123555936]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.54, 5.2, 10.62)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Vetro9" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=811598169]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.57, 8.2, 10)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana17" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=201282677]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.54, 8.2, 9.38)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana18" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=1460891905]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.54, 8.2, 10.62)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Balcone3" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=425016508]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.22, 7.4, 10)
+mesh = SubResource("BoxMesh_vcgh4")
+
+[node name="Ringhiera3" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=1428921521]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.89, 7.85, 10)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ojf8k")
+
+[node name="Vetro10" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=1455661379]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.57, 2.2, 13.4)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana19" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=1579454952]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.54, 2.2, 12.78)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana20" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=1769683015]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.54, 2.2, 14.02)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Vetro11" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=263647254]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.57, 5.2, 13.4)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana21" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=1519970682]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.54, 5.2, 12.78)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana22" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=2086746176]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.54, 5.2, 14.02)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Balcone4" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=1130936495]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.22, 4.4, 13.4)
+mesh = SubResource("BoxMesh_vcgh4")
+
+[node name="Ringhiera4" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=44573991]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.89, 4.85, 13.4)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ojf8k")
+
+[node name="Vetro12" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=1595743123]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.57, 8.2, 13.4)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xm4mr")
+
+[node name="Persiana23" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=702278353]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.54, 8.2, 12.78)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="Persiana24" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=1307586680]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.54, 8.2, 14.02)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_utpf1")
+
+[node name="MuroDestro" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=1327329029]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.8, 1.3, 9.2)
+mesh = SubResource("BoxMesh_1ypgf")
+
+[node name="CasaDestra" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=1655920456]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.6, 3.5, 11)
+mesh = SubResource("BoxMesh_y8st7")
+
+[node name="Fondo" type="MeshInstance3D" parent="Set/PalazziVicolo" unique_id=1233908414]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.5, 18)
+mesh = SubResource("BoxMesh_8qqne")
+
+[node name="Orizzonte" type="Node3D" parent="Set" unique_id=256348550]
+
+[node name="Casa" type="MeshInstance3D" parent="Set/Orizzonte" unique_id=664890428]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -70, -0.5, -48)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_pp5er")
+
+[node name="Casa2" type="MeshInstance3D" parent="Set/Orizzonte" unique_id=2054647905]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 3.5, -57)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_40yhp")
+
+[node name="Casa3" type="MeshInstance3D" parent="Set/Orizzonte" unique_id=1999736837]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -50, 1.9, -66)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ar5d0")
+
+[node name="Casa4" type="MeshInstance3D" parent="Set/Orizzonte" unique_id=1370408203]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, 0.3, -48)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_1ber4")
+
+[node name="Casa5" type="MeshInstance3D" parent="Set/Orizzonte" unique_id=1759017724]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 4.3, -57)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_xguhb")
+
+[node name="Casa6" type="MeshInstance3D" parent="Set/Orizzonte" unique_id=91717391]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 2.7, -66)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_5luv4")
+
+[node name="Casa7" type="MeshInstance3D" parent="Set/Orizzonte" unique_id=1454882210]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 1.1, -48)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_lu0or")
+
+[node name="Casa8" type="MeshInstance3D" parent="Set/Orizzonte" unique_id=1907409618]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, -57)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_0gldn")
+
+[node name="Casa9" type="MeshInstance3D" parent="Set/Orizzonte" unique_id=79071415]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 3.5, -66)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_1lp3u")
+
+[node name="Casa10" type="MeshInstance3D" parent="Set/Orizzonte" unique_id=1739723030]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 1.9, -48)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_24wnd")
+
+[node name="Casa11" type="MeshInstance3D" parent="Set/Orizzonte" unique_id=2038934819]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0.3, -57)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_eqpua")
+
+[node name="Casa12" type="MeshInstance3D" parent="Set/Orizzonte" unique_id=2144166234]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 4.3, -66)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_1qbpa")
+
+[node name="Casa13" type="MeshInstance3D" parent="Set/Orizzonte" unique_id=1212761893]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 2.7, -48)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_q0nx3")
+
+[node name="Casa14" type="MeshInstance3D" parent="Set/Orizzonte" unique_id=301423957]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 1.1, -57)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_3x5g5")
+
+[node name="Casa15" type="MeshInstance3D" parent="Set/Orizzonte" unique_id=607407111]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, -0.5, -66)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_8toh7")
+
+[node name="Casa16" type="MeshInstance3D" parent="Set/Orizzonte" unique_id=1943759328]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 3.5, -48)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_fmrom")
+
+[node name="Vulcano" type="MeshInstance3D" parent="Set/Orizzonte" unique_id=2109157157]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 95, 6, -330)
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_xvfns")
+
+[node name="Vulcano2" type="MeshInstance3D" parent="Set/Orizzonte" unique_id=476391264]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 4, -340)
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_vauqv")
+
+[node name="Cancello" type="Node3D" parent="." unique_id=1062091691 instance=ExtResource("2_vw4o1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.675, 0, 0)
+
+[node name="BorsaBlu" type="Node3D" parent="." unique_id=124887062]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 1.02, 0.07)
+
+[node name="Sacca" type="MeshInstance3D" parent="BorsaBlu" unique_id=857997335]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.11, 0)
+mesh = SubResource("BoxMesh_u5k1y")
+
+[node name="Tasca" type="MeshInstance3D" parent="BorsaBlu" unique_id=1753566445]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.06, 0.1, 0.13)
+mesh = SubResource("BoxMesh_4ov3o")
+
+[node name="Manico" type="MeshInstance3D" parent="BorsaBlu" unique_id=1706120281]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.235, 0)
+mesh = SubResource("BoxMesh_fdcc0")
+
+[node name="BorsaRossa" type="Node3D" parent="." unique_id=1609559389]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.75, 1.02, 0.07)
+
+[node name="Sacca" type="MeshInstance3D" parent="BorsaRossa" unique_id=1093162264]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.11, 0)
+mesh = SubResource("BoxMesh_1w202")
+
+[node name="Tasca" type="MeshInstance3D" parent="BorsaRossa" unique_id=157002823]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.06, 0.1, 0.13)
+mesh = SubResource("BoxMesh_t2kr3")
+
+[node name="Manico" type="MeshInstance3D" parent="BorsaRossa" unique_id=1035316486]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.235, 0)
+mesh = SubResource("BoxMesh_fdcc0")
+
+[node name="Pallone" type="Node3D" parent="." unique_id=1714368043]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.11, -6)
+
+[node name="Sfera" type="MeshInstance3D" parent="Pallone" unique_id=782066655]
+mesh = SubResource("SphereMesh_8s0dd")
+
+[node name="Attori" type="Node3D" parent="." unique_id=502148277]
+
+[node name="Protagonista" type="Node3D" parent="Attori" unique_id=1313599881]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0, 11.5)
+script = ExtResource("3_g45c3")
+altezza = 1.48
+ricci = true
+
+[node name="Dario" type="Node3D" parent="Attori" unique_id=1019695878]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 0, -6)
+script = ExtResource("3_g45c3")
+maglia = Color(0.16862746, 0.22745098, 0.47058824, 1)
+pantaloncini = Color(0.3529412, 0.36862746, 0.40784314, 1)
+pelle = Color(0.7254902, 0.49803922, 0.34117648, 1)
+capelli = Color(0.12156863, 0.09019608, 0.078431375, 1)
+altezza = 1.56
+
+[node name="Lello" type="Node3D" parent="Attori" unique_id=2036863047]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 0, -8.5)
+script = ExtResource("3_g45c3")
+maglia = Color(0.8784314, 0.65882355, 0.22745098, 1)
+pantaloncini = Color(0.18431373, 0.22745098, 0.2901961, 1)
+pelle = Color(0.8509804, 0.65882355, 0.46666667, 1)
+capelli = Color(0.2901961, 0.18431373, 0.13333334, 1)
+altezza = 1.44
+
+[node name="Bianco1" type="Node3D" parent="Attori" unique_id=1756988603]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 0, -10.5)
+script = ExtResource("3_g45c3")
+maglia = Color(0.9254902, 0.9019608, 0.85490197, 1)
+pantaloncini = Color(0.22745098, 0.23921569, 0.26666668, 1)
+pelle = Color(0.6627451, 0.45490196, 0.2901961, 1)
+capelli = Color(0.101960786, 0.101960786, 0.13333334, 1)
+altezza = 1.52
+
+[node name="Bianco2" type="Node3D" parent="Attori" unique_id=400625272]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0, -4.8)
+script = ExtResource("3_g45c3")
+maglia = Color(0.9254902, 0.9019608, 0.85490197, 1)
+pantaloncini = Color(0.41960785, 0.22745098, 0.13333334, 1)
+pelle = Color(0.9411765, 0.7882353, 0.627451, 1)
+capelli = Color(0.41960785, 0.22745098, 0.13333334, 1)
+
+[node name="Segni" type="Node3D" parent="." unique_id=659210249]
+
+[node name="P_Inizio" type="Marker3D" parent="Segni" unique_id=1700734449]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0, 11.5)
+
+[node name="P_Muretto" type="Marker3D" parent="Segni" unique_id=871038725]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.75, 0, 0.78)
+
+[node name="P_Cancello" type="Marker3D" parent="Segni" unique_id=436054661]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0, 2.05)
+
+[node name="P_Soglia" type="Marker3D" parent="Segni" unique_id=293754007]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.3)
+
+[node name="P_Domani" type="Marker3D" parent="Segni" unique_id=1825054922]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0, 6.2)
+
+[node name="D_Campo" type="Marker3D" parent="Segni" unique_id=2098027821]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 0, -6)
+
+[node name="D_Cancello" type="Marker3D" parent="Segni" unique_id=809558214]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -0.22, 0, 0.5)
+
+[node name="D_Lato" type="Marker3D" parent="Segni" unique_id=73104385]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -0.55, 0, -0.9)
+
+[node name="D_Smarcato" type="Marker3D" parent="Segni" unique_id=798117695]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -1.8, 0, -4.9)
+
+[node name="L_Campo" type="Marker3D" parent="Segni" unique_id=801350779]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 0, -8.5)
+
+[node name="L_Smarcato" type="Marker3D" parent="Segni" unique_id=1510855523]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2.6, 0, -12.5)
+
+[node name="L_Dentro" type="Marker3D" parent="Segni" unique_id=1807594018]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0.3, 0, -1.3)
+
+[node name="L_Cancello" type="Marker3D" parent="Segni" unique_id=515037160]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -0.22, 0, 0.5)
+
+[node name="P_Vicino" type="Marker3D" parent="Segni" unique_id=1341496402]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0, 1.72)
+
+[node name="P_Maniglia" type="Marker3D" parent="Segni" unique_id=126280031]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 0, 0.95)
+
+[node name="B1_Campo" type="Marker3D" parent="Segni" unique_id=1886812182]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 0, -10.5)
+
+[node name="B2_Campo" type="Marker3D" parent="Segni" unique_id=894231521]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0, -4.8)
+
+[node name="B1_Marca" type="Marker3D" parent="Segni" unique_id=1826430978]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -0.2, 0, -3.3)
+
+[node name="B2_Marca" type="Marker3D" parent="Segni" unique_id=1143562413]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2.9, 0, -7.6)
+
+[node name="BorsaBlu_Muretto" type="Marker3D" parent="Segni" unique_id=1091349917]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 1.02, 0.07)
+
+[node name="BorsaRossa_Muretto" type="Marker3D" parent="Segni" unique_id=464907609]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.75, 1.02, 0.07)
+
+[node name="BorsaBlu_Lontana" type="Marker3D" parent="Segni" unique_id=543382580]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 1.02, 0.07)
+
+[node name="Riprese" type="Node3D" parent="." unique_id=1246825124]
+
+[node name="AperturaVolto" type="Camera3D" parent="Riprese" unique_id=2055216670]
+transform = Transform3D(-0.96265095, 0.0024433376, -0.27073458, 0, 0.99995935, 0.009024478, 0.2707456, 0.008687422, -0.9626118, -0.6, 1.15, 8.3)
+fov = 36.0
+far = 500.0
+
+[node name="AperturaSpalle" type="Camera3D" parent="Riprese" unique_id=2121811190]
+transform = Transform3D(0.9982517, -0.0031011787, 0.059025593, 0, 0.9986227, 0.052467193, -0.059107006, -0.052375466, 0.9968767, 0.9, 1.9, 15.2)
+fov = 50.0
+far = 500.0
+
+[node name="Cammino" type="Camera3D" parent="Riprese" unique_id=1423458538]
+transform = Transform3D(0.99903953, -0.0049598524, 0.043535907, 0, 0.99357295, 0.113193356, -0.043817524, -0.11308464, 0.9926187, 0.6, 2.3, 15.4)
+fov = 55.0
+far = 500.0
+
+[node name="DueRagazzi" type="Camera3D" parent="Riprese" unique_id=1919607685]
+transform = Transform3D(0.49751216, -0.088069834, 0.8629747, 0, 0.9948328, 0.101526454, -0.86745703, -0.050510645, 0.4949414, 3.3, 1.35, 3.2)
+fov = 60.0
+far = 500.0
+
+[node name="PrimoPianoDario" type="Camera3D" parent="Riprese" unique_id=1943951724]
+transform = Transform3D(0.59439105, -0.024981143, 0.80378807, 0, 0.99951744, 0.031064266, -0.80417615, -0.018464321, 0.59410423, 1.75, 0.7, 2.35)
+fov = 52.0
+far = 500.0
+
+[node name="VoltoDario" type="Camera3D" parent="Riprese" unique_id=1943567275]
+transform = Transform3D(0.91615736, -0.030512286, 0.39965576, 0, 0.9970983, 0.076124884, -0.40081882, -0.069742374, 0.91349894, 0.95, 1.4, 2.9)
+fov = 40.0
+far = 500.0
+
+[node name="Passaggio" type="Camera3D" parent="Riprese" unique_id=10134526]
+transform = Transform3D(1, 0, 0, 0, 0.8521712, 0.52326304, 0, -0.52326304, 0.8521712, 0, 7, 3.4)
+fov = 64.0
+far = 500.0
+
+[node name="Reazione" type="Camera3D" parent="Riprese" unique_id=1557449938]
+transform = Transform3D(0.82219225, -0.088895656, 0.56222546, 0, 0.98772955, 0.15617377, -0.56920993, -0.12840486, 0.81210357, 0.9, 1.7, -1)
+fov = 36.0
+far = 500.0
+
+[node name="Domani" type="Camera3D" parent="Riprese" unique_id=632928351]
+transform = Transform3D(0.56030935, -0.09026043, 0.82335067, 0, 0.99404466, 0.108972885, -0.8282834, -0.061058525, 0.5569725, 3.3, 1.4, 3.5)
+fov = 60.0
+far = 500.0
+
+[node name="DomaniCampo" type="Camera3D" parent="Riprese" unique_id=1591269427]
+transform = Transform3D(0.94757575, -0.029795555, 0.31813914, 0, 0.99564296, 0.093247674, -0.31953135, -0.08835924, 0.94344705, 1.3, 1.75, 4.6)
+fov = 46.0
+far = 500.0
+
+[node name="Camera" type="Camera3D" parent="." unique_id=1283102127]
+transform = Transform3D(0.99903953, -0.0049598524, 0.043535907, 0, 0.99357295, 0.113193356, -0.043817524, -0.11308464, 0.9926187, 0.6, 2.3, 15.4)
+current = true
+fov = 55.0
+far = 500.0
+
+[node name="Regia" type="AnimationPlayer" parent="." unique_id=16855450]
+callback_mode_method = 1
+libraries/ = SubResource("AnimationLibrary_2guip")

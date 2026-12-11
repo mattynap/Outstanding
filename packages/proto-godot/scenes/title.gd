@@ -48,7 +48,18 @@ func _ready() -> void:
 		Sfx.set_muted(not Sfx.muted)
 		audio.text = T.AUDIO_OFF if Sfx.muted else T.AUDIO_ON)
 	col.add_child(audio)
-	_open([name, sub, play, audio])
+	# Voce discreta della build di prova: il prologo sperimentale, fuori dalla carriera.
+	var prova := Button.new()
+	prova.text = T.PROLOGO_VOCE
+	prova.flat = true
+	prova.focus_mode = Control.FOCUS_NONE
+	prova.custom_minimum_size = Vector2(0, 44)
+	prova.add_theme_font_size_override("font_size", 13)
+	for c in ["font_color", "font_hover_color", "font_pressed_color"]:
+		prova.add_theme_color_override(c, Pal.DIM)
+	prova.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/prologo.tscn"))
+	col.add_child(prova)
+	_open([name, sub, play, audio, prova])
 
 
 ## Apertura: la macchina parte dal sole dietro il vulcano, scende sul ragazzo e si allarga sul

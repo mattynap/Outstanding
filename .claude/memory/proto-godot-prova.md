@@ -124,3 +124,11 @@ di migrare non è presa: dipende dalla sua prova su iPhone.
 
 **Why:** serve a non rifare l'installazione e a ricordare i limiti già misurati.
 **How to apply:** prima di estendere la prova leggi `packages/proto-godot/README.md`.
+- Prologo 3D di prova «Il posto sul muretto» (2026-12-11, chiesto da Ciro con
+  `reports/proto-godot/prompt-claude-prova-3d.md`): `scenes/prologo.tscn` + `scenes/prologo.gd`,
+  figure a blocchi in `view/figure3d.gd`, stato separato in `user://prologo.json`. Scelte della
+  sessione da far giudicare a Ciro: il passaggio usa joystick per mirare + Passa (non lo swipe), la
+  mira resta sull'ultimo compagno scelto; l'altro ragazzo si chiama Lello; quattro esiti del giorno
+  dopo. La scena è generata da `tools/make-prologo.gd`, che la riscrive: non rilanciarlo dopo
+  modifiche fatte da Ciro nell'editor. Le prove contano il tempo vero, non i fotogrammi: con
+  `--headless` i fotogrammi corrono senza limite. Provato solo sul Mac, non su iPhone.

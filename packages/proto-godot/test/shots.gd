@@ -17,6 +17,8 @@ func _ready() -> void:
 		get_tree().change_scene_to_file.call_deferred("res://scenes/city.tscn")
 		return
 	dir = OS.get_environment("SHOTS_DIR")
+	# Il mouse vero di chi sta lavorando al Mac non deve diventare un dito dentro la prova.
+	Input.emulate_touch_from_mouse = false
 	_run.call_deferred()
 
 
@@ -37,6 +39,12 @@ func wait(sec: float) -> void:
 
 
 func shot(name: String) -> void:
+	# Senza finestra (--headless) le prove controllano solo la logica.
+	if DisplayServer.get_name() == "headless" or dir == "":
+		return
+	# Senza finestra (--headless) le prove controllano solo la logica.
+	if DisplayServer.get_name() == "headless" or dir == "":
+		return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(dir.path_join(name + ".png"))
 	print("SHOT ", name)
@@ -602,3 +610,287 @@ func plan_resume_open() -> void:
 	await wait(0.8)
 	print("dopo il titolo: ", scene().name, " pos ", scene().pos.round() if scene().name == "City" else "")
 	await shot("resume-2-after-title")
+
+
+# ------------------------------------------------------------------ prologo «Il posto sul muretto»
+
+
+func _prologo(pulito := true) -> void:
+	if pulito:
+		load("res://scenes/prologo.gd").cancella()
+	get_tree().change_scene_to_file("res://scenes/prologo.tscn")
+	await frames(4)
+
+
+func _fino_a(fase: String, massimo := 30.0) -> bool:
+	var t := 0.0
+	var t0 := Time.get_ticks_msec()
+	while scene().fase != fase and t < massimo:
+		await frames(2)
+		t = (Time.get_ticks_msec() - t0) / 1000.0
+	return scene().fase == fase
+
+
+## Tocca finché le battute in attesa non sono finite e si arriva alla fase voluta.
+func _battute_fino_a(fase: String, dove := Vector2(195, 420)) -> void:
+	var t := 0.0
+	var t0 := Time.get_ticks_msec()
+	while scene().fase != fase and t < 40.0:
+		if scene().attesa_tocco:
+			await wait(0.6)
+			await tap(dove)
+		await frames(3)
+		t = (Time.get_ticks_msec() - t0) / 1000.0
+
+
+## Mira col joystick verso un compagno e aspetta che la corsia sia come serve, poi preme Passa.
+func _passa(a_chi: String, corsia_chiusa: bool) -> void:
+	var s := scene()
+	var o := Vector2(100, 640)
+	touch(0, o, true)
+	await frames(2)
+	var t := 0.0
+	var t0 := Time.get_ticks_msec()
+	while t < 20.0:
+		var da: Vector2 = s._campo(s.pallone.global_position)
+		var verso: Vector2 = (s._campo(s.attori[a_chi.capitalize()].global_position) - da).normalized()
+		drag(0, o, o + Vector2(verso.x, -verso.y) * 56.0)
+		await frames(2)
+		t = (Time.get_ticks_msec() - t0) / 1000.0
+		if s.scelto == a_chi and s.corsia_chiusa == corsia_chiusa and t > 0.5:
+			break
+	await shot("prologo-scelta-%s%s" % [a_chi, "-chiusa" if corsia_chiusa else ""])
+	touch(1, s._pulsanti()["pass"].pos, true)
+	await frames(3)
+	touch(1, s._pulsanti()["pass"].pos, false)
+	touch(0, o, false)
+
+
+## Percorso intero: arrivo, cammino, attesa, passaggio (SHOTS_STEP: dario, lello, sbagliato, lello_sbagliato).
+func plan_prologo() -> void:
+	var ramo := OS.get_environment("SHOTS_STEP")
+	if ramo == "":
+		ramo = "dario"
+	await _prologo()
+	var s := scene()
+	print("fase ", s.fase, " memo ", s.memo)
+	await wait(2.9)
+	await shot("prologo-1-apertura-volto")
+	await _fino_a("cammino")
+	await wait(0.3)
+	await shot("prologo-2-arrivo")
+	var o := Vector2(100, 640)
+	touch(0, o, true)
+	await frames(2)
+	drag(0, o, o + Vector2(0, -56))
+	await wait(1.6)
+	await shot("prologo-3-cammino")
+	await _fino_a("attesa")
+	touch(0, o + Vector2(0, -56), false)
+	print("attesa a z ", s.attori.Protagonista.global_position.z)
+	await wait(2.4)
+	await shot("prologo-4-borsa")
+	await wait(2.6)
+	await shot("prologo-5-sguardi")
+	await wait(1.0)
+	await shot("prologo-6-abbassa")
+	await wait(2.2)
+	await shot("prologo-7-laccio")
+	while not s.attesa_tocco:
+		await frames(1)
+	print("PAUSA prima della battuta: misurata ", s.pausa_misurata, " s; pausa_dario_s ", s.pausa_dario_s)
+	await wait(0.6)
+	await shot("prologo-8-battuta-1")
+	# Il tocco che chiude le battute cade dove comparirà il pulsante Passa: non deve far partire la palla.
+	var sul_passa := Vector2(get_viewport().get_visible_rect().size.x - 62, get_viewport().get_visible_rect().size.y - 200)
+	await tap(sul_passa)
+	while not s.attesa_tocco:
+		await frames(1)
+	await wait(0.6)
+	await shot("prologo-9-battuta-2")
+	await tap(sul_passa)
+	await wait(1.0)
+	await shot("prologo-10-palla-esce")
+	await _fino_a("passaggio")
+	while not s.pronto:
+		await frames(1)
+	# Stesso dito ancora giù e un altro tocco sul Passa dentro la guardia: niente deve partire.
+	await tap(sul_passa)
+	await wait(0.2)
+	print("TOCCO DIALOGO: passaggi partiti ", s.passaggi_partiti, " calcio ", s.calcio, " (atteso 0 e vuoto)")
+	await wait(0.5)
+	await shot("prologo-11-passaggio")
+	match ramo:
+		"dario":
+			await _passa("dario", false)
+		"lello":
+			await _passa("lello", false)
+		"sbagliato":
+			await _passa("dario", true)
+		"lello_sbagliato":
+			await _passa("lello", true)
+	await wait(0.45)
+	await shot("prologo-12-palla-in-volo")
+	await _fino_a("reazione")
+	print("ESITO memo ", s.memo, " passaggi ", s.passaggi_partiti)
+	await wait(1.6)
+	await shot("prologo-13-reazione-" + ramo)
+	await _fino_a("domani")
+	await wait(3.2)
+	await shot("prologo-14-domani-a-" + ramo)
+	var t := 0.0
+	var t0 := Time.get_ticks_msec()
+	while s.fase != "fine" and t < 30.0:
+		if s.attesa_tocco:
+			await wait(0.6)
+			await shot("prologo-15-domani-battuta-" + ramo)
+			await tap(Vector2(195, 420))
+		await frames(3)
+		t = (Time.get_ticks_msec() - t0) / 1000.0
+	await wait(0.3)
+	await shot("prologo-16-fine-" + ramo)
+	print("FINE fase ", s.fase, " memo ", s.memo, " file ", FileAccess.get_file_as_string(s.percorso()))
+
+
+## «Salta» in ogni regia: apertura -> cammino, attesa -> passaggio (comandi pronti), domani -> fine.
+func plan_prologo_salta() -> void:
+	await _prologo()
+	var s := scene()
+	await wait(0.8)
+	await tap(center_of(s.salta_btn))
+	await frames(4)
+	print("SALTA apertura -> ", s.fase, " velo ", s.velo.color.a)
+	await wait(0.6)
+	s.attori.Protagonista.global_position.z = 3.0
+	await _fino_a("attesa")
+	await wait(3.0)
+	await tap(center_of(s.salta_btn))
+	await frames(6)
+	print("SALTA attesa -> ", s.fase, " pronto ", s.pronto, " battuta visibile ", s.battuta_box.visible, " memo ", s.memo)
+	await wait(0.7)
+	await shot("prologo-salta-passaggio")
+	await _passa("lello", false)
+	await _fino_a("reazione")
+	await tap(center_of(s.salta_btn))
+	await frames(4)
+	print("SALTA reazione -> ", s.fase)
+	await wait(2.6)
+	await tap(center_of(s.salta_btn))
+	await frames(6)
+	print("SALTA domani -> ", s.fase, " menu ", s.fine_box.visible, " memo ", s.memo)
+	await shot("prologo-salta-fine")
+
+
+## Chiusura prima della scelta (al momento del passaggio) e dopo: due avvii per ciascuna.
+## SHOTS_STEP: prima_chiudi, prima_riapri, dopo_chiudi, dopo_riapri, ricomincia.
+func plan_prologo_riapri() -> void:
+	var passo := OS.get_environment("SHOTS_STEP")
+	await _prologo(passo in ["prima_chiudi", "dopo_chiudi"])
+	var s := scene()
+	match passo:
+		"prima_chiudi":
+			await wait(0.5)
+			await tap(center_of(s.salta_btn))
+			await frames(4)
+			s.attori.Protagonista.global_position.z = 3.0
+			await _fino_a("attesa")
+			await _battute_fino_a("passaggio")
+			print("CHIUSO PRIMA fase ", s.fase, " file ", FileAccess.get_file_as_string(s.percorso()))
+		"prima_riapri":
+			await wait(0.8)
+			print("RIAPERTO PRIMA fase ", s.fase, " pronto ", s.pronto, " memo ", s.memo)
+			await shot("prologo-riapri-prima")
+			await _passa("dario", false)
+			await _fino_a("reazione")
+			print("dopo il passaggio memo ", s.memo, " passaggi ", s.passaggi_partiti)
+		"dopo_chiudi":
+			await wait(0.5)
+			await tap(center_of(s.salta_btn))
+			await frames(4)
+			s.attori.Protagonista.global_position.z = 3.0
+			await _fino_a("attesa")
+			await wait(1.0)
+			await tap(center_of(s.salta_btn))
+			await wait(0.8)
+			await _passa("lello", false)
+			await _fino_a("reazione")
+			print("CHIUSO DOPO fase ", s.fase, " file ", FileAccess.get_file_as_string(s.percorso()))
+		"dopo_riapri":
+			await wait(0.5)
+			print("RIAPERTO DOPO fase ", s.fase, " memo ", s.memo)
+			await _battute_fino_a("fine")
+			await wait(0.3)
+			await shot("prologo-riapri-dopo-fine")
+			print("fine: memo ", s.memo, " file ", FileAccess.get_file_as_string(s.percorso()))
+		"ricomincia":
+			await _battute_fino_a("fine")
+			s.ricomincia_prologo()
+			await frames(10)
+			print("RICOMINCIATO fase ", scene().fase, " memo ", scene().memo, " file ", FileAccess.get_file_as_string(scene().percorso()))
+
+
+## Dal titolo: la voce discreta porta al prologo, «Gioca» continua a portare alla carriera.
+func plan_prologo_ingresso() -> void:
+	load("res://scenes/prologo.gd").cancella()
+	get_tree().change_scene_to_file("res://scenes/title.tscn")
+	await wait(4.6)
+	await shot("prologo-ingresso-titolo")
+	var pulsanti := scene().find_children("*", "Button", true, false)
+	var prova: Button
+	for b: Button in pulsanti:
+		if b.text == T.PROLOGO_VOCE:
+			prova = b
+	await tap(center_of(prova))
+	await wait(0.6)
+	print("INGRESSO prologo -> ", scene().name, " fase ", scene().fase)
+	get_tree().change_scene_to_file("res://scenes/title.tscn")
+	await wait(4.6)
+	await tap(center_of(scene().find_children("*", "Button", true, false)[0]))
+	await wait(0.8)
+	print("INGRESSO carriera -> ", scene().name)
+
+
+func _tasto(codice: Key, giu: bool) -> void:
+	var e := InputEventKey.new()
+	e.keycode = codice
+	e.physical_keycode = codice
+	e.pressed = giu
+	Input.parse_input_event(e)
+
+
+## Dal Mac: frecce per camminare e mirare, Spazio per battute e passaggio.
+func plan_prologo_tasti() -> void:
+	await _prologo()
+	var s := scene()
+	await _fino_a("cammino")
+	_tasto(KEY_UP, true)
+	var arrivato := await _fino_a("attesa", 12.0)
+	_tasto(KEY_UP, false)
+	print("TASTI cammino con freccia su -> attesa: ", arrivato)
+	var t0 := Time.get_ticks_msec()
+	while s.fase != "passaggio" and Time.get_ticks_msec() - t0 < 40000:
+		if s.attesa_tocco:
+			await wait(0.6)
+			_tasto(KEY_SPACE, true)
+			await frames(2)
+			_tasto(KEY_SPACE, false)
+		await frames(3)
+	while not s.pronto:
+		await frames(1)
+	await wait(0.6)
+	_tasto(KEY_LEFT, true)
+	_tasto(KEY_UP, true)
+	await wait(0.3)
+	print("TASTI mira sinistra+su -> scelto ", s.scelto)
+	_tasto(KEY_LEFT, false)
+	_tasto(KEY_UP, false)
+	await wait(0.2)
+	print("TASTI a tasti lasciati la mira resta su ", s.scelto)
+	t0 = Time.get_ticks_msec()
+	while s.corsia_chiusa and Time.get_ticks_msec() - t0 < 10000:
+		await frames(2)
+	_tasto(KEY_SPACE, true)
+	await frames(2)
+	_tasto(KEY_SPACE, false)
+	await _fino_a("reazione", 8.0)
+	print("TASTI dopo Spazio: passaggi ", s.passaggi_partiti, " memo ", s.memo)

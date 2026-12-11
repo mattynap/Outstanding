@@ -157,6 +157,34 @@ const TITLE_NAME := "OUTSTANDING"
 const TITLE_SUB := "Dal campetto alla finale mondiale"
 const TITLE_PLAY := "Gioca"
 const TITLE_CONTINUE := "Continua la carriera"
+const PROLOGO_VOCE := "Prova · Il posto sul muretto"
+const PROLOGO_TITOLO := "Il posto sul muretto"
+const PROLOGO_SALTA := "Salta"
+const PROLOGO_CAMMINA := "Trascina il pollice per arrivare al cancello"
+const PROLOGO_SCEGLI := "Mira un compagno col pollice sinistro, poi Passa"
+const PROLOGO_SCEGLI_MAC := "Frecce per mirare un compagno, Spazio per passare"
+const PROLOGO_CAMMINA_MAC := "Frecce per arrivare al cancello"
+const PROLOGO_PASSA := "Passa"
+const PROLOGO_DOMANI := "Il giorno dopo"
+const PROLOGO_TOCCA := "Tocca per continuare"
+const PROLOGO_NOMI := {"dario": "Dario", "lello": "Lello"}
+const PROLOGO_BATTUTE := [
+	{"chi": "Dario", "testo": "Sei arrivato tardi… è entrato Lello."},
+	{"chi": "Dario", "testo": "Alla prossima entri tu. Davvero."},
+	{"chi": "Dario", "testo": "Oggi stai con me."},
+	{"chi": "Lello", "testo": "Dai, entra. Oggi stai con me."},
+	{"chi": "Dario", "testo": "Era per me, l'ho visto. Oggi mira."},
+	{"chi": "Dario", "testo": "È aperto. Entra, se vuoi."},
+]
+const PROLOGO_RIEPILOGO := {
+	"dario_arrivato": "Ieri l'hai data a Dario.",
+	"lello_arrivato": "Ieri l'hai data a Lello.",
+	"dario_sbagliato": "Ieri cercavi Dario, ma la palla non gli è arrivata.",
+	"lello_sbagliato": "Ieri cercavi Lello, ma la palla non gli è arrivata.",
+}
+const PROLOGO_RIVEDI := "Rivedi il giorno dopo"
+const PROLOGO_RICOMINCIA := "Ricomincia il prologo"
+const PROLOGO_ESCI := "Torna al titolo"
 const STORY_NEXT := "Avanti"
 const STORY_GO := "Continua"
 

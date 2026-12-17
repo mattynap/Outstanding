@@ -1,11 +1,11 @@
 # Handoff
 
 ## Stato
-Prova Godot (`packages/proto-godot`, ramo locale `proto-godot`, nessun push). Costruito il prologo 3D di prova
-«Il posto sul muretto» (commit `4cff214`), chiesto con `reports/proto-godot/prompt-claude-prova-3d.md`: arrivo al
-cancello, attesa di Dario (sguardo abbassato, laccio, pausa), passaggio a due compagni con errore possibile, quattro
-esiti il giorno dopo. Giocabile sul Mac da capo a fine, prove di logica tutte passate senza finestra. Non provato su
-iPhone, non visto giocare da Ciro. Avvio, comandi, prove: `packages/proto-godot/README.md`, ultima sezione.
+Prova Godot (`packages/proto-godot`, ramo locale `proto-godot`, nessun push). Il prologo 3D «Il posto sul muretto»
+(commit `4cff214`) è giocabile sul Mac; dopo l'handoff dell'11 dicembre sono arrivati `91f9406` («Salta» ferma le
+animazioni), `d6c3b45` (campo delle giovanili per la seconda fascia) e `22d90f6` (note), senza handoff proprio.
+Sessione del 17 dicembre, solo strumenti: installato il plugin globale `gamedev@awesome-gamedev-agent-skills`
+(82 skill + router, scope utente) e aggiunta a `CLAUDE.md` la riga che fa caricare `gamedev:router`. Nessun codice toccato.
 
 ## Prossimo passo
 1. Ciro gioca il prologo sul Mac (frecce + Spazio, o mouse) e dà i riscontri su atteggiamento di Dario, scelta, giorno dopo.
@@ -14,26 +14,25 @@ iPhone, non visto giocare da Ciro. Avvio, comandi, prove: `packages/proto-godot/
 4. Ciro vuole rivedere la base TONO30: è un'altra sessione, in `~/Documents/base-aziendale`.
 
 ## Blocchi e domande aperte
-- Comando del passaggio: tenuto joystick + Passa come in partita, con mira che resta sull'ultimo compagno scelto.
-  Va bene, o serve il pollice che trascina e rilascia? Da decidere sull'iPhone.
-- Scelte della sessione da confermare: nome «Lello», le sei battute (`text.gd`, `PROLOGO_BATTUTE`), la borsa rossa
-  portata in spalla e posata accanto a quella di Dario, i quattro esiti del giorno dopo.
+- Comando del passaggio: joystick + Passa con mira che resta, o pollice che trascina e rilascia? Da decidere sull'iPhone.
+- Da confermare: nome «Lello», le sei battute (`text.gd`, `PROLOGO_BATTUTE`), borsa rossa, i quattro esiti del giorno dopo.
 - Figure a blocchi provvisorie: bastano per giudicare la regia o serve un passo sul cast prima dell'iPhone?
 - `tools/make-prologo.gd` riscrive `scenes/prologo.tscn`: non rilanciarlo dopo modifiche di Ciro nell'editor.
-- Non fatti: ripresa in movimento, prova su iPhone, misura delle prestazioni 3D, review indipendente del commit `4cff214`.
-- Restano aperte dall'handoff precedente: linea comune sul telefono, `VIEW_METERS` 16, regia delle altre 18 scene,
-  musica sintetizzata, tuffo del portiere, tiro respinto = gol subito, migrazione a Godot, `SHOT_WILDNESS`, nome del gioco.
+- Non fatti: ripresa in movimento, prova su iPhone, misura delle prestazioni 3D, review indipendente di `4cff214`.
+- Plugin `gamedev`: le sette skill già in `.claude/skills/` compaiono doppie (con e senza prefisso); vale la copia del
+  progetto. Codex non vede il plugin. Controllo fatto solo con ricerca di schemi sospetti, non riga per riga né con Codex.
+- Restano aperte: linea comune sul telefono, `VIEW_METERS` 16, regia delle altre 18 scene, musica sintetizzata,
+  tuffo del portiere, tiro respinto = gol subito, migrazione a Godot, `SHOT_WILDNESS`, nome del gioco.
 - Non committare: `export_presets.cfg`, `sfx.gd.uid`, file estranei. Mai `git stash` qui. `CHANGELOG.md` e `.ai/MAPPA.md` non aggiornati.
 
 ## File toccati
-- `packages/proto-godot/`: `scenes/prologo.{gd,tscn}` (nuovi), `view/figure3d.gd` (nuovo), `tools/make-prologo.gd` (nuovo),
-  `tools/make-gate.gd` e `assets/city/cancello_campetto.glb` (ora versionati), `scenes/title.gd`, `text.gd`, `test/shots.gd`, `README.md`
-- `.claude/memory/proto-godot-prova.md`, `reports/proto-godot/prologo-{1-arrivo,2-gesto-dario,3-scelta-passaggio}.png`,
-  `reports/proto-godot/{prompt-claude-prova-3d,ricerca-regia-interattiva}.md`
+- `CLAUDE.md` (riga del router, commit `5a8b276`), `.claude/memory/tooling.md` (nota sul plugin, commit `0f64c1c`)
+- Fuori dal repository: `~/.claude/plugins/` (marketplace e plugin `gamedev`), impostazioni utente di Claude Code
 
 ## Skill consigliate
-- `game-feel` per il momento del calcio e della ricezione, `game-ui-ux` per i comandi touch del passaggio.
+- `gamedev:router` per primo; `game-feel` per calcio e ricezione, `game-ui-ux` per i comandi touch (copie del progetto);
+  `gamedev:godot-export` per l'iPhone, `gamedev:godot-3d-essentials` e `gamedev:camera-systems` per il prologo.
 
 ## Firma
-Claude Code, Fable 5.2, 2026-12-11 17:34. Deleghe Codex oggi: 5 (7 giorni: 57; standard 49, leggero 4, forte 4), falliti 0;
-in questa sessione 0 (nessuna review indipendente del prologo).
+Claude Code, Fable 5.2, 2026-12-17 01:45. Deleghe Codex oggi: 0 (7 giorni: 72; standard 60, leggero 9, forte 3),
+falliti 0; in questa sessione nessuna delega.

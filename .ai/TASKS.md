@@ -57,6 +57,7 @@
 
 ## Fatti
 <!-- ultimi 10; i più vecchi restano in git -->
+- [x] Strumenti: plugin globale `gamedev@awesome-gamedev-agent-skills` (82 skill + router) e riga del router in `CLAUDE.md` (2026-12-17)
 - [x] Prova Godot: prologo 3D di prova «Il posto sul muretto» giocabile sul Mac, regia editabile, due destinatari, quattro esiti, prove di logica passate (2026-12-11)
 - [x] Prova Godot: linea visiva comune approvata; campetto al tramonto per la prima fascia, pannelli verde petrolio, città nella stessa luce (2026-12-11)
 - [x] Prova Godot: aree 2–4 (impatto del tiro, tuffo, esultanza; musica, brusio, canali audio; apertura animata e regia della scena del campetto) (2026-12-11)
@@ -66,4 +67,3 @@
 - [x] Prova Godot: città, prima tappa e scena del campetto portate da `proto-citta`, con Godot 4.7.2 e Xcode (2026-12-10)
 - [x] Prototipo città: trama a 19 scene in pixel art, una per tappa, legami e finale con profilo; 8 fondali (B8, B9) (2026-12-10)
 - [x] Prototipo città: prima prova di Ciro su iPhone, riscontri in `reports/proto-citta/riscontri-2026-12-06.md` (2026-12-06)
-- [x] Prototipo città: prima versione completa B1–B7 (carriera, città, allenamento, oggetti visibili, scala e finale, titolo, salvataggi, offline, rifinitura) (2026-12-06)

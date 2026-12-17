@@ -27,5 +27,9 @@ metadata:
   usa: è un indice commerciale di Phaser AE; per le API fanno fede i tipi in
   `packages/app/node_modules/phaser/types/phaser.d.ts`. `game-docs/scripts/check_docs.py` usa solo la
   libreria standard e non scrive file; si lancia con `python3 -I`.
+- Plugin globale `gamedev@awesome-gamedev-agent-skills` (2026-12-17, scope utente, 82 skill + router, fuori dal
+  repository): le skill hanno il prefisso `gamedev:` (es. `gamedev:godot-3d-essentials`). **How to apply:** per le
+  sette skill già in `.claude/skills/` vale la copia del progetto, che ha la sezione "Nel progetto Outstanding";
+  quelle del plugin servono per il resto (Godot, camere, input). Aggiornamento: `claude plugin update`.
 
 Collegato: [[repo-setup]]

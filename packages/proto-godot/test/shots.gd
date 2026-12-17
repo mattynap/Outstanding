@@ -598,6 +598,70 @@ func plan_resume_close() -> void:
 	print("CHIUSO ", _state())
 
 
+## Salvataggi guasti: file troncato, senza campi, entrambi rotti, versione più nuova, scambio
+## interrotto a metà. Deve stampare SALVATAGGI OK.
+func plan_save_guasti() -> void:
+	var p: String = Game.SAVE_PATH
+	var scrivi := func(path: String, testo: String) -> void:
+		var f := FileAccess.open(path, FileAccess.WRITE)
+		f.store_string(testo)
+		f.close()
+	var pulisci := func() -> void:
+		for suffisso: String in ["", ".tmp", ".bak", ".scartato"]:
+			if FileAccess.file_exists(p + suffisso):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(p + suffisso))
+	var esiti := []
+	pulisci.call()
+	Game.reset(false)
+	Game.money = 111
+	Game.save()
+	Game.money = 222
+	Game.answers = {"campetto": 1}
+	Game.save()
+	var intero := FileAccess.get_file_as_string(p)
+	# 1. Riapertura normale.
+	Game.reset(false)
+	esiti.append(["normale", Game.load_from_disk() and Game.money == 222 and Game.answers.get("campetto") == 1 and Game.save_recovered == ""])
+	# 2. File troncato a metà scrittura: vale la riserva.
+	scrivi.call(p, intero.substr(0, intero.length() / 2))
+	Game.reset(false)
+	esiti.append(["troncato", Game.load_from_disk() and Game.money == 111 and Game.save_recovered == ".bak"])
+	# 3. JSON valido ma senza campi: non deve far cadere il gioco.
+	scrivi.call(p, '{"version": 1}')
+	Game.reset(false)
+	esiti.append(["senza campi", Game.load_from_disk() and Game.money == 111])
+	# 4. Salvare sopra un file rotto non deve mettere il rotto in riserva.
+	Game.money = 333
+	Game.save()
+	scrivi.call(p, "")
+	Game.reset(false)
+	esiti.append(["riserva protetta", Game.load_from_disk() and Game.money == 111 and Game.save_error == ""])
+	# 5. Chiusura fra i due scambi: resta il file nuovo già verificato, accanto alla riserva.
+	Game.money = 444
+	Game.save()
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(p), ProjectSettings.globalize_path(p + ".tmp"))
+	Game.reset(false)
+	esiti.append(["scambio interrotto", Game.load_from_disk() and Game.money == 444 and Game.save_recovered == ".tmp"])
+	# 6. Tutto illeggibile: carriera nuova, e una copia di ciò che c'era.
+	pulisci.call()
+	scrivi.call(p, "{non è json")
+	Game.reset(false)
+	var nuova: bool = not Game.load_from_disk() and Game.money == Career.START_MONEY
+	esiti.append(["tutto rotto", nuova and FileAccess.get_file_as_string(p + ".scartato") == "{non è json"])
+	# 7. Versione più nuova di questa build: non si carica e non si perde.
+	pulisci.call()
+	scrivi.call(p, '{"version": 99, "money": 5}')
+	Game.reset(false)
+	esiti.append(["versione nuova", not Game.load_from_disk() and FileAccess.file_exists(p + ".scartato")])
+	pulisci.call()
+	Game.reset(false)
+	var tutti := true
+	for e: Array in esiti:
+		print("SALVATAGGIO ", e[0], ": ", "ok" if e[1] else "FALLITO")
+		tutti = tutti and e[1]
+	print("SALVATAGGI OK" if tutti else "SALVATAGGI FALLITI")
+
+
 ## Riapertura: dalla schermata iniziale si deve ritrovare la stessa carriera e la scena in attesa.
 func plan_resume_open() -> void:
 	print("APERTO ", _state())

@@ -8,6 +8,9 @@ signal changed
 var testing := OS.get_environment("SHOTS_PLAN") != "" or "res://test/shots.tscn" in OS.get_cmdline_args()
 var SAVE_PATH := "user://career-test.json" if testing else "user://career.json"
 const SAVE_VERSION := 1
+## Esito dell'ultima scrittura ("" se riuscita) e da quale file è arrivata l'ultima lettura.
+var save_error := ""
+var save_recovered := ""
 const BOND_LIMIT := 8
 const BONDS := ["coach", "rival", "press"]
 var money := Career.START_MONEY
@@ -369,19 +372,80 @@ func save() -> void:
 		"stars": stars, "guide_seen": guide_seen, "bonds": bonds,
 		"city_pos": [city_pos.x, city_pos.y],
 	}
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(data))
+	save_error = "" if _write_safely(JSON.stringify(data)) else "scrittura"
+	if save_error != "":
+		push_warning("Salvataggio non riuscito: resta valido quello precedente")
+
+
+## Scrive accanto al salvataggio, rilegge, e solo allora scambia i file: un'app chiusa a metà
+## scrittura lascia sempre almeno un salvataggio intero (quello nuovo, o il precedente in .bak).
+func _write_safely(text: String) -> bool:
+	var tmp := SAVE_PATH + ".tmp"
+	var bak := SAVE_PATH + ".bak"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(text)
+	f.close()
+	if _read_save(tmp).is_empty():
+		return false
+	var dir := DirAccess.open("user://")
+	if dir == null:
+		return false
+	# In riserva va solo un salvataggio che si legge: uno rotto non deve coprire quello buono.
+	if not _read_save(SAVE_PATH).is_empty():
+		dir.remove(bak.get_file())
+		dir.rename(SAVE_PATH.get_file(), bak.get_file())
+	else:
+		dir.remove(SAVE_PATH.get_file())
+	return dir.rename(tmp.get_file(), SAVE_PATH.get_file()) == OK
+
+
+## Un salvataggio leggibile e di questa versione, altrimenti un dizionario vuoto.
+func _read_save(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(data) != TYPE_DICTIONARY or int(data.get("version", 0)) != SAVE_VERSION:
+		return {}
+	for k: String in ["money", "fame", "ladder", "matches", "wins"]:
+		if not typeof(data.get(k)) in [TYPE_FLOAT, TYPE_INT]:
+			return {}
+	for k: String in ["skills", "equipped", "bonds"]:
+		if typeof(data.get(k)) != TYPE_DICTIONARY:
+			return {}
+	for k: String in ["owned", "trophies"]:
+		if typeof(data.get(k)) != TYPE_ARRAY:
+			return {}
+	var pos: Variant = data.get("city_pos")
+	if typeof(pos) != TYPE_ARRAY or pos.size() != 2:
+		return {}
+	return data
 
 
 ## Carica la carriera salvata; un file assente, rotto o di un'altra versione lascia la nuova.
 func load_career() -> bool:
 	# Le prove partono da una carriera nuova, tranne quella che riapre il salvataggio.
 	var fresh: bool = testing and OS.get_environment("SHOTS_PLAN") != "resume_open"
-	if fresh or not FileAccess.file_exists(SAVE_PATH):
+	if fresh:
 		return false
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
-	if typeof(data) != TYPE_DICTIONARY or int(data.get("version", 0)) != SAVE_VERSION:
+	return load_from_disk()
+
+
+## Prova il salvataggio, poi quello appena scritto e non ancora scambiato, poi la riserva.
+func load_from_disk() -> bool:
+	save_recovered = ""
+	var data := {}
+	for suffix: String in ["", ".tmp", ".bak"]:
+		data = _read_save(SAVE_PATH + suffix)
+		if not data.is_empty():
+			save_recovered = suffix
+			break
+	if data.is_empty():
+		# Illeggibile (rotto, o di una versione più nuova): la prossima scrittura lo coprirebbe.
+		# Se ne tiene una copia, così nulla sparisce in silenzio.
+		if FileAccess.file_exists(SAVE_PATH):
+			DirAccess.copy_absolute(ProjectSettings.globalize_path(SAVE_PATH), ProjectSettings.globalize_path(SAVE_PATH + ".scartato"))
 		return false
 	money = int(data.money)
 	fame = int(data.fame)
@@ -394,7 +458,7 @@ func load_career() -> bool:
 	matches = int(data.matches)
 	wins = int(data.wins)
 	# I salvataggi precedenti alle 19 scene avevano solo il sì/no della prima.
-	story_id = String(data.get("story_id", "campetto" if bool(data.story_pending) else ""))
+	story_id = String(data.get("story_id", "campetto" if bool(data.get("story_pending", false)) else ""))
 	if StoryData.by_id(story_id).is_empty():
 		story_id = ""
 	answers = Dictionary(data.get("answers", {}))

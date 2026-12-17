@@ -164,3 +164,17 @@ di migrare non è presa: dipende dalla sua prova su iPhone.
 - Osservato con `percorso` (2026-12-17): cinque tiri affrettati = cinque respinte = 0–5; il pannello
   di sconfitta dice la causa azione per azione. La regola «tiro respinto = gol loro» resta da far
   decidere a Ciro.
+- Tappa 2, chiarezza e regole (2026-12-17): fra un'azione e l'altra il pannello dice cosa serve per
+  vincere (`T.need`); dopo una sconfitta o un pareggio dice la causa più frequente e cosa riprovare
+  (`T.main_miss`, `MISS_TIP` in `text.gd`); le barre delle abilità compaiono solo se qualcosa è cresciuto.
+  Regola in prova sul tiro respinto: `Game.blocked_rule`, "gol" (predefinita, com'era) o "sprecata",
+  si cambia da Casa («Regola in prova»), sta in `user://varianti.json`; nelle prove vale "gol" salvo
+  `OUT_RESPINTO=sprecata`. Stessa partita di prova: 0–5 con "gol", 0–2 con "sprecata". Decide Ciro.
+- Avvisi di salvataggio (2026-12-17): scrittura fallita = riga rossa in città (`Game.save_state_changed`);
+  ripresa dalla riserva o file scartato = riquadro al titolo. Review Codex dello stesso giorno, corretti:
+  `.tmp` recuperato promosso subito a file principale; campi facoltativi e numeri validati prima di
+  accettare un file; un file di versione più nuova si copia in `.scartato` anche se si riparte dalla riserva.
+- Le prove con finestra si aprono sullo schermo di Ciro e, se la finestra viene chiusa o coperta, si
+  fermano a metà senza errore: usare `timeout` e controllare che l'ultima riga attesa ci sia.
+- Nelle azioni di prova senza difensori una respinta del portiere lascia la palla libera fino al
+  «Tempo scaduto» (15 s) se nessuno la va a prendere: è un effetto della prova, non della partita vera.

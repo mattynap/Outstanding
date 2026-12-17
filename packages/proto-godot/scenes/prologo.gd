@@ -24,6 +24,10 @@ const RAGGIO_PASSA := 40.0
 const VICOLO := {"x": 2.7, "z_fondo": 13.5, "z_arrivo": 3.1}
 const RAGGIO_PALLA := 0.11
 const TICK_MASSIMI := 260
+## Ultimi passi del giorno dopo: fra i due muretti si passa solo dal varco, e il cancello chiuso
+## si apre spingendolo (dall'inizio della spinta a "z_aperto" l'anta arriva a "gradi").
+const VARCO := {"x_min": -0.12, "x_max": 0.52, "z_muro": 0.8, "z_spinta": 1.05, "z_aperto": 0.5, "z_dentro": -1.2, "z_fondo": 7.5, "gradi": 72.0, "gradi_s": 150.0, "freno": 0.55}
+const ATTESA_AVVISO_S := 5.0
 ## Le maglie bianche tagliano la linea verso un compagno: a che punto della linea, quanto si
 ## allargano, con che ritmo.
 const MARCATURE := {
@@ -71,6 +75,9 @@ var sim := {}
 var tick_volo := 0
 var passaggi_partiti := 0
 var tasto_passa := false
+var fermo_da := 0.0
+var ospite: Figure3D
+var varchi := 0
 ## Durata vera dell'ultima pausa di Dario, per le prove.
 var pausa_misurata := 0.0
 
@@ -292,7 +299,7 @@ func _cambia_fase(nuova: String) -> void:
 	router.release_all()
 	battuta_box.visible = false
 	fine_box.visible = false
-	salta_btn.visible = nuova in ["apertura", "attesa", "reazione", "domani"]
+	salta_btn.visible = nuova in ["apertura", "attesa", "reazione", "domani", "ingresso"]
 	avviso.text = ""
 	anello.visible = false
 	for n: Label in nomi.values():
@@ -305,11 +312,11 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.pressed:
 			# I pollici sono ancora dove stavano un attimo prima: il tocco che chiude una battuta
 			# non deve diventare un comando. Camminando non c'è nulla da far partire per sbaglio.
-			if fase != "cammino" and now - tocco_da < GUARDIA_MS:
+			if not fase in ["cammino", "ingresso"] and now - tocco_da < GUARDIA_MS:
 				return
 			if attesa_tocco:
 				_avanti()
-			elif fase in ["cammino", "passaggio"]:
+			elif fase in ["cammino", "ingresso", "passaggio"]:
 				router.down(e.index, e.position, now)
 		else:
 			router.up(e.index, e.position, now)
@@ -503,13 +510,31 @@ func palla_a(chi: String, secondi: float) -> void:
 	t.tween_callback(func() -> void: palla_di = f)
 
 
+## La regia lascia il protagonista: gli ultimi passi fino al campo li fa chi gioca. Da qui in poi
+## lo muove solo il joystick, gli altri finiscono il gesto che stavano facendo.
+func controllo() -> void:
+	regia.stop()
+	var p: Figure3D = attori.Protagonista
+	if movimenti.get(p):
+		movimenti[p].kill()
+		movimenti.erase(p)
+	if cam_tween:
+		cam_tween.kill()
+	_cambia_fase("ingresso")
+	p.posa = "porta_borsa"
+	p.sguardo = null
+	fermo_da = orologio
+	# Chi ti ha fatto posto resta al varco finché non entri; se nessuno è venuto, nessuno aspetta.
+	ospite = {"dario": attori.Dario, "lello_arrivato": attori.Lello}.get(memo.voluto if memo.voluto == "dario" else "%s_%s" % [memo.voluto, memo.esito])
+
+
 ## Ultima chiamata di ogni animazione: stessa uscita di «Salta».
 func fine_regia() -> void:
 	_dopo_regia(true)
 
 
 func salta() -> void:
-	if fase in ["apertura", "attesa", "reazione", "domani"]:
+	if fase in ["apertura", "attesa", "reazione", "domani", "ingresso"]:
 		_dopo_regia(false)
 
 
@@ -524,7 +549,7 @@ func _dopo_regia(naturale: bool) -> void:
 			_entra_passaggio(naturale)
 		"reazione":
 			_avvia_domani()
-		"domani":
+		"domani", "ingresso":
 			_entra_fine()
 
 
@@ -804,6 +829,20 @@ func _process(delta: float) -> void:
 		var meta: Vector3 = attori.Protagonista.global_position + scarto
 		meta.x *= 0.6
 		camera.global_position = camera.global_position.lerp(meta, 1.0 - exp(-delta * 5.0))
+	elif fase == "ingresso":
+		# Stessa camera alle spalle dell'arrivo: «su» resta «avanti», come si è imparato ieri.
+		var base: Camera3D = riprese.get_node("Ingresso")
+		var sposta: Vector3 = attori.Protagonista.global_position - segni.get_node("P_Cancello").global_position
+		sposta.x *= 0.6
+		var k := 1.0 - exp(-delta * 3.2)
+		camera.global_transform = camera.global_transform.interpolate_with(base.global_transform.translated(sposta), k)
+		camera.fov = lerpf(camera.fov, base.fov, k)
+		if ospite:
+			# Se resti fermo, ogni tanto si volta verso la partita e poi torna a cercarti.
+			var giri := int((orologio - fermo_da) / 2.4)
+			ospite.sguardo = attori.Bianco1 if giri % 2 == 1 else attori.Protagonista
+		if avviso.text == "" and orologio - fermo_da > ATTESA_AVVISO_S:
+			avviso.text = T.PROLOGO_ENTRA if OS.has_feature("mobile") else T.PROLOGO_ENTRA_MAC
 	_aggiorna_segnali()
 	overlay.queue_redraw()
 
@@ -812,6 +851,8 @@ func _physics_process(_delta: float) -> void:
 	match fase:
 		"cammino":
 			_tick_cammino()
+		"ingresso":
+			_tick_ingresso()
 		"passaggio":
 			if pronto:
 				_tick_passaggio()
@@ -832,6 +873,54 @@ func _tick_cammino() -> void:
 		p.global_position = pos
 	if p.global_position.z <= VICOLO.z_arrivo:
 		_entra_attesa()
+
+
+## Il giorno dopo, davanti al cancello: se chi gioca sta fermo non succede nulla e la partitella
+## continua; se avanza entra. L'anta chiusa cede solo quanto la si spinge.
+func _tick_ingresso() -> void:
+	var p: Figure3D = attori.Protagonista
+	var m: Vector2 = router.take_tick_input().move
+	if m == Vector2.ZERO:
+		m = _tasti()
+	if m == Vector2.ZERO:
+		if p.posa == "indica":
+			p.posa = "porta_borsa"
+		return
+	fermo_da = orologio
+	avviso.text = ""
+	var dt := float(params.dt)
+	var gradi := rad_to_deg(anta.rotation.y)
+	var chiusa: bool = gradi < VARCO.gradi
+	var era: Vector3 = p.global_position
+	var nel_varco: bool = era.x >= VARCO.x_min - 0.01 and era.x <= VARCO.x_max + 0.01
+	var spinge: bool = chiusa and nel_varco and era.z <= VARCO.z_spinta and m.y > 0.0
+	var passo: Vector3 = Vector3(m.x, 0, -m.y) * velocita_cammino * dt * (float(VARCO.freno) if spinge else 1.0)
+	var pos: Vector3 = era + passo
+	pos.z = minf(pos.z, VARCO.z_fondo)
+	if pos.z < VARCO.z_muro:
+		if nel_varco:
+			pos.x = clampf(pos.x, VARCO.x_min, VARCO.x_max)
+		else:
+			pos.z = VARCO.z_muro
+	else:
+		pos.x = clampf(pos.x, -VICOLO.x, VICOLO.x)
+	if spinge:
+		if gradi <= 0.5:
+			Sfx.play("cardine", -7.0)
+		gradi = minf(VARCO.gradi, gradi + float(VARCO.gradi_s) * dt)
+		anta.rotation.y = deg_to_rad(gradi)
+		chiusa = gradi < VARCO.gradi
+	if chiusa:
+		# Non si passa attraverso le sbarre: si avanza solo fin dove l'anta ha già ceduto.
+		var ceduto: float = clampf(gradi / float(VARCO.gradi), 0.0, 1.0)
+		pos.z = maxf(pos.z, lerpf(VARCO.z_spinta, VARCO.z_aperto, ceduto))
+	p.posa = "indica" if spinge and chiusa else "porta_borsa"
+	if pos.distance_to(era) > 0.0001:
+		p.verso(pos + (pos - era))
+	p.global_position = pos
+	if pos.z <= VARCO.z_dentro:
+		varchi += 1
+		_entra_fine()
 
 
 # ------------------------------------------------------------------ partitella di sfondo
@@ -1094,7 +1183,7 @@ func _disegna() -> void:
 		var b := _a_schermo(attori[scelto.capitalize()].global_position + Vector3(0, 0.1, 0))
 		overlay.draw_line(a, b, Color(Pal.INK, 0.55), 8.0, true)
 		overlay.draw_dashed_line(a, b, Pal.DANGER if corsia_chiusa else Pal.ACCENT, 5.0, 12.0)
-	if fase == "cammino" or gioca:
+	if fase in ["cammino", "ingresso"] or gioca:
 		var j := router.joystick()
 		if j.is_empty():
 			var rest := Vector2(96, view.y - 130 - safe.bottom)

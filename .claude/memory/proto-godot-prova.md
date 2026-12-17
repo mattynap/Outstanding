@@ -139,3 +139,18 @@ di migrare non è presa: dipende dalla sua prova su iPhone.
 - Review indipendente del prologo (Codex, 2026-12-11): «Salta» non fermava i tween di scena; saltando
   nella dissolvenza del giorno dopo restava il velo nero sul menu finale. Ora i tween di scena passano
   da `_tw()` in `scenes/prologo.gd`. Prova: `SHOTS_PLAN=prologo_salta_presto`.
+- Giorno dopo giocabile (2026-12-17, tappa 1 di `reports/proto-godot/prompt-claude-sviluppo-completo.md`):
+  le quattro tracce `domani_*` finiscono con `controllo`, poi fase `ingresso`: chi gioca fa gli ultimi
+  passi, da fermo non succede nulla, il cancello chiuso (ramo Lello sbagliato) cede solo spingendo.
+  Le tracce e la camera `Riprese/Ingresso` sono state modificate a mano nel `.tscn`:
+  `tools/make-prologo.gd` NON le contiene, rilanciarlo le cancella. Scelte della sessione da far
+  giudicare a Ciro: camera alta alle spalle, avviso dopo 5 s da fermi, suono `cardine`, chi aspetta
+  si volta ogni 2,4 s. Prove: `SHOTS_PLAN=prologo_domani`, `prologo_cancello`.
+- Consulto sul percorso tecnico (2026-12-17), pareri divergenti, decisione NON presa: Codex
+  `gpt-6.3-astra` effort `max` (confermati nel log) consiglia TypeScript/Phaser con riuso selettivo
+  (regie e finale già presenti, salvataggi migrati e testati; rischio: due simulazioni divergenti);
+  `architetto` consiglia Godot per lo strato giocabile (unico provato nativo, comandi e linea visiva
+  approvati; rischio: salvataggi non atomici, Android ignoto). Concordano su: prologo 3D resta
+  sperimentale, `packages/engine` fuori dal percorso, serve la stessa prova sui due motori sullo stesso
+  iPhone (latenza, fotogrammi al 95° percentile, ripresa, ore per la seconda tappa) prima di decidere.
+  Condizione per rivedere: quella misura, o il giudizio di Ciro sul telefono.

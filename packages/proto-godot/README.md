@@ -104,6 +104,12 @@ trascinando a sinistra, si lascia e si clicca Passa.
   Inspector, gruppo Regia, «Pausa Dario S».
 - `tools/make-prologo.gd` ha generato la scena e la riscrive da capo: dopo modifiche a mano
   nell'editor non va rilanciato senza riportarci i valori.
+- Il giorno dopo: quando la regia chiama `controllo` (ultima chiave delle tracce `domani_*`) gli ultimi
+  passi li fa chi gioca (fase `ingresso`, inquadratura `Riprese/Ingresso`). Da fermi non succede nulla;
+  il cancello chiuso si apre solo spingendolo (`VARCO` in `scenes/prologo.gd`).
+- Solo il giorno dopo di un ramo: `SHOTS_PLAN=prologo_domani` con
+  `SHOTS_STEP=dario_arrivato|dario_sbagliato|lello_arrivato|lello_sbagliato` (deve stampare INGRESSO OK);
+  `SHOTS_PLAN=prologo_cancello` con `SHOTS_STEP=salta|chiudi|riapri` (chiudi e riapri in due avvii).
 - Prove senza finestra (logica): `SHOTS_PLAN=prologo` con `SHOTS_STEP=dario|lello|sbagliato|lello_sbagliato`,
   `prologo_salta`, `prologo_riapri` (`SHOTS_STEP=prima_chiudi|prima_riapri|dopo_chiudi|dopo_riapri|ricomincia`),
   `prologo_ingresso`, `prologo_tasti`, `prologo_salta_presto` (deve stampare SALTA PRESTO OK), tutte con `--headless`. Con finestra e `SHOTS_DIR` salvano le schermate.

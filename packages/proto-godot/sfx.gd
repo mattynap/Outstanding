@@ -104,6 +104,10 @@ func _ready() -> void:
 			var f: float = [392.0, 329.63, 261.63][mini(2, int(t / 0.22))]
 			var local := t - mini(2, int(t / 0.22)) * 0.22
 			return (_square(f * t) * 0.35 + sin(TAU * f * 0.5 * t) * 0.65) * 0.3 * minf(1.0, local * 200.0) * exp(-local * (2.5 if t > 0.44 else 5.0))),
+		# Cancello spinto a mano: il cardine arrugginito che geme salendo, più un colpo di ferro.
+		"cardine": _make(0.55, func(t: float, k: float) -> float:
+			var gemito := sin(TAU * (310.0 + 260.0 * k) * t + 3.0 * sin(TAU * 23.0 * t)) * 0.16 * sin(PI * k)
+			return gemito + sin(TAU * 118.0 * t) * 0.35 * exp(-t * 42.0)),
 	}
 
 

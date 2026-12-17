@@ -635,12 +635,88 @@ func _fino_a(fase: String, massimo := 30.0) -> bool:
 func _battute_fino_a(fase: String, dove := Vector2(195, 420)) -> void:
 	var t := 0.0
 	var t0 := Time.get_ticks_msec()
+	var cammina := false
+	var o := Vector2(100, 640)
 	while scene().fase != fase and t < 40.0:
 		if scene().attesa_tocco:
 			await wait(0.6)
 			await tap(dove)
+		elif scene().fase == "ingresso" and not cammina:
+			# Gli ultimi passi del giorno dopo li fa chi gioca: pollice in su fino al campo.
+			cammina = true
+			touch(3, o, true)
+			await frames(2)
+			drag(3, o, o + Vector2(0, -56))
 		await frames(3)
 		t = (Time.get_ticks_msec() - t0) / 1000.0
+	if cammina:
+		touch(3, o + Vector2(0, -56), false)
+
+
+## Il giorno dopo già deciso, senza rigiocare l'arrivo: scrive il ricordo e apre la scena.
+func _prologo_da(voluto: String, esito: String) -> void:
+	var f := FileAccess.open(load("res://scenes/prologo.gd").percorso(), FileAccess.WRITE)
+	f.store_string(JSON.stringify({"version": 1, "fase": "fatto", "voluto": voluto, "esito": esito}))
+	f.close()
+	await _prologo(false)
+
+
+## Davanti al varco: il dito della battuta non muove nessuno, da fermi non succede nulla, poi un
+## passo, una pausa e la ripartenza fino al campo. Non si attraversa l'anta chiusa.
+func _ingresso(ramo: String, dito_battuta: Vector2) -> bool:
+	var s := scene()
+	var p: Node3D = s.attori.Protagonista
+	var ok := true
+	var parte: Vector3 = p.global_position
+	# Il dito che ha chiuso la battuta è ancora giù e scivola in alto.
+	drag(0, dito_battuta, dito_battuta + Vector2(0, -60))
+	await wait(0.5)
+	touch(0, dito_battuta + Vector2(0, -60), false)
+	var mosso: float = p.global_position.distance_to(parte)
+	print("INGRESSO dito della battuta: spostamento ", snappedf(mosso, 0.001), " m (atteso 0)")
+	ok = ok and mosso < 0.001
+	var bianco: Vector3 = s.attori.Bianco1.global_position
+	await wait(1.6)
+	var fermo: float = p.global_position.distance_to(parte)
+	var partita: float = s.attori.Bianco1.global_position.distance_to(bianco)
+	print("INGRESSO fermo 1,6 s: spostamento ", snappedf(fermo, 0.001), " m, fase ", s.fase, ", partitella mossa di ", snappedf(partita, 0.01), " m")
+	ok = ok and fermo < 0.001 and s.fase == "ingresso" and partita > 0.05
+	await shot("prologo-15b-attesa-" + ramo)
+	var o := Vector2(100, 640)
+	touch(2, o, true)
+	await frames(2)
+	drag(2, o, o + Vector2(0, -56))
+	await wait(0.35)
+	touch(2, o + Vector2(0, -56), false)
+	await frames(3)
+	var passo: float = parte.z - p.global_position.z
+	var qui: Vector3 = p.global_position
+	await wait(0.8)
+	print("INGRESSO un passo: avanti di ", snappedf(passo, 0.01), " m, poi in pausa spostamento ", snappedf(p.global_position.distance_to(qui), 0.001))
+	ok = ok and passo > 0.3 and p.global_position.distance_to(qui) < 0.001 and s.fase == "ingresso"
+	touch(2, o, true)
+	await frames(2)
+	drag(2, o, o + Vector2(0, -56))
+	var t0 := Time.get_ticks_msec()
+	var gradi_min := 999.0
+	var scattata := false
+	var oltre := 0.0
+	while s.fase == "ingresso" and Time.get_ticks_msec() - t0 < 12000:
+		var gradi := rad_to_deg(s.anta.rotation.y)
+		if p.global_position.z < 0.3:
+			gradi_min = minf(gradi_min, gradi)
+		# A ogni fotogramma: mai più avanti di quanto l'anta abbia già ceduto.
+		if gradi < s.VARCO.gradi:
+			var limite := lerpf(s.VARCO.z_spinta, s.VARCO.z_aperto, clampf(gradi / s.VARCO.gradi, 0.0, 1.0))
+			oltre = maxf(oltre, limite - p.global_position.z)
+		if not scattata and p.global_position.z < 0.75:
+			scattata = true
+			await shot("prologo-15c-varco-" + ramo)
+		await frames(1)
+	touch(2, o + Vector2(0, -56), false)
+	print("INGRESSO arrivo: fase ", s.fase, ", z ", snappedf(p.global_position.z, 0.01), ", anta al passaggio ", snappedf(gradi_min, 0.1), " gradi, oltre l'anta di ", snappedf(oltre, 0.001), " m, riepiloghi ", s.varchi)
+	ok = ok and s.fase == "fine" and gradi_min >= s.VARCO.gradi - 0.01 and oltre < 0.001 and s.varchi == 1 and s.fine_box.visible
+	return ok
 
 
 ## Mira col joystick verso un compagno e aspetta che la corsia sia come serve, poi preme Passa.
@@ -740,16 +816,80 @@ func plan_prologo() -> void:
 	await shot("prologo-14-domani-a-" + ramo)
 	var t := 0.0
 	var t0 := Time.get_ticks_msec()
-	while s.fase != "fine" and t < 30.0:
+	var dito := Vector2(195, 420)
+	while s.fase != "ingresso" and t < 30.0:
 		if s.attesa_tocco:
 			await wait(0.6)
 			await shot("prologo-15-domani-battuta-" + ramo)
-			await tap(Vector2(195, 420))
+			# Il dito resta giù dopo la battuta: non deve diventare un comando.
+			touch(0, dito, false)
+			await frames(2)
+			touch(0, dito, true)
 		await frames(3)
 		t = (Time.get_ticks_msec() - t0) / 1000.0
+	var ok: bool = s.fase == "ingresso" and await _ingresso(ramo, dito)
 	await wait(0.3)
 	await shot("prologo-16-fine-" + ramo)
 	print("FINE fase ", s.fase, " memo ", s.memo, " file ", FileAccess.get_file_as_string(s.percorso()))
+	print("INGRESSO OK " if ok else "INGRESSO FALLITO ", ramo)
+
+
+## Solo il giorno dopo di un ramo (SHOTS_STEP: dario_arrivato, dario_sbagliato, lello_arrivato,
+## lello_sbagliato), per riprendere e confrontare i quattro incontri senza rifare l'arrivo.
+func plan_prologo_domani() -> void:
+	var ramo := OS.get_environment("SHOTS_STEP")
+	var parti := ramo.split("_")
+	await _prologo_da(parti[0], parti[1])
+	var s := scene()
+	var dito := Vector2(195, 420)
+	var t0 := Time.get_ticks_msec()
+	var n := 0
+	while s.fase != "ingresso" and Time.get_ticks_msec() - t0 < 30000:
+		if s.attesa_tocco:
+			await wait(0.6)
+			await shot("domani-%s-battuta" % ramo)
+			touch(0, dito, false)
+			await frames(2)
+			touch(0, dito, true)
+		elif s.fase == "domani" and n < 12 and Time.get_ticks_msec() - t0 > 1900 + n * 500:
+			n += 1
+			await shot("domani-%s-t%02d" % [ramo, n])
+		await frames(2)
+	var ok: bool = s.fase == "ingresso" and await _ingresso(ramo, dito)
+	await wait(0.3)
+	await shot("domani-%s-fine" % ramo)
+	print("INGRESSO OK " if ok else "INGRESSO FALLITO ", ramo, " memo ", s.memo)
+
+
+## «Salta» mentre si aspetta al cancello porta al menu finale; chiudendo lì, alla riapertura il
+## giorno dopo ricomincia con lo stesso esito (SHOTS_STEP: salta, chiudi, riapri).
+func plan_prologo_cancello() -> void:
+	var passo := OS.get_environment("SHOTS_STEP")
+	if passo == "riapri":
+		await _prologo(false)
+	else:
+		await _prologo_da("lello", "sbagliato")
+	var s := scene()
+	match passo:
+		"salta":
+			await _battute_fino_a("ingresso")
+			await wait(0.6)
+			await tap(center_of(s.salta_btn))
+			await wait(0.6)
+			var ok: bool = s.fase == "fine" and s.fine_box.visible and s.velo.color.a == 0.0 and s.varchi == 0
+			print("SALTA al cancello -> ", s.fase, " velo ", s.velo.color.a)
+			print("SALTA CANCELLO OK" if ok else "SALTA CANCELLO FALLITO")
+		"chiudi":
+			await _battute_fino_a("ingresso")
+			await hold(Vector2(0, -56), 20)
+			print("CHIUSO AL CANCELLO fase ", s.fase, " z ", snappedf(s.attori.Protagonista.global_position.z, 0.01), " file ", FileAccess.get_file_as_string(s.percorso()))
+		"riapri":
+			await wait(0.6)
+			print("RIAPERTO AL CANCELLO fase ", s.fase, " memo ", s.memo)
+			var da_capo: bool = s.fase == "domani" and s.memo.voluto == "lello" and s.memo.esito == "sbagliato"
+			await _battute_fino_a("fine")
+			var ok: bool = da_capo and s.fase == "fine" and s.varchi == 1
+			print("RIAPRI CANCELLO OK" if ok else "RIAPRI CANCELLO FALLITO")
 
 
 ## «Salta» in ogni regia: apertura -> cammino, attesa -> passaggio (comandi pronti), domani -> fine.

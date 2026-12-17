@@ -606,7 +606,7 @@ tracks/0/keys = {
 }
 
 [sub_resource type="Animation" id="Animation_ky2hx"]
-length = 6.0
+length = 4.5
 tracks/0/type = "method"
 tracks/0/imported = false
 tracks/0/enabled = true
@@ -614,8 +614,8 @@ tracks/0/path = NodePath(".")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.02, 0.1, 1, 2.5, 2.6, 3.3, 4, 4.05, 4.3, 5.8),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 0.02, 0.1, 1, 2.5, 2.6, 3.3, 4, 4.05, 4.3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "values": [{
 "args": ["Domani", 0.0],
 "method": &"ripresa"
@@ -644,16 +644,13 @@ tracks/0/keys = {
 "args": ["Dario", "D_Lato", 0.7],
 "method": &"vai"
 }, {
-"args": ["Protagonista", "P_Soglia", 1.5],
-"method": &"vai"
-}, {
 "args": [],
-"method": &"fine_regia"
+"method": &"controllo"
 }]
 }
 
 [sub_resource type="Animation" id="Animation_v3nh4"]
-length = 6.4
+length = 4.8
 tracks/0/type = "method"
 tracks/0/imported = false
 tracks/0/enabled = true
@@ -661,8 +658,8 @@ tracks/0/path = NodePath(".")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.02, 0.1, 1.6, 2.5, 2.6, 2.9, 3.8, 4.4, 4.6, 6.2),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 0.02, 0.1, 1.6, 2.5, 2.6, 2.9, 3.8, 4.4, 4.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "values": [{
 "args": ["Domani", 0.0],
 "method": &"ripresa"
@@ -691,16 +688,13 @@ tracks/0/keys = {
 "args": ["Dario", "D_Lato", 0.7],
 "method": &"vai"
 }, {
-"args": ["Protagonista", "P_Soglia", 1.5],
-"method": &"vai"
-}, {
 "args": [],
-"method": &"fine_regia"
+"method": &"controllo"
 }]
 }
 
 [sub_resource type="Animation" id="Animation_8yrl2"]
-length = 9.2
+length = 7.5
 tracks/0/type = "method"
 tracks/0/imported = false
 tracks/0/enabled = true
@@ -708,8 +702,8 @@ tracks/0/path = NodePath(".")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.02, 0.1, 1.6, 1.65, 1.7, 2.8, 2.9, 3.7, 3.8, 3.9, 4, 5.4, 5.9, 6, 6.6, 6.9, 7, 7.05, 7.3, 9),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 0.02, 0.1, 1.6, 1.65, 1.7, 2.8, 2.9, 3.7, 3.8, 3.9, 4, 5.4, 5.9, 6, 6.6, 6.9, 7, 7.05, 7.3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "values": [{
 "args": ["DomaniCampo", 0.0],
 "method": &"ripresa"
@@ -768,16 +762,13 @@ tracks/0/keys = {
 "args": ["Lello", "D_Lato", 0.6],
 "method": &"vai"
 }, {
-"args": ["Protagonista", "P_Soglia", 1.6],
-"method": &"vai"
-}, {
 "args": [],
-"method": &"fine_regia"
+"method": &"controllo"
 }]
 }
 
 [sub_resource type="Animation" id="Animation_pukpy"]
-length = 7.0
+length = 4.2
 tracks/0/type = "method"
 tracks/0/imported = false
 tracks/0/enabled = true
@@ -785,8 +776,8 @@ tracks/0/path = NodePath(".")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.02, 0.1, 1.6, 1.65, 1.7, 2.7, 3.5, 3.6, 3.9, 4.2, 4.8, 5, 5.9, 6.8),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 0.02, 0.1, 1.6, 1.65, 1.7, 2.7, 3.5, 3.6, 4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "values": [{
 "args": ["DomaniCampo", 0.0],
 "method": &"ripresa"
@@ -815,23 +806,8 @@ tracks/0/keys = {
 "args": ["Dario"],
 "method": &"rientra"
 }, {
-"args": ["Domani", 1.2],
-"method": &"ripresa"
-}, {
-"args": ["Protagonista", "P_Maniglia", 0.7],
-"method": &"vai"
-}, {
-"args": ["Protagonista", "indica"],
-"method": &"gesto"
-}, {
-"args": [70.0, 0.9],
-"method": &"cancello"
-}, {
-"args": ["Protagonista", "porta_borsa"],
-"method": &"gesto"
-}, {
 "args": [],
-"method": &"fine_regia"
+"method": &"controllo"
 }]
 }
 
@@ -2101,6 +2077,11 @@ far = 500.0
 [node name="DomaniCampo" type="Camera3D" parent="Riprese" unique_id=1591269427]
 transform = Transform3D(0.94757575, -0.029795555, 0.31813914, 0, 0.99564296, 0.093247674, -0.31953135, -0.08835924, 0.94344705, 1.3, 1.75, 4.6)
 fov = 46.0
+far = 500.0
+
+[node name="Ingresso" type="Camera3D" parent="Riprese" unique_id=1777000111]
+transform = Transform3D(0.9962109, 0.03085867, -0.08131212, -0, 0.934936, 0.3548165, 0.08697079, -0.3534721, 0.9313934, -0.45, 3.3, 5.7)
+fov = 54.0
 far = 500.0
 
 [node name="Camera" type="Camera3D" parent="." unique_id=1283102127]

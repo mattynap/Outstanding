@@ -80,6 +80,7 @@ var overlay: Control
 var goal_label: Label
 var step_label: Label
 var hint_label: Label
+var save_label: Label
 var fame_label: Label
 var money_label: Label
 var enter_btn: Button
@@ -126,6 +127,8 @@ func _ready() -> void:
 	_build_walkers()
 	_build_hud()
 	_refresh()
+	# Un salvataggio fallito o tornato a posto si vede subito, non al prossimo acquisto.
+	Game.changed.connect(_refresh)
 	_check_door(true)
 	# Prima volta in città: la scheda che spiega il gioco, una volta sola.
 	if not Game.guide_seen and OS.get_environment("SHOTS_PLAN") in ["", "guide"]:
@@ -391,6 +394,9 @@ func _build_hud() -> void:
 	col.add_child(goal_label)
 	var row := HBoxContainer.new()
 	col.add_child(row)
+	save_label = Pal.wrapped("", 13, Pal.DANGER)
+	save_label.hide()
+	col.add_child(save_label)
 	fame_label = Pal.label("", 16, Pal.DIM)
 	fame_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(fame_label)
@@ -691,6 +697,14 @@ func _fill_sheet(box: VBoxContainer) -> void:
 				for t: String in Game.trophies:
 					_note(box, "★ " + Career.TROPHY_TEXT[t], 14, Pal.TEXT)
 			_audio_rows(box)
+			_note(box, T.RULE_TEST, 13, Pal.ACCENT)
+			var rule := Pal.button(T.RULE_BLOCKED[Game.blocked_rule])
+			rule.name = "RuleBlocked"
+			rule.pressed.connect(func() -> void:
+				var i := Game.BLOCKED_RULES.find(Game.blocked_rule)
+				Game.set_blocked_rule(Game.BLOCKED_RULES[(i + 1) % Game.BLOCKED_RULES.size()])
+				rule.text = T.RULE_BLOCKED[Game.blocked_rule])
+			box.add_child(rule)
 			var guide := Pal.button(T.GUIDE)
 			guide.pressed.connect(_open_guide)
 			box.add_child(guide)
@@ -821,6 +835,9 @@ func _refresh() -> void:
 	step_label.text = T.step(mini(Game.ladder + 1, total), total, T.TIER[Game.tier()], Game.stars.size())
 	fame_label.text = T.fame(Game.fame)
 	money_label.text = T.money(Game.money)
+	# Solo la scrittura fallita: resta finché un salvataggio non riesce di nuovo.
+	save_label.text = T.SAVE_FAILED
+	save_label.visible = Game.save_error != ""
 
 
 func _draw_overlay() -> void:

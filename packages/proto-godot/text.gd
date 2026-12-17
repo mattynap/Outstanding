@@ -105,7 +105,47 @@ const AGAIN := "Rigioca"
 const WON := "Vittoria"
 const LOST := "Sconfitta"
 const NO_PRIZE := "Nessun premio"
-const LOSS_TIP := "Per crescere: una Partitella al campetto o una seduta al Centro sportivo, poi riprova."
+const LOSS_TIP := "Per crescere prima di riprovare: Partitella al campetto o Centro sportivo."
+## Com'è finita un'azione senza gol, per famiglia: nome al singolare e cosa provare la volta dopo.
+const MISS_FAMILY := {
+	"blocked": ["shot_blocked"],
+	"weak": ["shot_too_weak"],
+	"saved": ["shot_saved", "carried_saved", "rebound_saved", "parried_out"],
+	"wide": ["shot_wide_left", "shot_wide_right", "shot_post", "shot_backward"],
+	"tackled": ["tackled_ball_far", "tackled_closed_down", "dribble_early", "dribble_late", "loose_ball_lost", "mate_tackled"],
+	"intercepted": ["pass_lane_blocked", "pass_slow", "return_intercepted"],
+	"out": ["pass_out", "return_missed", "carried_out", "tackled_out"],
+	"time": ["time_up"],
+}
+const MISS_NAME := {
+	"blocked": "tiro respinto da un difensore",
+	"weak": "tiro troppo debole",
+	"saved": "tiro parato",
+	"wide": "tiro fuori",
+	"tackled": "palla tolta da un difensore",
+	"intercepted": "passaggio intercettato",
+	"out": "palla uscita dal campo",
+	"time": "tempo scaduto",
+}
+const MISS_TIP := {
+	"blocked": "Se la linea di mira è rossa con la ✕, c’è un difensore in mezzo: spostati di lato o passa.",
+	"weak": "Tieni premuto Tiro più a lungo prima di rilasciare.",
+	"saved": "Col pollice sinistro mira l’angolo lontano dal portiere, o avvicinati prima di tirare.",
+	"wide": "A piena carica il tiro è meno preciso: rilascia un po’ prima.",
+	"tackled": "Premi Dribbling quando il difensore è a un passo, o passa prima che arrivi.",
+	"intercepted": "Passa solo quando fra te e il compagno non c’è nessuno.",
+	"out": "Stai lontano dalle linee e passa quando il compagno è più vicino.",
+	"time": "Tira prima, anche da più lontano.",
+}
+const TRY_NEXT := "Riprova così"
+const SAVE_FAILED := "Salvataggio non riuscito: quello che fai adesso potrebbe non restare. Libera spazio sul telefono."
+const SAVE_FROM_BACKUP := "L’ultimo salvataggio non si leggeva: ripresa la copia precedente. L’ultima cosa fatta potrebbe mancare."
+const SAVE_DISCARDED := "Il salvataggio non si leggeva: ne resta una copia e si riparte da una carriera nuova."
+const RULE_TEST := "Regola in prova"
+const RULE_BLOCKED := {
+	"gol": "Tiro respinto: gol loro",
+	"sprecata": "Tiro respinto: azione sprecata",
+}
 const CONTROLS: Array[String] = [
 	"Pollice sinistro: ti muovi e scegli l’angolo del tiro.",
 	"Tiro: tieni premuto per caricare, rilascia per calciare. Più forte, meno preciso.",
@@ -290,8 +330,42 @@ static func bond_effect(bond: String, level: int, rival_ticks: int) -> String:
 	return "i difensori ti entrano più tardi" if rival_ticks > 0 else "i difensori ti entrano prima"
 
 
-static func rule(rival: String) -> String:
-	return "Segna più di %s. Ogni palla persa è un gol loro." % rival
+static func rule(rival: String, blocked_concedes := true) -> String:
+	var base := "Segna più di %s. Ogni palla persa è un gol loro." % rival
+	return base if blocked_concedes else base + " Un tiro respinto no: è solo un’azione sprecata."
+
+
+## La causa più frequente fra le azioni senza gol: {family, n}; vuoto se non ce ne sono.
+static func main_miss(results: Array) -> Dictionary:
+	var count := {}
+	for o: Dictionary in results:
+		if o.kind == "goal":
+			continue
+		for family: String in MISS_FAMILY:
+			if o.cause in MISS_FAMILY[family]:
+				count[family] = count.get(family, 0) + 1
+	var best := {}
+	for family: String in count:
+		if best.is_empty() or count[family] > best.n:
+			best = {"family": family, "n": count[family]}
+	return best
+
+
+static func miss_line(miss: Dictionary, total: int) -> String:
+	return "%d azioni su %d: %s." % [miss.n, total, MISS_NAME[miss.family]] if miss.n > 1 else "Più spesso: %s." % MISS_NAME[miss.family]
+
+
+## Cosa serve per vincere con le azioni che restano, contando che non si perda altra palla.
+static func need(pts: int, against: int, left: int) -> String:
+	var n := against + 1 - pts
+	var acts := "1 azione" if left == 1 else "%d azioni" % left
+	if n <= 0:
+		return "Sei avanti: adesso non perdere palla."
+	if n <= left:
+		return "Per vincere: %s in %s." % ["1 gol" if n == 1 else "%d gol" % n, acts]
+	if n == left + 1:
+		return "Non puoi più vincere: segnando sempre, pareggi."
+	return "Partita persa: usa %s per provare qualcosa." % ("l’azione che resta" if left == 1 else "le azioni che restano")
 
 
 static func step(n: int, total: int, tier: String, stars: int) -> String:

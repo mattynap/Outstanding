@@ -95,6 +95,18 @@ SHOTS_KEEP=1 SHOTS_PLAN=percorso SHOTS_STEP=scegli $G --headless --path packages
 SHOTS_KEEP=1 SHOTS_PLAN=percorso SHOTS_STEP=dopo $G --headless --path packages/proto-godot res://test/shots.tscn   # PERCORSO OK
 ```
 
+La partita persa di `percorso` contiene due tiri affrettati, una palla tolta, un passaggio intercettato
+(azione 3) e un ritorno dal secondo piano; quella vinta usa azioni facilitate e un seme fisso per lo
+scarto del tiro (`SHOTS_SEED`, predefinito 3). Avvisi di salvataggio, regola in prova e testi del pannello:
+
+```bash
+SHOTS_PLAN=avvisi $G --headless --path packages/proto-godot res://test/shots.tscn   # AVVISI OK
+```
+
+Regola in prova sul tiro respinto da un difensore: «gol loro» (predefinita) o «azione sprecata». Si cambia
+da Casa («Regola in prova») e resta in `user://varianti.json`, fuori dalla carriera; nelle prove vale
+sempre «gol», salvo `OUT_RESPINTO=sprecata`.
+
 Il salvataggio si scrive in `.tmp`, si rilegge e solo allora prende il posto del precedente, che resta
 in `.bak`; alla lettura valgono nell'ordine il file, `.tmp`, `.bak`. Un file illeggibile viene copiato
 in `.scartato` prima che una carriera nuova lo copra.

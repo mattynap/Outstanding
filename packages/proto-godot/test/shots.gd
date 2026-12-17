@@ -642,6 +642,15 @@ func _partita(vinci: bool) -> Array:
 			touch(1, b, true)
 			await wait(0.08)
 			touch(1, b, false)
+		elif n == 2:
+			# Passaggio dritto al compagno con il difensore in mezzo: chi marca resta fra palla e porta.
+			var chiuso := {"player": Vector2(0, 6), "mate": Vector2(0, 14), "defenders": [Vector2(0, 8.5)]}
+			scene().cur = SimAction.create_action(chiuso, Game.effective_skills(), scene().params)
+			scene().prev = scene().cur
+			var passa: Vector2 = scene()._hotspots().pass.pos
+			touch(1, passa, true)
+			await wait(0.08)
+			touch(1, passa, false)
 		else:
 			# Tiro affrettato: un tocco secco sul Tiro appena parte l'azione.
 			touch(1, b, true)
@@ -651,6 +660,9 @@ func _partita(vinci: bool) -> Array:
 		cause.append(scene().challenge.results[-1].cause if scene().challenge.results.size() > n else "nessun esito")
 		await until(func() -> bool: return scene().panel.visible and scene().accepts_tap(), 6.0)
 		if scene().phase() == "transition":
+			pannelli.append("%s | %s" % [scene().panel_title.text, scene().panel_lines.text.replace("\n", " / ")])
+			if not vinci and n == 2:
+				await shot("percorso-0-intercettato")
 			await tap(Vector2(195, 300))
 	await until(func() -> bool: return scene().panel.visible and scene().accepts_tap() and scene().phase() != "transition", 6.0)
 	await wait(0.4)
@@ -658,6 +670,8 @@ func _partita(vinci: bool) -> Array:
 
 
 var ferma_ok := true
+## Titolo e righe del pannello fra un'azione e l'altra, nell'ordine in cui chi gioca li ha visti.
+var pannelli: Array[String] = []
 
 
 ## Il primo percorso completo, in tre avvii con chiusura forzata in mezzo (SHOTS_STEP: gioca,
@@ -686,6 +700,15 @@ func plan_percorso() -> void:
 			print("PERCORSO sconfitta: esiti ", cause, " scala ", Game.ladder, " scena '", Game.story_id, "' soldi ", soldi0, " -> ", Game.money, " rimborsi ", Game.refunds)
 			print("PERCORSO pannello sconfitta: ", testi)
 			ok = ok and Game.ladder == 0 and Game.story_id == "" and Game.matches == 1 and scene().panel_buttons.get_child_count() == 2
+			# Passaggio intercettato: conta come gol loro e il pannello lo dice; ogni pannello dice cosa serve.
+			for riga: String in pannelli:
+				print("PERCORSO fra le azioni: ", riga)
+			var intercettato: bool = cause[2] in ["pass_lane_blocked", "pass_slow"] and pannelli.size() == 5 and pannelli[2].begins_with(T.rival_goal(Game.rival_name())) and "Intercettato" in pannelli[2]
+			var serve: bool = pannelli.size() == 5 and "Per vincere: 2 gol in 4 azioni." in pannelli[0] and "Per vincere: 3 gol in 3 azioni." in pannelli[1] and "Partita persa" in pannelli[2] and "l’azione che resta" in pannelli[3] and T.LAST in pannelli[4]
+			var consiglio: bool = "3 azioni su 5: tiro respinto da un difensore." in scene().panel_lines.text and T.TRY_NEXT in scene().panel_lines.text
+			print("PERCORSO intercettato ", intercettato, " cosa serve ", serve, " consiglio ", consiglio)
+			ok = ok and intercettato and serve and consiglio
+			pannelli.clear()
 			var soldi1: int = Game.money
 			# «Riprova» con un dito già giù che resta premuto nel cambio di schermata.
 			touch(4, Vector2(100, 620), true)
@@ -693,6 +716,8 @@ func plan_percorso() -> void:
 			await tap(center_of(scene().panel_buttons.get_child(1)))
 			await wait(0.5)
 			drag(4, Vector2(100, 620), Vector2(100, 560))
+			# Lo scarto del tiro è casuale: con un seme fisso la partita da vincere è sempre la stessa.
+			seed(int(OS.get_environment("SHOTS_SEED")) if OS.get_environment("SHOTS_SEED") != "" else 3)
 			cause = await _partita(true)
 			touch(4, Vector2(100, 560), false)
 			await shot("percorso-2-vittoria")
@@ -756,6 +781,80 @@ func plan_percorso() -> void:
 			ok = ok and scene().name == "City" and Game.money == int(prima.soldi)
 			print("PERCORSO scena già risolta -> ", scene().name, " soldi ", Game.money)
 			print("PERCORSO OK" if ok else "PERCORSO FALLITO")
+
+
+## Avvisi di salvataggio a schermo, regola in prova sul tiro respinto, testi di cosa serve per vincere.
+## Deve stampare AVVISI OK.
+func plan_avvisi() -> void:
+	var esiti := []
+	var p: String = Game.SAVE_PATH
+	for suffisso: String in ["", ".tmp", ".bak", ".scartato"]:
+		if FileAccess.file_exists(p + suffisso):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(p + suffisso))
+	Game.reset(false)
+	Game.intro_seen = true
+	Game.guide_seen = true
+	Game.save()
+	Game.money = 77
+	Game.save()
+	esiti.append(["nessun avviso", Game.save_notice() == "" and not scene().save_label.visible])
+	# Scrittura impossibile: l'avviso compare in città e sparisce quando si torna a salvare.
+	Game.SAVE_PATH = "user://cartella-che-non-esiste/career.json"
+	Game._commit()
+	await frames(2)
+	esiti.append(["scrittura fallita in città", Game.save_notice() == T.SAVE_FAILED and scene().save_label.visible])
+	await shot("avvisi-1-citta")
+	Game.SAVE_PATH = p
+	Game._commit()
+	await frames(2)
+	esiti.append(["avviso tolto", Game.save_notice() == "" and not scene().save_label.visible])
+	# File troncato: si riparte dalla riserva e il titolo lo dice.
+	var f := FileAccess.open(p, FileAccess.WRITE)
+	f.store_string('{"version": 1, "mon')
+	f.close()
+	Game.reset(false)
+	var letto: bool = Game.load_from_disk()
+	get_tree().change_scene_to_file("res://scenes/title.tscn")
+	await wait(4.6)
+	var avviso: Label = scene().find_child("SaveNotice", true, false)
+	esiti.append(["riserva detta al titolo", letto and avviso != null and avviso.text == T.SAVE_FROM_BACKUP])
+	await shot("avvisi-2-titolo")
+	# Tutto illeggibile: carriera nuova, detto.
+	for suffisso: String in ["", ".tmp", ".bak"]:
+		f = FileAccess.open(p + suffisso, FileAccess.WRITE)
+		f.store_string("{rotto")
+		f.close()
+	Game.reset(false)
+	esiti.append(["scartato detto", not Game.load_from_disk() and Game.save_notice() == T.SAVE_DISCARDED])
+	for suffisso: String in ["", ".tmp", ".bak", ".scartato"]:
+		if FileAccess.file_exists(p + suffisso):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(p + suffisso))
+	Game.reset(false)
+	Game.load_from_disk()
+	esiti.append(["carriera nuova senza avviso", Game.save_notice() == ""])
+	# Regola in prova: il tiro respinto è gol loro oppure azione sprecata; il resto non cambia.
+	var esiti_azione := [{"kind": "lost", "cause": "shot_blocked"}, {"kind": "lost", "cause": "tackled_ball_far"}, {"kind": "intercepted", "cause": "pass_slow"}, {"kind": "goal", "cause": "goal"}]
+	var prima: String = Game.blocked_rule
+	Game.blocked_rule = "gol"
+	var con_gol: int = Game.conceded(esiti_azione)
+	Game.blocked_rule = "sprecata"
+	var sprecata: int = Game.conceded(esiti_azione)
+	Game.blocked_rule = prima
+	esiti.append(["regola respinto", con_gol == 3 and sprecata == 2 and prima == "gol"])
+	esiti.append(["cosa serve", T.need(0, 0, 4) == "Per vincere: 1 gol in 4 azioni." and T.need(2, 1, 2).begins_with("Sei avanti") and T.need(0, 2, 2).begins_with("Non puoi più vincere") and T.need(0, 3, 1).begins_with("Partita persa") and T.need(1, 1, 1) == "Per vincere: 1 gol in 1 azione."])
+	var m := T.main_miss(esiti_azione + [{"kind": "lost", "cause": "shot_blocked"}])
+	esiti.append(["causa più frequente", m.family == "blocked" and m.n == 2 and T.main_miss([{"kind": "goal", "cause": "goal"}]).is_empty()])
+	var tutte := true
+	for c: String in T.CAUSE:
+		if c.begins_with("goal"):
+			continue
+		tutte = tutte and not T.main_miss([{"kind": "lost", "cause": c}]).is_empty()
+	esiti.append(["ogni causa ha un consiglio", tutte])
+	var tutti := true
+	for e: Array in esiti:
+		print("AVVISO ", e[0], ": ", "ok" if e[1] else "FALLITO")
+		tutti = tutti and e[1]
+	print("AVVISI OK" if tutti else "AVVISI FALLITI")
 
 
 ## Salvataggi guasti: file troncato, senza campi, entrambi rotti, versione più nuova, scambio

@@ -34,6 +34,12 @@ func _ready() -> void:
 	var sub := Pal.outlined(T.TITLE_SUB, 16)
 	col.add_child(name)
 	col.add_child(sub)
+	# Un salvataggio recuperato o perso si dice subito, prima che chi gioca se ne accorga da solo.
+	if Game.save_notice() != "":
+		var notice := Pal.wrapped(Game.save_notice(), 14, Color.WHITE)
+		notice.name = "SaveNotice"
+		notice.add_theme_stylebox_override("normal", Pal.box(Color(Pal.PANEL, 0.94), Pal.DANGER, 4, 10))
+		col.add_child(notice)
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE

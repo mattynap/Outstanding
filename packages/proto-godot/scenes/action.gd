@@ -568,6 +568,9 @@ func _end_action() -> void:
 	elif Game.turnover(cur.outcome):
 		Sfx.play("ooh", -4.0)
 		_concede()
+	else:
+		# Tiro respinto con la regola "sprecata": l'azione finisce senza gol per nessuno.
+		Sfx.play("sigh")
 	prev = cur
 	router.release_all()
 	buffered = {}
@@ -958,7 +961,7 @@ func _fill_panel(ph: String) -> void:
 		var text: Dictionary = Career.STAGE_TEXT[st.id]
 		title = text.name
 		var prize := T.money(Game.prize(st, true))
-		lines = [text.line, T.stage_detail(TOTAL_ACTIONS, st.defenders, prize), T.rule(Game.rival_name())]
+		lines = [text.line, T.stage_detail(TOTAL_ACTIONS, st.defenders, prize), T.rule(Game.rival_name(), Game.blocked_rule == "gol")]
 		if st.has("goal"):
 			lines.append(T.goal_line(st.goal, T.money(Game.goal_bonus(st)), Game.stars.has(st.id)))
 		# Le prime partite spiegano i comandi; poi il pannello torna corto.
@@ -975,8 +978,10 @@ func _fill_panel(ph: String) -> void:
 		lines = [
 			T.outcome_text(o) + ("\n" + T.counter(Game.rival_name()) if Game.turnover(o) else ""),
 			T.score(SimChallenge.points(challenge), Game.conceded(challenge.results), Game.rival_name()),
-			T.next(T.SCENARIO[list[challenge.index + 1].id]) if more else T.LAST,
 		]
+		if more:
+			lines.append(T.need(SimChallenge.points(challenge), Game.conceded(challenge.results), list.size() - challenge.index - 1))
+		lines.append(T.next(T.SCENARIO[list[challenge.index + 1].id]) if more else T.LAST)
 		gold = o.kind == "goal"
 	else:
 		var s: Dictionary = SimChallenge.summarize(challenge, params)
@@ -984,7 +989,10 @@ func _fill_panel(ph: String) -> void:
 		var won: bool = s.points > against
 		title = T.WON if won else (T.DRAW if s.points == against else T.LOST)
 		gold = won
-		lines = [T.score(s.points, against, Game.rival_name()), T.goals(s.ownGoals, s.mateGoals, s.assists)]
+		lines = [T.score(s.points, against, Game.rival_name())]
+		# A zero gol la riga dei marcatori non dice niente: lo spazio serve a spiegare la sconfitta.
+		if s.ownGoals + s.mateGoals > 0:
+			lines.append(T.goals(s.ownGoals, s.mateGoals, s.assists))
 		if against > 0:
 			lines.append(T.lost_balls(against, Game.rival_name()))
 		if not report.is_empty():
@@ -997,7 +1005,7 @@ func _fill_panel(ph: String) -> void:
 			var goal: Dictionary = report.goal
 			if goal.get("bonus", 0) > 0:
 				lines.append("★ %s · +%s" % [T.GOAL_DONE, T.money(goal.bonus)])
-			elif not goal.is_empty() and not goal.had and not goal.met:
+			elif report.won and not goal.is_empty() and not goal.had and not goal.met:
 				rows.append(T.GOAL_MISSED)
 			if report.trophy != "":
 				lines.append("%s: %s" % [T.TROPHY, Career.TROPHY_TEXT[report.trophy]])
@@ -1006,6 +1014,11 @@ func _fill_panel(ph: String) -> void:
 			if report.finished:
 				lines.append(T.CAREER_DONE)
 			if not report.won:
+				# Prima l'idea da provare in campo, poi come crescere fuori.
+				var miss := T.main_miss(challenge.results)
+				if not miss.is_empty():
+					lines.append(T.miss_line(miss, challenge.results.size()))
+					lines.append("%s: %s" % [T.TRY_NEXT, T.MISS_TIP[miss.family]])
 				rows.append(T.LOSS_TIP)
 		for r: Dictionary in s.rows:
 			var mark := T.POINT if r.point else ("✕" if Game.turnover(r.outcome) else T.NO_POINT)
@@ -1029,7 +1042,8 @@ func _fill_panel(ph: String) -> void:
 	if skill_box.visible:
 		var growth: Dictionary = report.growth
 		skill_box.add_child(Pal.wrapped(T.GROWTH if not growth.is_empty() else T.NO_GROWTH, 13, Pal.ACCENT if not growth.is_empty() else Pal.DIM))
-		for skill: String in Game.skills:
+		# Le barre si mostrano quando portano una notizia: senza crescita basta la riga che dice come ottenerla.
+		for skill: String in (Game.skills if not growth.is_empty() else {}):
 			skill_box.add_child(Pal.skill_row(T.SKILL[skill], Game.skills[skill], growth.get(skill, 0), Game.skill_cap()))
 	panel_rows.visible = not rows.is_empty()
 	panel_hint.text = T.SKIP

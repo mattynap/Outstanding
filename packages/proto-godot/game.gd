@@ -11,6 +11,13 @@ const SAVE_VERSION := 1
 ## Esito dell'ultima scrittura ("" se riuscita) e da quale file è arrivata l'ultima lettura.
 var save_error := ""
 var save_recovered := ""
+## Vero se all'avvio c'era un salvataggio che non si leggeva: copiato in .scartato, carriera nuova.
+var save_discarded := false
+## Regola in prova sul tiro respinto da un difensore: "gol" (vale come palla persa, com'era) oppure
+## "sprecata" (azione finita senza gol per nessuno). Sta fuori dal salvataggio della carriera.
+const BLOCKED_RULES := ["gol", "sprecata"]
+var VARIANTS_PATH := "user://varianti-test.json" if testing else "user://varianti.json"
+var blocked_rule := "gol"
 const BOND_LIMIT := 8
 const BONDS := ["coach", "rival", "press"]
 var money := Career.START_MONEY
@@ -55,6 +62,7 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(Pal.BACKDROP)
 	reset(false)
 	load_career()
+	_load_variants()
 
 
 func reset(write := true) -> void:
@@ -278,13 +286,41 @@ func prize(st: Dictionary, won: bool) -> int:
 	return roundi(full * (1.0 + press_share()))
 
 
-## Palla persa: contrasto subito, palla fuori o passaggio intercettato.
-static func turnover(o: Dictionary) -> bool:
+## Palla persa: contrasto subito, palla fuori o passaggio intercettato. Il tiro respinto da un
+## difensore conta solo con la regola "gol".
+func turnover(o: Dictionary) -> bool:
+	if o.get("cause", "") == "shot_blocked" and blocked_rule != "gol":
+		return false
 	return o.kind == "lost" or o.kind == "intercepted"
 
 
+func set_blocked_rule(rule: String) -> void:
+	blocked_rule = rule if rule in BLOCKED_RULES else "gol"
+	var f := FileAccess.open(VARIANTS_PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify({"blocked_rule": blocked_rule}))
+
+
+func _load_variants() -> void:
+	# La variabile d'ambiente serve alle prove sul Mac; sul telefono la regola si cambia da Casa.
+	var forced := OS.get_environment("OUT_RESPINTO")
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(VARIANTS_PATH)) if FileAccess.file_exists(VARIANTS_PATH) else null
+	var saved: String = str(data.get("blocked_rule", "gol")) if typeof(data) == TYPE_DICTIONARY else "gol"
+	var rule := forced if forced != "" else ("gol" if testing else saved)
+	blocked_rule = rule if rule in BLOCKED_RULES else "gol"
+
+
+## Avviso per chi gioca quando il salvataggio non è andato come doveva; vuoto se è tutto a posto.
+func save_notice() -> String:
+	if save_error != "":
+		return T.SAVE_FAILED
+	if save_discarded:
+		return T.SAVE_DISCARDED
+	return T.SAVE_FROM_BACKUP if save_recovered == ".bak" else ""
+
+
 ## Gol subiti: ogni palla persa è un contropiede che l'avversario chiude in rete.
-static func conceded(results: Array) -> int:
+func conceded(results: Array) -> int:
 	var n := 0
 	for o: Dictionary in results:
 		if turnover(o):
@@ -435,6 +471,7 @@ func load_career() -> bool:
 ## Prova il salvataggio, poi quello appena scritto e non ancora scambiato, poi la riserva.
 func load_from_disk() -> bool:
 	save_recovered = ""
+	save_discarded = false
 	var data := {}
 	for suffix: String in ["", ".tmp", ".bak"]:
 		data = _read_save(SAVE_PATH + suffix)
@@ -445,6 +482,7 @@ func load_from_disk() -> bool:
 		# Illeggibile (rotto, o di una versione più nuova): la prossima scrittura lo coprirebbe.
 		# Se ne tiene una copia, così nulla sparisce in silenzio.
 		if FileAccess.file_exists(SAVE_PATH):
+			save_discarded = true
 			DirAccess.copy_absolute(ProjectSettings.globalize_path(SAVE_PATH), ProjectSettings.globalize_path(SAVE_PATH + ".scartato"))
 		return false
 	money = int(data.money)

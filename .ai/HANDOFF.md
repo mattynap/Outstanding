@@ -1,38 +1,40 @@
 # Handoff
 
 ## Stato
-Prova Godot (`packages/proto-godot`, ramo locale `proto-godot`, nessun push). Il prologo 3D «Il posto sul muretto»
-(commit `4cff214`) è giocabile sul Mac; dopo l'handoff dell'11 dicembre sono arrivati `91f9406` («Salta» ferma le
-animazioni), `d6c3b45` (campo delle giovanili per la seconda fascia) e `22d90f6` (note), senza handoff proprio.
-Sessione del 17 dicembre, solo strumenti: installato il plugin globale `gamedev@awesome-gamedev-agent-skills`
-(82 skill + router, scope utente) e aggiunta a `CLAUDE.md` la riga che fa caricare `gamedev:router`. Nessun codice toccato.
+Prova Godot (`packages/proto-godot`, ramo locale `proto-godot`, nessun push). Avviato il prompt master
+`reports/proto-godot/prompt-claude-sviluppo-completo.md` (sei tappe). Tappa 1: nel giorno dopo del prologo gli ultimi
+passi verso il campo li fa chi gioca (`1e9b17a`). Tappa 2, primo blocco: salvataggio atomico con riserva (`8b17e8d`) e
+prova del primo percorso completo in tre avvii (`c9b8658`). Tutto provato solo sul Mac, quasi sempre senza finestra.
+Scelta del motore NON presa: i due pareri divergono (vedi `.claude/memory/proto-godot-prova.md`).
 
 ## Prossimo passo
-1. Ciro gioca il prologo sul Mac (frecce + Spazio, o mouse) e dà i riscontri su atteggiamento di Dario, scelta, giorno dopo.
-2. Esportare e installare su iPhone (comandi in `.claude/memory/proto-godot-prova.md`) e provare i comandi touch.
-3. Poi i riscontri in sospeso dall'iPhone su campetto, città, inquadratura a 16 m, audio, apertura.
-4. Ciro vuole rivedere la base TONO30: è un'altra sessione, in `~/Documents/base-aziendale`.
+1. Finire la tappa 2: passaggio intercettato nel percorso; chiarezza a schermo (obiettivo, causa del gol subito, motivo
+   della sconfitta, prossimo tentativo); varianti reversibili della regola sul tiro respinto, dopo la risposta di Ciro.
+2. Mostrare a chi gioca `Game.save_error` e `Game.save_recovered` (oggi solo registrati); valutare la partita in corso.
+3. Review indipendente di `8b17e8d` e `c9b8658` con `ai-codex standard` (oltre 100 righe di logica, non fatta).
+4. Poi tappa 3 («L'osservatore») con i tempi misurati. Game Loop Overdrive: avviare il registro dei checkpoint.
 
 ## Blocchi e domande aperte
-- Comando del passaggio: joystick + Passa con mira che resta, o pollice che trascina e rilascia? Da decidere sull'iPhone.
-- Da confermare: nome «Lello», le sei battute (`text.gd`, `PROLOGO_BATTUTE`), borsa rossa, i quattro esiti del giorno dopo.
-- Figure a blocchi provvisorie: bastano per giudicare la regia o serve un passo sul cast prima dell'iPhone?
-- `tools/make-prologo.gd` riscrive `scenes/prologo.tscn`: non rilanciarlo dopo modifiche di Ciro nell'editor.
-- Non fatti: ripresa in movimento, prova su iPhone, misura delle prestazioni 3D, review indipendente di `4cff214`.
-- Plugin `gamedev`: le sette skill già in `.claude/skills/` compaiono doppie (con e senza prefisso); vale la copia del
-  progetto. Codex non vede il plugin. Controllo fatto solo con ricerca di schemi sospetti, non riga per riga né con Codex.
-- Restano aperte: linea comune sul telefono, `VIEW_METERS` 16, regia delle altre 18 scene, musica sintetizzata,
-  tuffo del portiere, tiro respinto = gol subito, migrazione a Godot, `SHOT_WILDNESS`, nome del gioco.
-- Non committare: `export_presets.cfg`, `sfx.gd.uid`, file estranei. Mai `git stash` qui. `CHANGELOG.md` e `.ai/MAPPA.md` non aggiornati.
+- Un tiro respinto da un difensore vale ancora come gol di Dario, o solo come azione sprecata? Decide le varianti.
+- Motore: Astra consiglia TypeScript/Phaser con riuso selettivo, `architetto` Godot senza dichiarare la migrazione.
+  Serve la stessa prova sui due motori sullo stesso iPhone (latenza, fotogrammi, ripresa, ore per la seconda tappa).
+- Giorno dopo del prologo: «Quando sei tornato al cancello, da cosa hai capito se ti stavano aspettando?» (senza risposta).
+- Non verificati: iPhone; frecce e mouse nella fase `ingresso`; «Rivedi il giorno dopo»; suono `cardine` all'ascolto;
+  avviso dopo 5 s; dito tenuto giù durante «Riprova» (c'è nella prova, ma senza controllo); `test/parity.gd` non rilanciato.
+- La vittoria di `percorso` usa azioni facilitate: non dice nulla sulla difficoltà vera. `SAVE_VERSION` resta 1, nessuna migrazione.
+- `scenes/prologo.tscn` è modificato a mano: mai rilanciare `tools/make-prologo.gd`.
+- Il profilo Codex `forte` è ancora `gpt-6-astra`/`high`: per Astra 6.3 effort max serve la chiamata esplicita.
+- Non committare: `export_presets.cfg`, `sfx.gd.uid`, i due prompt in `reports/proto-godot/` (modifiche di Ciro), file
+  estranei. Mai `git stash` qui. `CHANGELOG.md` e `.ai/MAPPA.md` non aggiornati.
 
 ## File toccati
-- `CLAUDE.md` (riga del router, commit `5a8b276`), `.claude/memory/tooling.md` (nota sul plugin, commit `0f64c1c`)
-- Fuori dal repository: `~/.claude/plugins/` (marketplace e plugin `gamedev`), impostazioni utente di Claude Code
+- `packages/proto-godot/`: `scenes/prologo.gd`, `scenes/prologo.tscn`, `game.gd`, `sfx.gd`, `text.gd`, `test/shots.gd`, `README.md`
+- `reports/proto-godot/prologo-4-ingresso-attesa.png`, `prologo-5-ingresso-varco.png`; `.claude/memory/proto-godot-prova.md`
 
 ## Skill consigliate
-- `gamedev:router` per primo; `game-feel` per calcio e ricezione, `game-ui-ux` per i comandi touch (copie del progetto);
-  `gamedev:godot-export` per l'iPhone, `gamedev:godot-3d-essentials` e `gamedev:camera-systems` per il prologo.
+- `gamedev:router`, poi `gamedev:game-loop` (Overdrive); `gamedev:save-systems` per avvisi e partita in corso;
+  `game-ui-ux` (copia del progetto) per la chiarezza a schermo; `gamedev:godot-gdscript-headless-testing` per le prove.
 
 ## Firma
-Claude Code, Fable 5.2, 2026-12-17 01:45. Deleghe Codex oggi: 0 (7 giorni: 72; standard 60, leggero 9, forte 3),
-falliti 0; in questa sessione nessuna delega.
+Claude Code, Fable 5.2, 2026-12-17 14:21. Deleghe Codex oggi: 1 (7 giorni: 73; standard 61, leggero 9, forte 3),
+falliti 0. In sessione: review `standard` della tappa 1 e consulto Astra 6.3 con chiamata diretta, non contato dal bilancio.

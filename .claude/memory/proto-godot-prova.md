@@ -154,3 +154,13 @@ di migrare non è presa: dipende dalla sua prova su iPhone.
   sperimentale, `packages/engine` fuori dal percorso, serve la stessa prova sui due motori sullo stesso
   iPhone (latenza, fotogrammi al 95° percentile, ripresa, ore per la seconda tappa) prima di decidere.
   Condizione per rivedere: quella misura, o il giudizio di Ciro sul telefono.
+
+- Salvataggio della carriera (2026-12-17): scrittura atomica (`.tmp` riletto, poi scambio), riserva
+  `.bak`, copia `.scartato` di un file illeggibile; `Game.save_error` e `Game.save_recovered` dicono
+  com'è andata ma l'interfaccia non li mostra ancora. `SAVE_VERSION` resta 1: non esiste ancora una
+  migrazione vera, una versione diversa non si carica (ma non si perde). La partita in corso non si
+  salva: chiudendo a metà si riparte dalla città senza partita contata. Prove: `SHOTS_PLAN=save_guasti`
+  e `SHOTS_PLAN=percorso` (tre avvii, `SHOTS_KEEP=1` fa caricare il salvataggio di prova).
+- Osservato con `percorso` (2026-12-17): cinque tiri affrettati = cinque respinte = 0–5; il pannello
+  di sconfitta dice la causa azione per azione. La regola «tiro respinto = gol loro» resta da far
+  decidere a Ciro.

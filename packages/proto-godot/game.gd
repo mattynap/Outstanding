@@ -426,7 +426,7 @@ func _read_save(path: String) -> Dictionary:
 ## Carica la carriera salvata; un file assente, rotto o di un'altra versione lascia la nuova.
 func load_career() -> bool:
 	# Le prove partono da una carriera nuova, tranne quella che riapre il salvataggio.
-	var fresh: bool = testing and OS.get_environment("SHOTS_PLAN") != "resume_open"
+	var fresh: bool = testing and OS.get_environment("SHOTS_PLAN") != "resume_open" and OS.get_environment("SHOTS_KEEP") == ""
 	if fresh:
 		return false
 	return load_from_disk()

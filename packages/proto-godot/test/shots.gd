@@ -598,6 +598,166 @@ func plan_resume_close() -> void:
 	print("CHIUSO ", _state())
 
 
+## Una partita intera dalla schermata d'ingresso al riepilogo. Vincendo, le prime tre azioni partono
+## soli davanti alla porta (il tiro resta vero); perdendo, si tira subito da lontano o si resta fermi.
+func _partita(vinci: bool) -> Array:
+	await until(func() -> bool: return scene() != null and scene().name == "Action" and scene().panel_buttons.get_child_count() > 0 and scene().accepts_tap())
+	await wait(0.4)
+	print("PARTITA ingresso: fase ", scene().phase(), " pulsanti ", scene().panel_buttons.get_children().map(func(b: Button) -> String: return b.text))
+	await tap(center_of(scene().panel_buttons.get_child(0)))
+	var cause := []
+	for n in 5:
+		await until(func() -> bool: return scene().phase() == "action")
+		await wait(0.15)
+		var o := Vector2(100, 620)
+		var b: Vector2 = scene()._hotspots().shoot.pos
+		if vinci:
+			var free := {"player": Vector2(2, 15.5), "mate": Vector2(-8, 20), "defenders": []}
+			scene().cur = SimAction.create_action(free, Game.effective_skills(), scene().params)
+			scene().prev = scene().cur
+			touch(0, o, true)
+			await frames(2)
+			var side := 1.0 if scene().cur.keeper.pos.x <= 0 else -1.0
+			drag(0, o, o + Vector2(side * 56, -60))
+			touch(1, b, true)
+			await wait(0.45)
+			touch(1, b, false)
+			await wait(0.12)
+			touch(0, o + Vector2(side * 56, -60), false)
+		elif n == 1 and not vinci:
+			# Ritorno dal secondo piano col pollice sul joystick: i comandi si rilasciano.
+			touch(0, o, true)
+			await frames(2)
+			drag(0, o, o + Vector2(0, -60))
+			await wait(0.4)
+			scene().notification(NOTIFICATION_APPLICATION_PAUSED)
+			# Lo slancio si spegne in pochi decimi: si misura dopo.
+			await wait(0.5)
+			var prima: Vector2 = scene().cur.player.pos
+			await wait(0.4)
+			print("PERCORSO dopo la pausa dell'app il giocatore si sposta di ", snappedf(scene().cur.player.pos.distance_to(prima), 0.01), " m (atteso 0)")
+			ferma_ok = scene().cur.player.pos.distance_to(prima) < 0.05
+			touch(0, o + Vector2(0, -60), false)
+			# Poi un tiro affrettato da dove si trova.
+			touch(1, b, true)
+			await wait(0.08)
+			touch(1, b, false)
+		else:
+			# Tiro affrettato: un tocco secco sul Tiro appena parte l'azione.
+			touch(1, b, true)
+			await wait(0.08)
+			touch(1, b, false)
+		await until(func() -> bool: return scene().phase() != "action", 25.0)
+		cause.append(scene().challenge.results[-1].cause if scene().challenge.results.size() > n else "nessun esito")
+		await until(func() -> bool: return scene().panel.visible and scene().accepts_tap(), 6.0)
+		if scene().phase() == "transition":
+			await tap(Vector2(195, 300))
+	await until(func() -> bool: return scene().panel.visible and scene().accepts_tap() and scene().phase() != "transition", 6.0)
+	await wait(0.4)
+	return cause
+
+
+var ferma_ok := true
+
+
+## Il primo percorso completo, in tre avvii con chiusura forzata in mezzo (SHOTS_STEP: gioca,
+## scegli, dopo; gli ultimi due con SHOTS_KEEP=1). L'ultimo deve stampare PERCORSO OK.
+func plan_percorso() -> void:
+	var passo := OS.get_environment("SHOTS_STEP")
+	var atteso := "user://percorso-atteso.json"
+	var ok := true
+	match passo:
+		"gioca":
+			for suffisso: String in ["", ".tmp", ".bak", ".scartato"]:
+				if FileAccess.file_exists(Game.SAVE_PATH + suffisso):
+					DirAccess.remove_absolute(ProjectSettings.globalize_path(Game.SAVE_PATH + suffisso))
+			Game.reset()
+			Game.intro_seen = true
+			Game.guide_seen = true
+			var soldi0: int = Game.money
+			await hold(Vector2(56, 0), 40)
+			scene()._play("rival")
+			var cause: Array = await _partita(false)
+			await shot("percorso-1-sconfitta")
+			var testi := []
+			for l: Label in scene().panel.find_children("*", "Label", true, false):
+				if l.visible and l.text != "":
+					testi.append(l.text)
+			print("PERCORSO sconfitta: esiti ", cause, " scala ", Game.ladder, " scena '", Game.story_id, "' soldi ", soldi0, " -> ", Game.money, " rimborsi ", Game.refunds)
+			print("PERCORSO pannello sconfitta: ", testi)
+			ok = ok and Game.ladder == 0 and Game.story_id == "" and Game.matches == 1 and scene().panel_buttons.get_child_count() == 2
+			var soldi1: int = Game.money
+			# «Riprova» con un dito già giù che resta premuto nel cambio di schermata.
+			touch(4, Vector2(100, 620), true)
+			await frames(2)
+			await tap(center_of(scene().panel_buttons.get_child(1)))
+			await wait(0.5)
+			drag(4, Vector2(100, 620), Vector2(100, 560))
+			cause = await _partita(true)
+			touch(4, Vector2(100, 560), false)
+			await shot("percorso-2-vittoria")
+			print("PERCORSO vittoria: esiti ", cause, " scala ", Game.ladder, " scena '", Game.story_id, "' soldi ", soldi1, " -> ", Game.money, " stelle ", Game.stars)
+			ok = ok and Game.ladder == 1 and Game.story_id == "campetto" and Game.matches == 2 and Game.money > soldi1 and ferma_ok
+			await tap(center_of(scene().panel_buttons.get_child(0)))
+			await until(func() -> bool: return scene() != null and scene().name == "Story", 5.0)
+			await wait(1.8)
+			await tap(center_of(scene().next_btn))
+			await wait(0.3)
+			await tap(center_of(scene().next_btn))
+			await wait(0.5)
+			await shot("percorso-3-scelta")
+			ok = ok and scene().name == "Story" and scene().step == "choose"
+			var f := FileAccess.open(atteso, FileAccess.WRITE)
+			f.store_string(JSON.stringify({"ok": ok, "soldi": Game.money, "fama": Game.fame, "partite": Game.matches, "stelle": Game.stars}))
+			f.close()
+			print("PERCORSO chiuso davanti alla scelta: ", "ok" if ok else "FALLITO", " ", _state())
+		"scegli":
+			var prima: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(atteso))
+			ok = bool(prima.ok) and Game.money == int(prima.soldi) and Game.matches == int(prima.partite) and Game.story_id == "campetto" and Game.answers.is_empty()
+			print("PERCORSO riaperto prima della scelta: ", "ok" if ok else "FALLITO", " ", _state())
+			get_tree().change_scene_to_file("res://scenes/title.tscn")
+			await wait(4.6)
+			await tap(center_of(scene().find_children("*", "Button", true, false)[0]))
+			await until(func() -> bool: return scene() != null and scene().name == "Story", 5.0)
+			ok = ok and scene().name == "Story"
+			await wait(1.8)
+			await tap(center_of(scene().next_btn))
+			await wait(0.3)
+			await tap(center_of(scene().next_btn))
+			await wait(0.5)
+			var legami: Dictionary = Game.bonds.duplicate()
+			await tap(center_of(scene().choices_box.get_child(0)))
+			await wait(0.7)
+			await shot("percorso-4-reazione")
+			ok = ok and Game.answers.get("campetto", -1) == 0 and Game.story_id == "" and Game.bonds != legami
+			var f := FileAccess.open(atteso, FileAccess.WRITE)
+			f.store_string(JSON.stringify({"ok": ok, "soldi": Game.money, "fama": Game.fame, "partite": Game.matches, "legami": Game.bonds, "abilita": Game.skills}))
+			f.close()
+			print("PERCORSO chiuso sulla reazione: ", "ok" if ok else "FALLITO", " legami ", legami, " -> ", Game.bonds, " ", _state())
+		"dopo":
+			var prima: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(atteso))
+			var uguali := true
+			for b: String in Game.bonds:
+				uguali = uguali and Game.bonds[b] == int(prima.legami[b])
+			for k: String in Game.skills:
+				uguali = uguali and Game.skills[k] == int(prima.abilita[k])
+			ok = bool(prima.ok) and uguali and Game.money == int(prima.soldi) and Game.fame == int(prima.fama) and Game.matches == int(prima.partite)
+			ok = ok and Game.answers.get("campetto", -1) == 0 and Game.story_id == "" and Game.ladder == 1
+			print("PERCORSO riaperto dopo la scelta: ", "ok" if ok else "FALLITO", " ", _state(), " legami ", Game.bonds)
+			get_tree().change_scene_to_file("res://scenes/title.tscn")
+			await wait(4.6)
+			await tap(center_of(scene().find_children("*", "Button", true, false)[0]))
+			await wait(1.0)
+			ok = ok and scene().name == "City"
+			await shot("percorso-5-citta")
+			# La scena già risolta non si riapre: nessuna seconda scelta, nessun secondo effetto.
+			get_tree().change_scene_to_file("res://scenes/story.tscn")
+			await wait(0.8)
+			ok = ok and scene().name == "City" and Game.money == int(prima.soldi)
+			print("PERCORSO scena già risolta -> ", scene().name, " soldi ", Game.money)
+			print("PERCORSO OK" if ok else "PERCORSO FALLITO")
+
+
 ## Salvataggi guasti: file troncato, senza campi, entrambi rotti, versione più nuova, scambio
 ## interrotto a metà. Deve stampare SALVATAGGI OK.
 func plan_save_guasti() -> void:

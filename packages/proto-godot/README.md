@@ -85,6 +85,20 @@ SHOTS_PLAN=resume_close $G --path packages/proto-godot --resolution 390x844 res:
 SHOTS_PLAN=resume_open $G --path packages/proto-godot --resolution 390x844 res://test/shots.tscn
 ```
 
+Salvataggi guasti e primo percorso completo (tre avvii, con chiusura forzata davanti alla scelta e
+sulla reazione):
+
+```bash
+SHOTS_PLAN=save_guasti $G --headless --path packages/proto-godot res://test/shots.tscn   # SALVATAGGI OK
+SHOTS_PLAN=percorso SHOTS_STEP=gioca $G --headless --path packages/proto-godot res://test/shots.tscn
+SHOTS_KEEP=1 SHOTS_PLAN=percorso SHOTS_STEP=scegli $G --headless --path packages/proto-godot res://test/shots.tscn
+SHOTS_KEEP=1 SHOTS_PLAN=percorso SHOTS_STEP=dopo $G --headless --path packages/proto-godot res://test/shots.tscn   # PERCORSO OK
+```
+
+Il salvataggio si scrive in `.tmp`, si rilegge e solo allora prende il posto del precedente, che resta
+in `.bak`; alla lettura valgono nell'ordine il file, `.tmp`, `.bak`. Un file illeggibile viene copiato
+in `.scartato` prima che una carriera nuova lo copra.
+
 Le prove scrivono su `user://career-test.json`: la carriera di chi gioca sul Mac resta intatta.
 
 ## Prologo di prova «Il posto sul muretto»

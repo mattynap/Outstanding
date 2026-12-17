@@ -3,6 +3,8 @@ extends Node
 ## Niente salvataggio: a ogni avvio si riparte da casa.
 
 signal changed
+## Il salvataggio ha smesso di riuscire, o è tornato a riuscire: chi mostra l'avviso si aggiorna.
+signal save_state_changed
 
 ## Le prove a schermo scrivono su un file loro: non toccano la carriera di chi gioca sul Mac.
 var testing := OS.get_environment("SHOTS_PLAN") != "" or "res://test/shots.tscn" in OS.get_cmdline_args()
@@ -408,7 +410,10 @@ func save() -> void:
 		"stars": stars, "guide_seen": guide_seen, "bonds": bonds,
 		"city_pos": [city_pos.x, city_pos.y],
 	}
+	var before := save_error
 	save_error = "" if _write_safely(JSON.stringify(data)) else "scrittura"
+	if save_error != before:
+		save_state_changed.emit()
 	if save_error != "":
 		push_warning("Salvataggio non riuscito: resta valido quello precedente")
 
@@ -456,6 +461,19 @@ func _read_save(path: String) -> Dictionary:
 	var pos: Variant = data.get("city_pos")
 	if typeof(pos) != TYPE_ARRAY or pos.size() != 2:
 		return {}
+	# Anche ciò che si converte dopo va controllato qui: un file accettato e poi rifiutato a metà
+	# lettura lascerebbe una carriera mista e la riserva non verrebbe provata.
+	var numbers: Array = pos + data.skills.values() + data.bonds.values()
+	for v: Variant in numbers:
+		if not typeof(v) in [TYPE_FLOAT, TYPE_INT]:
+			return {}
+	var optional := {
+		"answers": TYPE_DICTIONARY, "refunds": TYPE_ARRAY, "stars": TYPE_ARRAY, "story_id": TYPE_STRING,
+		"story_pending": TYPE_BOOL, "intro_seen": TYPE_BOOL, "guide_seen": TYPE_BOOL,
+	}
+	for k: String in optional:
+		if data.has(k) and typeof(data[k]) != optional[k]:
+			return {}
 	return data
 
 
@@ -478,13 +496,21 @@ func load_from_disk() -> bool:
 		if not data.is_empty():
 			save_recovered = suffix
 			break
-	if data.is_empty():
-		# Illeggibile (rotto, o di una versione più nuova): la prossima scrittura lo coprirebbe.
-		# Se ne tiene una copia, così nulla sparisce in silenzio.
+	# Un file che c'è ma non si legge (rotto, o di una versione più nuova) verrebbe coperto dalla
+	# prossima scrittura: se ne tiene una copia anche quando la carriera si recupera da un altro file.
+	if save_recovered != "" or data.is_empty():
 		if FileAccess.file_exists(SAVE_PATH):
-			save_discarded = true
 			DirAccess.copy_absolute(ProjectSettings.globalize_path(SAVE_PATH), ProjectSettings.globalize_path(SAVE_PATH + ".scartato"))
+			save_discarded = data.is_empty()
+	if data.is_empty():
 		return false
+	if save_recovered == ".tmp":
+		# Il file appena recuperato diventa subito quello principale: la prossima scrittura riapre
+		# .tmp da zero, e una chiusura in quel momento lo lascerebbe troncato senza altro di recente.
+		var dir := DirAccess.open("user://")
+		if dir != null:
+			dir.remove(SAVE_PATH.get_file())
+			dir.rename((SAVE_PATH + ".tmp").get_file(), SAVE_PATH.get_file())
 	money = int(data.money)
 	fame = int(data.fame)
 	for k: String in skills:

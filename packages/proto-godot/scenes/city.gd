@@ -129,6 +129,7 @@ func _ready() -> void:
 	_refresh()
 	# Un salvataggio fallito o tornato a posto si vede subito, non al prossimo acquisto.
 	Game.changed.connect(_refresh)
+	Game.save_state_changed.connect(_refresh)
 	_check_door(true)
 	# Prima volta in città: la scheda che spiega il gioco, una volta sola.
 	if not Game.guide_seen and OS.get_environment("SHOTS_PLAN") in ["", "guide"]:

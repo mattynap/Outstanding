@@ -800,12 +800,13 @@ func plan_avvisi() -> void:
 	esiti.append(["nessun avviso", Game.save_notice() == "" and not scene().save_label.visible])
 	# Scrittura impossibile: l'avviso compare in città e sparisce quando si torna a salvare.
 	Game.SAVE_PATH = "user://cartella-che-non-esiste/career.json"
-	Game._commit()
+	# Come quando l'app va in secondo piano: si salva senza passare da una spesa o da una partita.
+	Game.save()
 	await frames(2)
 	esiti.append(["scrittura fallita in città", Game.save_notice() == T.SAVE_FAILED and scene().save_label.visible])
 	await shot("avvisi-1-citta")
 	Game.SAVE_PATH = p
-	Game._commit()
+	Game.save()
 	await frames(2)
 	esiti.append(["avviso tolto", Game.save_notice() == "" and not scene().save_label.visible])
 	# File troncato: si riparte dalla riserva e il titolo lo dice.
@@ -901,6 +902,36 @@ func plan_save_guasti() -> void:
 	DirAccess.rename_absolute(ProjectSettings.globalize_path(p), ProjectSettings.globalize_path(p + ".tmp"))
 	Game.reset(false)
 	esiti.append(["scambio interrotto", Game.load_from_disk() and Game.money == 444 and Game.save_recovered == ".tmp"])
+	# 5b. Il file recuperato torna subito al suo posto: una scrittura interrotta dopo non lo tocca più.
+	esiti.append(["recuperato promosso", FileAccess.file_exists(p) and not FileAccess.file_exists(p + ".tmp")])
+	scrivi.call(p + ".tmp", intero.substr(0, 20))
+	Game.reset(false)
+	esiti.append(["seconda interruzione", Game.load_from_disk() and Game.money == 444 and Game.save_recovered == ""])
+	# 5c. JSON intero ma con un campo del tipo sbagliato: si rifiuta tutto e vale la riserva, senza carriera mista.
+	Game.money = 555
+	Game.save()
+	var storto: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(p))
+	storto["answers"] = 7
+	storto["money"] = 999
+	scrivi.call(p, JSON.stringify(storto))
+	Game.reset(false)
+	esiti.append(["campo storto", Game.load_from_disk() and Game.money == 444 and Game.save_recovered == ".bak"])
+	storto["answers"] = {}
+	storto["city_pos"] = [null, {}]
+	scrivi.call(p, JSON.stringify(storto))
+	Game.reset(false)
+	esiti.append(["posizione storta", Game.load_from_disk() and Game.money == 444])
+	# 5d. Versione più nuova accanto a una riserva valida: si gioca la riserva, ma il file nuovo non sparisce.
+	pulisci.call()
+	Game.reset(false)
+	Game.money = 666
+	Game.save()
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(p), ProjectSettings.globalize_path(p + ".bak"))
+	scrivi.call(p, '{"version": 99, "money": 5}')
+	Game.reset(false)
+	var da_riserva: bool = Game.load_from_disk() and Game.money == 666 and not Game.save_discarded
+	Game.save()
+	esiti.append(["versione nuova con riserva", da_riserva and FileAccess.get_file_as_string(p + ".scartato") == '{"version": 99, "money": 5}'])
 	# 6. Tutto illeggibile: carriera nuova, e una copia di ciò che c'era.
 	pulisci.call()
 	scrivi.call(p, "{non è json")

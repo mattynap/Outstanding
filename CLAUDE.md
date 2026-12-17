@@ -32,6 +32,7 @@ Una copia sintetica delle decisioni sta in `docs/design/` (vedi sotto); se c'è 
 - Lavora **una milestone alla volta** (sezione 11), nell'ordine indicato. A fine milestone: test verdi, breve riepilogo all'utente, aggiornamento di `CHANGELOG.md` e della memoria.
 - Puoi aggiungere le dipendenze che servono senza chiedere: preferisci librerie mantenute e con licenza permissiva (MIT, Apache, BSD), e annota in `.claude/memory/` perché le hai scelte.
 - Non inventare requisiti: se una meccanica non è definita qui o nel documento di progetto, proponi 2 opzioni e chiedi.
+- Per ogni compito di sviluppo del gioco carica prima la skill `gamedev:router` e segui la skill che indica. Se la skill indicata esiste anche in `.claude/skills/` (`game-feel`, `game-ui-ux`, `audio-design`, `phaser-core`, `rpg`, `roguelike`, `game-docs`), usa la copia del progetto.
 - Lingua: codice e nomi di variabili in **inglese**; commenti nel codice in **italiano**; testi visibili al giocatore in **italiano** (tramite file di traduzione); documentazione e commit in **italiano**.
 
 ---
